@@ -1,0 +1,80 @@
+# GridForge public CI. Runs on every pull request and on every push to main.
+# Checks: type-check, tests, build, third-party notices, React 19 types, and that no
+# `packages/react-pro` file is tracked (Pro is not public yet).
+
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  required-checks:
+    name: Required checks (type-check, test, build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: No Pro files in this repository
+        run: |
+          if git ls-files | grep -E '(^|/)packages/react-pro(/|$)'; then
+            echo "::error::packages/react-pro files are tracked. Pro is not public yet."
+            exit 1
+          fi
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type-check
+        run: npm run type-check
+
+      - name: Test
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      - name: Third-party notices cover every bundled library
+        run: node scripts/third-party-notices.mjs
+
+  react-19-types:
+    name: React 19 type compatibility
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Swap in React 19 types
+        run: npm install --no-save @types/react@^19 @types/react-dom@^19
+
+      - name: Type-check against React 19
+        run: npm run type-check
