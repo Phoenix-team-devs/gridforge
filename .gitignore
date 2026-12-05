@@ -12,3 +12,19 @@ coverage/
 # Local agent tooling files
 .claude/
 CLAUDE.md
+
+# Paths that are not part of this repository.
+/packages/react-pro/
+/docs/agents/
+/docs/runs/
+/docs/found/
+/docs/context/
+/docs/decisions/
+/docs/workflows/
+/docs/prompts/
+/docs/future/
+/docs/marketing/
+/docs/plans/
+/src/dev/
+/stories/
+/__tests__/pro/
