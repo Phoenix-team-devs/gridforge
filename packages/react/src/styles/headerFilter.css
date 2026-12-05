@@ -1,0 +1,397 @@
+/* Header-filter styles.
+
+   Every colour and font comes from the theme tokens that
+   `applyThemeVariables` emits (`--gf-<key>`), on every theme. Surfaces pair
+   the way the title row and the body already do: the row sits on
+   `--gf-header-background` with `--gf-header-text` glyphs; every value box
+   (input, boolean select, date box) and the popover are `--gf-cell-background`
+   with `--gf-text`. Fallback literals match `base.css`. Native controls get
+   explicit colours, since nothing else themes them. */
+
+/* Funnel-icon trigger inside the header cell (popover surface). Rendered as
+   a flex item inside `.gf-header-content` (verification-gate A3 fix); the
+   `flex: 0 0 auto` + `margin-left: auto` pair pins the icon to the right edge
+   of the header cell, on the same baseline as the title text and sort
+   indicator. */
+.gf-header-filter-popover-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  margin-left: auto;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  opacity: 0.6;
+  position: relative;
+}
+.gf-header-filter-popover-trigger:hover,
+.gf-header-filter-popover-trigger:focus-visible {
+  opacity: 1;
+}
+.gf-header-filter-popover-trigger[aria-expanded="true"] {
+  opacity: 1;
+}
+.gf-header-filter-popover-trigger__dot {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--gf-focus, #2563eb);
+}
+
+/* Portal-rendered popover wrapper. Positioning is set imperatively by the
+   GridPopover primitive. It is portalled under `<body>`, so it takes the grid
+   font from the tokens rather than from the page. */
+.gf-popover {
+  z-index: 2000;
+  background: var(--gf-cell-background, #ffffff);
+  color: var(--gf-text, #374151);
+  border: 1px solid var(--gf-cell-border, #e5e7eb);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  border-radius: 4px;
+  min-width: 240px;
+  font-family: var(--gf-font-family, inherit);
+  font-size: var(--gf-font-size, 14px);
+  font-weight: var(--gf-font-weight, 400);
+}
+
+.gf-header-filter-popover {
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.gf-header-filter-popover__leaf {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.gf-header-filter-popover__conjunction {
+  font-size: 0.85em;
+  opacity: 0.7;
+}
+.gf-header-filter-popover__operator {
+  width: 100%;
+  padding: 2px 4px;
+  border: 1px solid var(--gf-cell-border, #e5e7eb);
+  border-radius: 2px;
+  background: var(--gf-cell-background, #ffffff);
+  color: var(--gf-text, #374151);
+  font: inherit;
+}
+/* The open list of a native `<select>` takes the option colours where the
+   browser draws it (Chrome on Windows and Linux; macOS draws its own). */
+select.gf-header-filter-cell option,
+.gf-header-filter-popover__operator option {
+  background-color: var(--gf-cell-background, #ffffff);
+  color: var(--gf-text, #374151);
+}
+.gf-header-filter-popover__remove-leaf {
+  align-self: flex-end;
+  background: transparent;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  font-size: 1.1em;
+  line-height: 1;
+}
+.gf-header-filter-popover__footer {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+  margin-top: 6px;
+}
+.gf-header-filter-popover__add-leaf {
+  margin-right: auto;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--gf-focus, #2563eb);
+  font: inherit;
+  cursor: pointer;
+  padding: 4px 6px;
+}
+/* Hover only: keyboard focus takes the shared outline ring below, also while
+   the pointer is over the focused button. */
+.gf-header-filter-popover__add-leaf:hover:not(:focus-visible) {
+  border-color: var(--gf-focus, #2563eb);
+}
+.gf-header-filter-popover__clear,
+.gf-header-filter-popover__apply {
+  padding: 4px 10px;
+  border-radius: 2px;
+  font: inherit;
+  cursor: pointer;
+}
+.gf-header-filter-popover__clear {
+  border: 1px solid var(--gf-cell-border, #e5e7eb);
+  background: var(--gf-cell-background, #ffffff);
+  color: var(--gf-text, #374151);
+}
+.gf-header-filter-popover__clear:hover {
+  background: var(--gf-cell-background-hover, #f8fafc);
+}
+/* Primary action: the same pair as the date picker's primary button. */
+.gf-header-filter-popover__apply {
+  border: 1px solid var(--gf-cell-border-focus, #2563eb);
+  background: var(--gf-cell-border-focus, #2563eb);
+  color: var(--gf-cell-background, #ffffff);
+}
+.gf-header-filter-popover__apply:hover {
+  filter: brightness(0.9);
+}
+
+/* Floating-filter row (inline surface). Per verification-gate A2: cells
+   need an explicit min-height so the operator `<select>` + value `<input>`
+   render fully — without this, the row collapses to the children's intrinsic
+   height minus the column-default `vertical-align`, clipping the controls.
+   The row itself also takes the same `min-height` because the div-based
+   render path positions floating cells as `position: absolute; top: 0;
+   height: 100%` inside a `position: relative` container with no intrinsic
+   block height — without `min-height` on the row, the container is 0px tall
+   and the cells inherit 0px. */
+.gf-floating-filter-row {
+  display: flex;
+  width: 100%;
+  min-height: var(--gf-header-height, 40px);
+  border-bottom: 1px solid var(--gf-header-border, var(--gf-cell-border, #e5e7eb));
+  /* Opaque on purpose: the row paints its own band across its full width. */
+  background: var(--gf-header-background, #f8fafc);
+}
+/* Pinned `<table>` filter row: an exact height, as the centre div row has, not a floor. */
+tr.gf-floating-filter-row {
+  height: var(--gf-header-height, 40px);
+}
+.gf-floating-filter-cell {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 6px;
+  min-height: var(--gf-header-height, 40px);
+  border-right: 1px solid var(--gf-header-border, var(--gf-cell-border, #e5e7eb));
+  box-sizing: border-box;
+  overflow: hidden;
+  vertical-align: middle;
+  /* Glyph colour and the body-cell font, set here so neither comes from the
+     page nor from the browser's bold `<th>` default (table path). */
+  color: var(--gf-header-text, #374151);
+  font-family: var(--gf-font-family, inherit);
+  font-size: var(--gf-font-size, 14px);
+  font-weight: var(--gf-font-weight, 400);
+}
+
+/* Operator-menu icon trigger (verification-gate finding A2.2 / Issue 2 —
+   replaces the prior `<select>` with a small icon button that opens a popover
+   menu of applicable operators). Sits to the RIGHT of the value-input so the
+   input is the primary affordance. */
+.gf-floating-filter-cell__operator-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  opacity: 0.6;
+  box-sizing: border-box;
+}
+.gf-floating-filter-cell__operator-trigger:hover,
+.gf-floating-filter-cell__operator-trigger:focus-visible {
+  opacity: 1;
+  border-color: var(--gf-cell-border, #e5e7eb);
+}
+.gf-floating-filter-cell__operator-trigger[aria-expanded="true"] {
+  opacity: 1;
+  background: var(--gf-header-background, #f8fafc);
+  border-color: var(--gf-cell-border, #e5e7eb);
+}
+/* Keyboard focus on the filter buttons and selects: the same theme ring as the
+   value input, instead of the browser's default ring (2.45:1 on a dark popover). */
+.gf-header-filter-popover-trigger:focus-visible,
+.gf-floating-filter-cell__operator-trigger:focus-visible,
+.gf-floating-filter-cell__clear:focus-visible,
+select.gf-header-filter-cell:focus-visible,
+.gf-header-filter-popover__operator:focus-visible,
+.gf-header-filter-popover__add-leaf:focus-visible,
+.gf-header-filter-popover__clear:focus-visible,
+.gf-header-filter-popover__remove-leaf:focus-visible,
+.gf-header-filter-popover__apply:focus-visible {
+  outline: 2px solid var(--gf-focus, #2563eb);
+  outline-offset: 1px;
+}
+.gf-floating-filter-cell__operator-trigger--active {
+  opacity: 1;
+  color: var(--gf-focus, #2563eb);
+}
+
+/* Popover-menu list for the operator picker. Rendered inside `<GridPopover>`
+   so the `.gf-popover` chrome (border, shadow, z-index) applies. */
+.gf-floating-filter-cell__operator-menu {
+  list-style: none;
+  margin: 0;
+  padding: 4px 0;
+  min-width: 180px;
+  max-height: 280px;
+  overflow-y: auto;
+  font: inherit;
+}
+.gf-floating-filter-cell__operator-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px 6px 8px;
+  cursor: pointer;
+  user-select: none;
+  font-size: 0.9em;
+  line-height: 1.2;
+}
+/* Hover reads the cell hover token, not the header background: the menu sits
+   on the cell background, and on `finance` the header background is near the
+   text colour. */
+.gf-floating-filter-cell__operator-menu-item:hover {
+  background: var(--gf-cell-background-hover, #f8fafc);
+}
+.gf-floating-filter-cell__operator-menu-item:focus-visible {
+  background: var(--gf-cell-background-hover, #f8fafc);
+  outline: 2px solid var(--gf-focus, #2563eb);
+  outline-offset: -2px;
+}
+.gf-floating-filter-cell__operator-menu-item--current {
+  font-weight: 600;
+}
+.gf-floating-filter-cell__operator-menu-check {
+  display: inline-block;
+  width: 14px;
+  flex: 0 0 14px;
+  text-align: center;
+  color: var(--gf-focus, #2563eb);
+  font-weight: 600;
+}
+.gf-floating-filter-cell__operator-menu-label {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.gf-floating-filter-cell__clear {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  font-size: 1.1em;
+  padding: 0 4px;
+  line-height: 1;
+  color: inherit;
+  opacity: 0.6;
+}
+.gf-floating-filter-cell__clear:hover,
+.gf-floating-filter-cell__clear:focus-visible {
+  opacity: 1;
+}
+
+/* HeaderFilterCell — value-input dispatcher. */
+.gf-header-filter-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.gf-header-filter-cell--range {
+  gap: 2px;
+}
+.gf-header-filter-cell__input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 26px;
+  padding: 2px 6px;
+  font: inherit;
+  border: 1px solid var(--gf-cell-border, #e5e7eb);
+  border-radius: 2px;
+  background: var(--gf-cell-background, #ffffff);
+  color: var(--gf-text, #374151);
+  box-sizing: border-box;
+}
+.gf-header-filter-cell__input:focus-visible {
+  outline: 2px solid var(--gf-focus, #2563eb);
+  outline-offset: -1px;
+}
+/* Boolean value box: the same 26px bordered box as the text input. */
+select.gf-header-filter-cell {
+  height: 26px;
+  padding: 0 4px;
+  font: inherit;
+  border: 1px solid var(--gf-cell-border, #e5e7eb);
+  border-radius: 2px;
+  background: var(--gf-cell-background, #ffffff);
+  color: var(--gf-text, #374151);
+  box-sizing: border-box;
+}
+/* Disabled placeholder rendered for `is-empty` / `is-not-empty` (and any
+   `ignoresValue` operator). Per verification-gate finding A2.2 round-4 — we
+   keep the input in the DOM so the operator-menu icon stays right-anchored;
+   the visual fade signals it is non-interactive. */
+.gf-header-filter-cell__input:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* HeaderFilterDatePicker wrapper — collapses to fit the resized column.
+   Without these rules, the `react-datepicker-wrapper` defaults to an
+   intrinsic `inline-block` width driven by the native input's default
+   character-count size (~20+ characters), which prevents the column from
+   resizing below ~150px.
+
+   The chain `.gf-header-filter-cell__datepicker` (outer wrapper on the
+   picker mount) → `.gf-datepicker-editor` (the inline-flex container the
+   primitive renders) → `.react-datepicker-wrapper` (the library's outer
+   wrapper) → `.react-datepicker__input-container` (the inner wrapper
+   around the actual `<input>`) → the `<input.gf-datepicker-input>` itself
+   all need `flex: 1 1 auto` and `min-width: 0` (or equivalent
+   `width: 100%`) so the chain can collapse to the parent cell's width. */
+/* The date wrapper (input plus calendar icon) is the value box, so the icon's
+   `--gf-text-secondary` sits on the cell background as it does in a body cell. */
+.gf-header-filter-cell__datepicker {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 26px;
+  border: 1px solid var(--gf-cell-border, #e5e7eb);
+  border-radius: 2px;
+  background: var(--gf-cell-background, #ffffff);
+  box-sizing: border-box;
+}
+.gf-header-filter-cell__datepicker:focus-within {
+  outline: 2px solid var(--gf-focus, #2563eb);
+  outline-offset: -1px;
+}
+.gf-header-filter-cell__datepicker .react-datepicker-wrapper {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  display: block;
+}
+.gf-header-filter-cell__datepicker .react-datepicker__input-container {
+  width: 100%;
+  min-width: 0;
+  display: block;
+}
+.gf-header-filter-cell__datepicker .react-datepicker__input-container > input.gf-datepicker-input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  height: 100%;
+  padding: 0 0 0 6px;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--gf-text, #374151);
+  font: inherit;
+}

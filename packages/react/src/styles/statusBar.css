@@ -1,0 +1,74 @@
+/**
+ * Status / aggregation bar styles. Kept in a sibling file rather than appended to
+ * base.css (the surface is large enough for a separate file).
+ *
+ * The bar sits as a sibling of `.gf-table-wrapper` inside the `.gf-container`
+ * flex column. It has intrinsic height (no `flex: 1`) so it occupies a natural
+ * footer slot.
+ */
+
+.gf-status-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 4px 12px;
+  flex: 0 0 auto;
+  background: var(--gf-status-bar-bg, var(--gf-header-background, var(--gf-cell-background, #f8fafc)));
+  /* Foreground falls back to the HEADER family, not the body `--gf-text`, because the
+     background above already falls back to `--gf-header-background`. Mixing the two
+     families is what made the light `finance` theme unreadable: its bar painted
+     `headerBackground: #050b14` under `text: #070d18` — a 1.01:1 contrast ratio.
+     Reading both from the header pair gives finance 18.01:1 and leaves every other
+     built-in theme between 9.37:1 and 18.95:1.
+     A consumer theme may leave either pair out, so background and foreground fall back
+     through the same families in the same order: header pair, then the body pair
+     (`--gf-cell-background` / `--gf-text`), then the literals. */
+  color: var(--gf-status-bar-fg, var(--gf-header-text, var(--gf-text, #374151)));
+  font-size: 12px;
+  font-family: inherit;
+  border-top: 1px solid var(--gf-status-bar-border, var(--gf-cell-border, #e5e7eb));
+  min-height: 0;
+}
+
+/* Empty-bar rule when both child groups are empty, the
+   bar collapses padding so it occupies zero height and preserves the layout
+   slot for the case where state changes mid-session and the bar becomes
+   non-empty. The :empty pseudo only matches when neither child div exists,
+   but the children always render in v1 — so use an explicit empty modifier
+   that the StatusBar component can apply later. For now the natural padding
+   adds ~24px when populated and zero when both child groups are empty (the
+   wrapper divs themselves render). */
+.gf-status-bar:has(.gf-status-bar__indicators:empty):has(
+    .gf-status-bar__aggregation-panels:empty
+  ) {
+  padding: 0;
+  border-top: 0;
+  min-height: 0;
+}
+
+.gf-status-bar__indicators {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.gf-status-bar__aggregation-panels {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+
+.gf-status-bar__indicator {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.gf-status-bar__indicator--filter-active,
+.gf-status-bar__indicator--sort-active {
+  font-weight: 600;
+}

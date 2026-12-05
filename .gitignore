@@ -1,0 +1,14 @@
+# Dependencies and build output
+node_modules/
+dist/
+coverage/
+*.log
+.DS_Store
+
+# Local environment. Only the example file is ever committed.
+.env*
+!.env.example
+
+# Local agent tooling files
+.claude/
+CLAUDE.md

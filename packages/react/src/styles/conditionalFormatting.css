@@ -1,0 +1,24 @@
+/* Conditional formatting.
+
+   Phase B (Pro rule engine):
+     - `.gf-cf-cell` is the marker class `@gridforge/react-pro` adds on the
+       inner `.gf-cell` when a rule's style applies. It has no rule here; it
+       is a hook for consumer CSS.
+
+   Phase C (Excel parity): `.gf-cf-icon-prefix` is the small inline-flex slot rendered
+   BEFORE the cell text for the icon-set rule. It inherits the cell's font colour unless the
+   icon's own SVG carries `fill="currentColor"`. The data-bar rule ships with
+   `@gridforge/react-pro`.
+*/
+
+/* Phase C — Excel parity (icon set) */
+.gf-cf-icon-prefix {
+  display: inline-flex;
+  align-items: center;
+  margin-right: 6px;
+  flex: 0 0 auto;
+}
+.gf-cf-icon-prefix > svg {
+  width: 14px;
+  height: 14px;
+}

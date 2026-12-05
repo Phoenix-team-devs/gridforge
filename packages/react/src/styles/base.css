@@ -1,0 +1,1937 @@
+/* GridForge Base Styles with CSS Variables */
+/* Optional theme overrides: --gf-cell-readonly-bg, --gf-cell-background-changed */
+
+.gf-container {
+  width: 100%;
+  /* No height: 100% — grid is content-sized by default. Consumers who want the grid
+     to fill a fixed-height parent should pass an explicit height via the style prop
+     (e.g. style={{ height: 500 }} or style={{ height: '100%' }}), which is applied
+     inline and takes precedence over CSS. */
+  min-height: 0; /* allow shrink in flex parent so inner scroll works */
+  overflow: hidden;
+  position: relative;
+  /* Grid layer tokens (pane/body/header/editor/popover/watermark).
+     Keep these centralized to avoid ad-hoc z-index collisions. */
+  --gf-z-resize-handle: 1;
+  --gf-z-header-cell: 25;
+  --gf-z-header-cell-sticky: 29;
+  --gf-z-header-cell-pinned: 32;
+  --gf-z-pane-center: 1;
+  --gf-z-pane-side: 2;
+  --gf-z-pane-header: 45;
+  /* Synthetic scrollbars sit ABOVE the sticky header strip, mirroring native
+     overlay scrollbars: a browser's own scrollbar occupies the scrollport
+     gutter and sticky content never covers it. At 10 (below the 45 header) the
+     top of the vertical bar — including the thumb at scrollTop 0 — was hidden
+     behind the header, so the user could neither see where the scroll range
+     started nor grab the thumb there. */
+  --gf-z-pane-scrollbar: 46;
+  --gf-z-overlay-watermark: 1000;
+  --gf-z-overlay-popover: 1100;
+  --gf-z-overlay-tooltip: 1200;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  background: var(--gf-cell-background, #ffffff);
+  /* Prevent browser text selection when dragging range selection; grid uses its own selection UI */
+  -webkit-user-select: none;
+  user-select: none;
+  border-radius: 8px;
+  box-shadow:
+    0 4px 6px -1px rgb(0 0 0 / 0.1),
+    0 2px 4px -2px rgb(0 0 0 / 0.1);
+  border: 1px solid var(--gf-cell-border, #e5e7eb);
+  /* The border sits inside `width: 100%` / an inline `height: 100%`.
+     Content-box made the grid 2px larger than its parent, so a clipping parent cut
+     off the last column's right edge (the focus ring's right line) and the bottom. */
+  box-sizing: border-box;
+}
+
+.gf-table-wrapper {
+  display: flex;
+  flex: 1 1 0%; /* basis 0 so height comes from container, not table content */
+  min-height: 0; /* allow shrink so inner scrollable section gets bounded height and can scroll */
+  height: 100%; /* Safari: need explicit height so flex child with overflow can scroll */
+  overflow: hidden;
+  position: relative;
+}
+
+/* Legacy: single scroll root used before unified layout; kept for any external selectors. */
+.gf-scrollable-section {
+  flex: 1 1 0%;
+  min-width: 0;
+  min-height: 0;
+  height: var(--gf-scroll-height, 100%);
+  overflow-x: auto;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  background: var(--gf-cell-background, #ffffff);
+  scroll-behavior: smooth;
+}
+
+/* Single unified scroll container — one vertical/horizontal scroll root for virtual + non-virtual paths.
+   scrollbar-width:none suppresses ALL native scrollbars (same reasoning as .gf-pane-center):
+   Chrome 121+ made scrollbar-width cross-browser; ::-webkit-scrollbar axis rules are disabled when
+   scrollbar-width is set; macOS overlay scrollbars ignore width:0. Both axes use synthetic scrollbar
+   elements (.gf-pane-vscrollbar / .gf-pane-hscrollbar) rendered as absolute overlays
+   inside .gf-table-wrapper (position:relative). */
+.gf-unified-scroll {
+  flex: 1 1 0%;
+  min-width: 0;
+  min-height: 0;
+  overflow-x: auto;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: auto;
+  scroll-behavior: auto;
+  scrollbar-width: none;
+  background: var(--gf-cell-background, #ffffff);
+}
+
+/* Sticky header strip — above pinned body followers (z-index 42 in Grid.tsx) */
+.gf-unified-header {
+  background: var(--gf-header-background, #f8fafc);
+  /* box-shadow instead of border-bottom: border-bottom adds 1px to offsetHeight, making
+     the actual header height > config.virtualization.headerHeight (default 40). TanStack
+     uses paddingStart = headerHeight to position rows; an extra pixel from border-bottom
+     causes row 0 to appear 1px behind the header when scrolled to the top. box-shadow
+     achieves the same visual separator without contributing to the element's height.
+     Inset, so it paints on the header's own last pixel row: an outer shadow landed on
+     row 0's first pixel row, above the body (z-index), and hid row 0's top edge line. */
+  box-shadow: inset 0 -1px 0 var(--gf-cell-border, #e5e7eb);
+  position: sticky;
+  top: 0;
+  z-index: var(--gf-z-pane-header, 45);
+}
+
+/* Path A header migration:
+   Paths 2+3 center header now wraps `DivHeaderRows` inside `.gf-unified-header-row`,
+   replacing the prior `<table class="gf-virtualized-header">`. The row carries the
+   flex layout for the header cells; the outer `.gf-unified-header` continues to
+   handle sticky-top via its own positioning rule above. */
+.gf-unified-header-row {
+  display: block;
+  box-sizing: border-box;
+}
+
+.gf-cell-pinned-left,
+.gf-cell-pinned-right {
+  background-color: var(--gf-cell-background, #ffffff);
+}
+
+/* Non-virtual <table> body only: sticky pins benefit from compositor hint. Virtual followers reset will-change. */
+.gf-data-table .gf-cell-pinned-left,
+.gf-data-table .gf-cell-pinned-right {
+  will-change: transform;
+}
+
+.gf-header-cell-pinned-left,
+.gf-header-cell-pinned-right {
+  background: var(--gf-header-background, #f8fafc);
+  will-change: transform;
+}
+
+.gf-cell-pinned-left-edge {
+  border-right: 2px solid var(--gf-cell-border, #e5e7eb);
+}
+
+.gf-cell-pinned-right-edge {
+  border-left: 2px solid var(--gf-cell-border, #e5e7eb);
+}
+
+/* Column resize handle (Basic tier).
+   `position`/`top`/`right`/`left`/`width`/`height`/`cursor` are set inline by
+   `getResizeHandleProps` so right-pinned columns can flip to `left: 0`. The
+   visual affordance below uses a centered vertical divider line that's subtle
+   at rest and brightens on hover (matches spreadsheet convention). */
+.gf-column-resize-handle {
+  z-index: var(--gf-z-resize-handle, 1);
+}
+.gf-column-resize-handle::after {
+  content: '';
+  position: absolute;
+  top: 25%;
+  bottom: 25%;
+  left: 50%;
+  width: 1px;
+  background: var(--gf-cell-border, #e5e7eb);
+  pointer-events: none;
+}
+.gf-column-resize-handle:hover::after {
+  width: 2px;
+  background: var(--gf-cell-border-focus, #3b82f6);
+}
+
+/* Sortable header cursor — header cells get the `gf-header-cell-sortable` class
+   when the column is sortable (set by both TableHeaderRows and DivHeaderRows so this works
+   in all four render paths, including the pinned non-virtualized center pane). Pointer
+   cursor signals interactivity. */
+.gf-header-cell-sortable {
+  cursor: pointer;
+}
+
+/* ─── Column reorder ─────────────────────────────────────────────────────────
+   Public override surface. */
+
+/* Body-level portal ghost preview rendered while a column is being dragged.
+   Positioned via inline `left`/`top` set by the React component. */
+.gf-drag-overlay {
+  box-sizing: border-box;
+  background: var(--gf-header-background, #f8fafc);
+  border: 1px solid var(--gf-cell-border, #e5e7eb);
+  border-radius: 2px;
+  opacity: 0.9;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--gf-header-text, #374151);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: var(--gf-cell-padding, 0 12px);
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.gf-drag-overlay-content {
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 2px vertical insertion line at the predicted drop point. Body-level portal. */
+.gf-drop-indicator {
+  background: var(--gf-cell-border-focus, #3b82f6);
+  border-radius: 1px;
+  box-shadow: 0 0 0 1px var(--gf-cell-border-focus, #3b82f6);
+}
+
+/* Marker class applied to the source header while a drag is in progress.
+   Default visual: dim the source so the user sees what's being moved. */
+.gf-column-drag-source {
+  opacity: 0.5;
+}
+
+.gf-table {
+  width: auto;
+  table-layout: fixed;
+  border-collapse: collapse;
+  background: var(--gf-cell-background, #ffffff);
+}
+
+/* Horizontal gridlines are owned by the CELL WRAPPER's border-bottom (see
+ * .gf-table-cell), not the row — so a selection can recolour the line under one
+ * cell without touching the rest of the row, and horizontal and vertical lines
+ * meet on the same element (coherent corners). */
+.gf-table-row {
+  height: var(--gf-row-height, 40px);
+  transition: background-color 0.15s ease;
+}
+
+/* Virtual row optimizations */
+.gf-virtual-row {
+  will-change: transform;
+}
+
+/* Suppress background-color transition on virtual row cells. Pool advances flip
+   every slot's zebra parity class simultaneously; a background transition would
+   animate the whole viewport at once as a visible pulse. Hover is JS-driven on all
+   paths via two attributes: `data-row-hovered` on the row and `data-cell-pointer-hovered`
+   on the cell. `useInteractionRefs` sets/clears them on mouseenter/mouseleave for
+   non-virtualized paths and from cell-level handlers for virtualized cells; pool
+   coordinators apply data-row-hovered imperatively across panes and clear cell-pointer
+   hover on pool advance. CSS row-band and cell-pointer rules consume only these
+   attributes (no `:hover` fallback) so virtualized scroll never paints a stale
+   hover band on a recycled slot the browser briefly thinks is under the cursor. */
+.gf-virtual-row .gf-cell {
+  transition: none;
+}
+
+/* Safari/WebKit: div-based virtualized body — avoids position:absolute on <tr> which breaks table layout */
+.gf-virtualized-body {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.gf-virtualized-row {
+  display: flex;
+  flex-direction: row;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.gf-virtualized-cell {
+  display: flex;
+  flex-shrink: 0;
+  align-items: stretch;
+  box-sizing: border-box;
+}
+
+/* Zebra row chrome (row element); body cell fill is .gf-cell — do not rely on row :hover bg for visible hover. */
+.gf-row-even {
+  background-color: var(--gf-cell-background, #ffffff);
+}
+
+.gf-row-odd {
+  background-color: var(--gf-cell-background, #ffffff);
+}
+
+/* Single-owner gridlines: every vertical boundary
+ * is owned by exactly ONE border — the wrapper's border-right. The old model gave
+ * every wrapper border-left AND border-right, stacking two 1px lines per boundary;
+ * headers already used border-right only, so header and body verticals were off by
+ * 1px per boundary and never aligned. One line per boundary also means selection
+ * chrome can recolour THE line instead of overdrawing a second one beside it. */
+.gf-table-cell {
+  padding: 0;
+  border: none;
+  vertical-align: middle;
+  /* Containing block for the two edge-line boxes above; `position` set inline for
+     pinned columns still wins. No offsets, so nothing moves. */
+  position: relative;
+  border-right: 1px solid var(--gf-cell-border, #e2e8f0);
+  border-bottom: 1px solid var(--gf-cell-border, #f1f5f9);
+}
+
+/* Selection chrome. One line per
+ * boundary: the line to a cell's right / below it is owned by THAT cell, so the
+ * lines above / left of a range or the active cell belong to the neighbours, which
+ * the render layer marks `gf-cell-left-of-*` / `gf-cell-above-*` (column-slot
+ * layouts are not DOM siblings, so CSS cannot find them). The grid's own borders
+ * stay grey; selection only sets four colour properties on the wrapper:
+ *
+ *   --gf-line-r / --gf-line-b  the wrapper's own right / bottom boundary
+ *   --gf-line-l / --gf-line-t  left / top — used only at the grid's first
+ *                              column / first row, where no neighbour exists
+ *
+ * and four one-sided boxes paint them ABOVE the cell's background (a wrapper shadow sat under the opaque `.gf-cell`). See the paint
+ * layer below for the geometry. Recolouring the borders themselves
+ * mitred a neighbour's blue right border into its grey bottom border — a slanted
+ * notch at the corner — so each box carries exactly one coloured side.
+ *
+ * Range lines are drawn by `@gridforge/react-pro` (its injected styles). Its
+ * rules exclude the cells these focus rules paint, so the focus ring wins every shared boundary
+ * whatever the stylesheet order. */
+.gf-table-cell:has(> .gf-cell-focused),
+.gf-container:not(:has(.gf-cell-focused)) .gf-table-cell:has(> .gf-cell:focus-within) {
+  --gf-line-r: var(--gf-cell-border-focus, #3b82f6);
+  --gf-line-b: var(--gf-cell-border-focus, #3b82f6);
+}
+.gf-table-cell:has(> .gf-cell-left-of-focused) {
+  --gf-line-r: var(--gf-cell-border-focus, #3b82f6);
+}
+.gf-table-cell:has(> .gf-cell-above-focused) {
+  --gf-line-b: var(--gf-cell-border-focus, #3b82f6);
+}
+.gf-table-cell[data-col-index='0']:has(> .gf-cell-focused),
+.gf-container:not(:has(.gf-cell-focused))
+  .gf-table-cell[data-col-index='0']:has(> .gf-cell:focus-within) {
+  --gf-line-l: var(--gf-cell-border-focus, #3b82f6);
+}
+.gf-table-cell[data-row-index='0']:has(> .gf-cell-focused),
+.gf-container:not(:has(.gf-cell-focused))
+  .gf-table-cell[data-row-index='0']:has(> .gf-cell:focus-within) {
+  --gf-line-t: var(--gf-cell-border-focus, #3b82f6);
+}
+/* Pinned-pane boundaries. Panes are separated by a 2px divider (the pane's own
+ * border), so the neighbour across it cannot draw a cell's line — the divider
+ * would sit between line and cell and open both corners. The first cell of a
+ * centre/right pane therefore draws its own left line, as the grid's first column
+ * does, and the last cell of a left/centre pane drops the neighbour line it would
+ * otherwise draw across the divider (the range variants of these rules ship with
+ * `@gridforge/react-pro`). Two DOM shapes: cells directly in the row (non-virtual
+ * pinned) and cells wrapped in a column slot (virtual pinned). */
+:is(.gf-pane-center, .gf-pane-right)
+  .gf-table-row
+  > .gf-table-cell:first-child:has(> .gf-cell-focused),
+:is(.gf-pane-center, .gf-pane-right)
+  .gf-table-row
+  > :first-child
+  > .gf-table-cell:has(> .gf-cell-focused),
+.gf-container:not(:has(.gf-cell-focused))
+  :is(.gf-pane-center, .gf-pane-right)
+  .gf-table-row
+  > .gf-table-cell:first-child:has(> .gf-cell:focus-within),
+.gf-container:not(:has(.gf-cell-focused))
+  :is(.gf-pane-center, .gf-pane-right)
+  .gf-table-row
+  > :first-child
+  > .gf-table-cell:has(> .gf-cell:focus-within) {
+  --gf-line-l: var(--gf-cell-border-focus, #3b82f6);
+}
+:is(.gf-pane-left, .gf-pane-center)
+  .gf-table-row
+  > .gf-table-cell:last-child:is(:has(> .gf-cell-left-of-focused)):not(:has(> .gf-cell-focused)),
+:is(.gf-pane-left, .gf-pane-center)
+  .gf-table-row
+  > :last-child
+  > .gf-table-cell:is(:has(> .gf-cell-left-of-focused)):not(:has(> .gf-cell-focused)) {
+  --gf-line-r: transparent;
+}
+/* While a cell is being edited its ring is the editor's own; the boundary lines
+ * would show around the rounded ring's corners. Neighbour marks are cleared for
+ * the edit by the render layer. */
+.gf-table-cell:has(> .gf-cell-editing) {
+  --gf-line-r: transparent !important;
+  --gf-line-b: transparent !important;
+  --gf-line-l: transparent !important;
+  --gf-line-t: transparent !important;
+}
+
+/* Paint layer. Every line is a one-sided box whose `border`
+ * replaces the gridline it sits on:
+ *
+ *   .gf-cell::before        right line   zero-width box at the cell's right edge;
+ *                                        its border-left covers the wrapper's
+ *                                        border-right exactly.
+ *   .gf-cell::after         bottom line  zero-height box at the cell's bottom edge.
+ *   .gf-table-cell::before  left line  } grid / pane edge only, where no neighbour
+ *   .gf-table-cell::after   top line   } owns the boundary: drawn on the cell's own
+ *                                        first pixel column / row.
+ *
+ * One side per box, so no two coloured borders ever meet and nothing can mitre.
+ * A `border` rather than an inset
+ * shadow because the browser snaps borders to whole device pixels the same way it
+ * snaps `.gf-table-cell`'s own border: a `right: -1px` shadow assumed the
+ * gridline was exactly 1 CSS pixel, which it is not at a fractional device-pixel
+ * ratio (browser zoom) — the blue line then painted wider than the grey one and
+ * spilled past the wrapper into the next cell.
+ *
+ * The vertical boxes run 1px above and below the cell to cover the corner pixel
+ * that belongs to the diagonal cell — without it the active cell's top-left corner
+ * was a grey gap. That overshoot lands on the horizontal line, which is
+ * the same colour, so it is invisible — except at row 0, where there is no gutter
+ * above and the top line is drawn INSIDE the cell: there the overshoot poked up
+ * into the header as a blue nub at both top corners, so row 0 pulls the vertical
+ * boxes back to the cell's top edge.
+ *
+ * Nothing here touches layout: all four boxes are out of flow. */
+.gf-table-cell:is(
+    :has(> .gf-cell-focused),
+    :has(> .gf-cell:focus-within),
+    :has(> .gf-cell-left-of-focused),
+    :has(> .gf-cell-above-focused)
+  )
+  > .gf-cell::before,
+.gf-table-cell:is(
+    :has(> .gf-cell-focused),
+    :has(> .gf-cell:focus-within),
+    :has(> .gf-cell-left-of-focused),
+    :has(> .gf-cell-above-focused)
+  )
+  > .gf-cell::after,
+.gf-table-cell:is(
+    :has(> .gf-cell-focused),
+    :has(> .gf-cell:focus-within),
+    :has(> .gf-cell-left-of-focused),
+    :has(> .gf-cell-above-focused)
+  )::before,
+.gf-table-cell:is(
+    :has(> .gf-cell-focused),
+    :has(> .gf-cell:focus-within),
+    :has(> .gf-cell-left-of-focused),
+    :has(> .gf-cell-above-focused)
+  )::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  z-index: 1;
+  box-sizing: content-box;
+}
+/* Right — the wrapper's own border-right, plus the corner square below it that
+ * the diagonal cell owns. `content-box` so a `1px` border, not a CSS-pixel offset,
+ * decides where the box ends: the two snap alike, a length and a border do not. */
+.gf-table-cell > .gf-cell::before {
+  left: 100%;
+  top: -1px;
+  width: 0;
+  height: calc(100% + 1px);
+  border-left: 1px solid var(--gf-line-r, transparent);
+  border-bottom: 1px solid var(--gf-line-r, transparent);
+}
+/* Bottom — the wrapper's own border-bottom, carried across the vertical gridline
+ * to its right: that column belongs to the wrapper, not the cell, so without the
+ * extra border a range's bottom edge broke at every column boundary. */
+.gf-table-cell > .gf-cell::after {
+  left: 0;
+  top: 100%;
+  width: 100%;
+  height: 0;
+  border-top: 1px solid var(--gf-line-b, transparent);
+  border-right: 1px solid var(--gf-line-b, transparent);
+}
+/* Left — first column / first cell of a pinned pane only. */
+.gf-table-cell::before {
+  left: 0;
+  top: -1px;
+  width: 0;
+  height: calc(100% + 1px);
+  border-left: 1px solid var(--gf-line-l, transparent);
+  border-bottom: 1px solid var(--gf-line-l, transparent);
+}
+/* Top — row 0 only. */
+.gf-table-cell::after {
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 0;
+  border-top: 1px solid var(--gf-line-t, transparent);
+  border-right: 1px solid var(--gf-line-t, transparent);
+}
+/* Row 0 draws its top line inside the cell, so the verticals stop at the cell's
+ * top edge instead of reaching into the header. */
+.gf-table-cell[data-row-index='0'] > .gf-cell::before,
+.gf-table-cell[data-row-index='0']::before {
+  top: 0;
+  height: 100%;
+}
+
+/* Table mode only: explicit height so .gf-cell's height:100% resolves. Not applied to virtualized div cells to avoid overflow over row border. */
+td.gf-table-cell {
+  height: var(--gf-row-height, 40px);
+}
+
+/* Border model: horizontal separators row-owned (.gf-table-row), vertical separators cell-owned (.gf-cell left/right only). */
+.gf-cell {
+  width: 100%;
+  min-width: 100%;
+  height: 100%;
+  min-height: min(100%, var(--gf-row-height, 40px));
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  font-size: var(--gf-font-size, 14px);
+  font-family: var(--gf-font-family, inherit);
+  font-weight: var(--gf-font-weight, 400);
+  color: var(--gf-text, #374151);
+  transition: all 0.15s ease;
+  user-select: none;
+  position: relative;
+  padding: var(--gf-cell-padding, 8px 12px);
+  background-color: var(--gf-cell-background, #ffffff);
+  box-sizing: border-box;
+}
+
+/* Built-in default cell text (ReadOnlyCell / EditableCell display); custom renderCell content is unaffected. */
+.gf-cell-text {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  flex: 1 1 0%;
+  box-sizing: border-box;
+}
+
+.gf-cell-text--truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gf-cell-text--wrap {
+  white-space: normal;
+  overflow: visible;
+  flex: 1 1 auto;
+}
+
+/* Built-in `format.type === 'boolean'` edit control (checkbox). */
+.gf-cell-boolean-editor {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 1.25rem;
+  box-sizing: border-box;
+}
+
+.gf-cell-boolean-checkbox {
+  cursor: pointer;
+  accent-color: var(--gf-selection-checkbox-accent, var(--gf-cell-border-focus, #3b82f6));
+}
+
+.gf-cell-boolean-readonly {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 1.25rem;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
+.gf-cell-boolean-readonly--interactive {
+  pointer-events: auto;
+}
+
+.gf-cell-boolean-checkbox--readonly {
+  cursor: default;
+  opacity: 0.88;
+}
+
+.gf-cell-boolean-checkbox--interactive {
+  cursor: pointer;
+}
+
+.gf-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  font-size: 12px;
+  line-height: 1.25;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border: 1px solid transparent;
+}
+
+.gf-badge--neutral {
+  background: #f1f5f9;
+  color: #334155;
+  border-color: #cbd5e1;
+}
+
+.gf-badge--success {
+  background: #dcfce7;
+  color: #166534;
+  border-color: #86efac;
+}
+
+.gf-badge--warning {
+  background: #fef3c7;
+  color: #92400e;
+  border-color: #fcd34d;
+}
+
+.gf-badge--error {
+  background: #fee2e2;
+  color: #991b1b;
+  border-color: #fca5a5;
+}
+
+.gf-badge--info {
+  background: #dbeafe;
+  color: #1d4ed8;
+  border-color: #93c5fd;
+}
+
+/* Read-only / changed (display) — class-based only; no inline backgroundColor so appearance hovers can paint. */
+.gf-cell.gf-cell-readonly {
+  background-color: var(--gf-cell-readonly-bg, #f1f5f9);
+}
+
+.gf-cell.gf-cell-changed:not(.gf-cell-editing) {
+  background-color: var(--gf-cell-background-changed, rgba(254, 240, 138, 0.5));
+}
+
+/*
+ * Body interaction surfaces (scoped to .gf-table-wrapper — overlay editor cells are outside).
+ * Precedence: invalid editing > editing > active/focused > range > cell hover > row hover > zebra/base.
+ *
+ * Row + cell hover both on: row band uses :not([data-cell-pointer-hovered='true']) on cells so the pointer cell can use cellPointerHover.
+ * Row hover on + cell hover off: full row tint including the pointer cell.
+ * Strong states use :not(...) on hover rules so they are never dimmed by hovers.
+ * Zebra is painted on .gf-cell so it stays visible with opaque cell fills.
+ */
+
+/* Zebra: row chrome transparent so only cells show alternating fills */
+.gf-container[data-show-zebra-rows='true'] .gf-row-even,
+.gf-container[data-show-zebra-rows='true'] .gf-row-odd {
+  background-color: transparent;
+}
+
+.gf-container[data-show-zebra-rows='true']
+  .gf-table-wrapper
+  .gf-row-odd
+  .gf-cell:not(.gf-cell-editing):not(.gf-cell-focused):not(.gf-cell-in-range):not(
+    .gf-cell-readonly
+  ):not(.gf-cell-changed) {
+  background-color: var(--gf-cell-background-zebra-alternate, var(--gf-cell-background, #ffffff));
+}
+
+/* Theme-token hovers from GridTheme (spreadsheet / compact / basic differ by token values).
+ * Read-only cells participate in hover (matches ag-Grid / Sheets / Notion / MUI X DataGrid):
+ * hover is an orientation aid, not an affordance signal. The `cellReadonlyBg` distinction
+ * still shows on non-hovered rows; hover yields to readonly's static look only when hover is
+ * disabled (the `[data-show-row-hover='false']` block below restores the readonly background). */
+.gf-container[data-show-row-hover='true'][data-show-cell-hover='true']
+  .gf-table-wrapper
+  .gf-table-row[data-row-hovered='true']
+  .gf-cell:not([data-cell-pointer-hovered='true']):not(.gf-cell-editing):not(.gf-cell-focused):not(
+    .gf-cell-in-range
+  ):not(.gf-cell-changed) {
+  background-color: var(
+    --gf-cell-row-hover-band,
+    var(--gf-row-background-hover, var(--gf-cell-background-hover, #f8fafc))
+  );
+}
+
+.gf-container[data-show-row-hover='true'][data-show-cell-hover='false']
+  .gf-table-wrapper
+  .gf-table-row[data-row-hovered='true']
+  .gf-cell:not(.gf-cell-editing):not(.gf-cell-focused):not(.gf-cell-in-range):not(
+    .gf-cell-changed
+  ) {
+  background-color: var(
+    --gf-cell-row-hover-band,
+    var(--gf-row-background-hover, var(--gf-cell-background-hover, #f8fafc))
+  );
+}
+
+/* The `.gf-table-row[data-row-hovered='true']` ancestor is what carries this rule OVER the
+ * zebra fill above it, which is (0,10,0) — one point more than this rule used to be, so on
+ * odd rows zebra won and cell hover was invisible. Row hover was never affected
+ * because both of its rules already carry that ancestor. The ancestor is not a new
+ * condition: `data-row-hovered` is written by the same unconditional pointer handlers as
+ * `data-cell-pointer-hovered` (`useInteractionRefs`), so the row under the pointer always
+ * has it — including when `showRowHover` is off, which only gates the row-band paint. */
+.gf-container[data-show-cell-hover='true']
+  .gf-table-wrapper
+  .gf-table-row[data-row-hovered='true']
+  .gf-cell[data-cell-pointer-hovered='true']:not(.gf-cell-editing):not(.gf-cell-focused):not(
+    .gf-cell-in-range
+  ):not(.gf-cell-changed) {
+  background-color: var(--gf-cell-pointer-hover, var(--gf-cell-background-hover, #f1f5f9));
+}
+
+/*
+ * Hard off: beat appearance hovers; restore correct base fill for default / readonly / changed cells.
+ * Every rule here is `!important` and outscores the selected-row rules further down ((0,6,0) and
+ * (0,7,0)), so without the `:not(.gf-row-selected)` guard a hovered selected row was repainted with
+ * the base/zebra fill — the selection colour vanished under the pointer. Selection is
+ * not hover feedback; these restores only apply to unselected rows.
+ */
+.gf-container[data-show-row-hover='false']
+  .gf-table-wrapper
+  .gf-table-row:not(.gf-row-selected)[data-row-hovered='true']
+  .gf-cell.gf-cell-readonly:not([data-cell-pointer-hovered='true']):not(.gf-cell-editing):not(
+    .gf-cell-focused
+  ):not(.gf-cell-in-range) {
+  background-color: var(--gf-cell-readonly-bg, #f1f5f9) !important;
+}
+
+.gf-container[data-show-row-hover='false']
+  .gf-table-wrapper
+  .gf-table-row:not(.gf-row-selected)[data-row-hovered='true']
+  .gf-cell.gf-cell-changed:not([data-cell-pointer-hovered='true']):not(.gf-cell-editing):not(
+    .gf-cell-focused
+  ):not(.gf-cell-in-range) {
+  background-color: var(--gf-cell-background-changed, rgba(254, 240, 138, 0.5)) !important;
+}
+
+.gf-container[data-show-row-hover='false']
+  .gf-table-wrapper
+  .gf-table-row:not(.gf-row-selected)[data-row-hovered='true']
+  .gf-cell:not([data-cell-pointer-hovered='true']):not(.gf-cell-editing):not(.gf-cell-focused):not(
+    .gf-cell-in-range
+  ):not(.gf-cell-readonly):not(.gf-cell-changed) {
+  background-color: var(--gf-cell-background, #ffffff) !important;
+}
+
+.gf-container[data-show-row-hover='false'][data-show-zebra-rows='true']
+  .gf-table-wrapper
+  .gf-table-row.gf-row-odd:not(.gf-row-selected)[data-row-hovered='true']
+  .gf-cell:not([data-cell-pointer-hovered='true']):not(.gf-cell-editing):not(.gf-cell-focused):not(
+    .gf-cell-in-range
+  ):not(.gf-cell-readonly):not(.gf-cell-changed) {
+  background-color: var(
+    --gf-cell-background-zebra-alternate,
+    var(--gf-cell-background, #ffffff)
+  ) !important;
+}
+
+/*
+ * Cell-hover off: kill pointer-only tint. When row hover is ON, do NOT reset the pointer cell — full-row rules above must paint it.
+ * Only apply these when row hover is also off (or row hover cannot apply to that hover).
+ */
+.gf-container[data-show-cell-hover='false'][data-show-row-hover='false']
+  .gf-table-wrapper
+  .gf-table-row:not(.gf-row-selected)
+  .gf-cell.gf-cell-readonly:hover:not(.gf-cell-editing):not(.gf-cell-focused):not(
+    .gf-cell-in-range
+  ) {
+  background-color: var(--gf-cell-readonly-bg, #f1f5f9) !important;
+}
+
+.gf-container[data-show-cell-hover='false'][data-show-row-hover='false']
+  .gf-table-wrapper
+  .gf-table-row:not(.gf-row-selected)
+  .gf-cell.gf-cell-changed:hover:not(.gf-cell-editing):not(.gf-cell-focused):not(
+    .gf-cell-in-range
+  ) {
+  background-color: var(--gf-cell-background-changed, rgba(254, 240, 138, 0.5)) !important;
+}
+
+.gf-container[data-show-cell-hover='false'][data-show-row-hover='false']
+  .gf-table-wrapper
+  .gf-table-row:not(.gf-row-selected)
+  .gf-cell:hover:not(.gf-cell-editing):not(.gf-cell-focused):not(.gf-cell-in-range):not(
+    .gf-cell-readonly
+  ):not(.gf-cell-changed) {
+  background-color: var(--gf-cell-background, #ffffff) !important;
+}
+
+.gf-container[data-show-cell-hover='false'][data-show-row-hover='false'][data-show-zebra-rows='true']
+  .gf-table-wrapper
+  .gf-row-odd:not(.gf-row-selected)
+  .gf-cell:hover:not(.gf-cell-editing):not(.gf-cell-focused):not(.gf-cell-in-range):not(
+    .gf-cell-readonly
+  ):not(.gf-cell-changed) {
+  background-color: var(
+    --gf-cell-background-zebra-alternate,
+    var(--gf-cell-background, #ffffff)
+  ) !important;
+}
+
+.gf-table-row.gf-row-selected
+  .gf-cell:not(.gf-cell-editing):not(.gf-cell-focused):not(.gf-cell-in-range) {
+  background-color: var(
+    --gf-row-background-selected,
+    var(--gf-cell-background-selected, #dbeafe)
+  ) !important;
+}
+
+.gf-table-row.gf-row-selected[data-row-hovered='true']
+  .gf-cell:not(.gf-cell-editing):not(.gf-cell-focused):not(.gf-cell-in-range) {
+  background-color: var(
+    --gf-row-background-selected-hover,
+    var(--gf-row-background-selected, var(--gf-cell-background-selected, #dbeafe))
+  ) !important;
+}
+
+/* With row hover OFF a selected row keeps its plain selection colour under the pointer.
+ * `data-row-hovered` is still written when `showRowHover` is off, so without this the (0,7,0) rule
+ * above would paint the selected-hover colour. (0,10,0) so it wins. Hover off
+ * keeps the plain selection colour; hover on shows the selected-hover colour (rule above). */
+.gf-container[data-show-row-hover='false']
+  .gf-table-wrapper
+  .gf-table-row.gf-row-selected[data-row-hovered='true']
+  .gf-cell:not(.gf-cell-editing):not(.gf-cell-focused):not(.gf-cell-in-range) {
+  background-color: var(
+    --gf-row-background-selected,
+    var(--gf-cell-background-selected, #dbeafe)
+  ) !important;
+}
+
+/* On a selected row the focus and range lines sat in the theme's focus blue on the
+ * row's light-blue (or, on dark themes, dark-blue) selection fill and nearly vanished. Inside a
+ * selected row they take a stronger shade: the focus colour mixed toward the theme's text colour,
+ * so it darkens on light themes and lightens on dark ones. Declared on the container, where the
+ * theme's own tokens resolve, then swapped in on selected rows. */
+.gf-container {
+  --gf-cell-border-focus-on-selected: color-mix(
+    in srgb,
+    var(--gf-cell-border-focus, #3b82f6) 60%,
+    var(--gf-text, #374151)
+  );
+}
+.gf-table-row.gf-row-selected {
+  --gf-cell-border-focus: var(--gf-cell-border-focus-on-selected);
+  --gf-cell-border-range: var(--gf-cell-border-focus-on-selected);
+}
+
+.gf-selection-checkbox {
+  accent-color: var(--gf-selection-checkbox-accent, var(--gf-cell-border-focus, #3b82f6));
+  cursor: pointer;
+}
+
+/* Active / keyboard focus — keep aligned with :focus-within (programmatic focus / editor inside cell). */
+/* Active cell: selected fill; the ring
+ * is the four recoloured boundary lines on the wrappers above. No shadows, no real
+ * borders on the cell, no layout cost. */
+.gf-cell-focused {
+  background-color: var(--gf-cell-background-selected, #dbeafe) !important;
+}
+
+/* Same treatment as .gf-cell-focused above, but only as a
+ * fallback for focus the render layer does not know about. `.gf-cell-focused` is
+ * authoritative; DOM focus follows in a later frame (Grid.tsx defers the cell's
+ * `.focus()` to rAF so a stale queued frame cannot drag engine state backwards),
+ * so during fast keyboard navigation the cell you just left still matched
+ * `:focus-within` and flashed its selected fill and ring for a frame. */
+.gf-container:not(:has(.gf-cell-focused)) .gf-cell:focus-within {
+  background-color: var(--gf-cell-background-selected, #dbeafe) !important;
+}
+
+/* GridForge owns focus chrome via .gf-cell-focused and :focus-within.
+   Suppress browser-native :focus / :focus-visible outline in all selection modes
+   so the user-agent default outline does not render on top of the grid chrome
+   when keyboard interaction (Enter, Tab, Backspace, Delete) fires on a focused
+   cell and the grid handler intentionally takes no action. */
+.gf-cell:focus:not(.gf-cell-editing),
+.gf-cell:focus-visible:not(.gf-cell-editing) {
+  outline: none;
+}
+
+/* Cell selection disabled: suppress the heavy selection chrome (background + borders +
+ * inset shadow), but restore a minimal `:focus-visible` outline so keyboard focus is still
+ * visible. WCAG 2.4.7 (Focus Visible, Level AA) compliance.
+ *
+ * Three-rule structure:
+ *   1. `:focus-within` strips the heavy chrome (was the original intent — selection feature
+ *      is disabled, so the "selected and focused" chrome must not paint). Applies to all
+ *      focus paths (mouse, keyboard, programmatic).
+ *   2. `:focus-visible` paints a lightweight 2px outline on keyboard-driven focus only —
+ *      restores the WCAG-required focus visibility without mimicking selection chrome.
+ *      Browser heuristic decides keyboard vs mouse focus; mouse clicks do not match.
+ *   3. `:focus:not(:focus-visible)` strips the user-agent default outline on mouse-only
+ *      focus, so clicks don't paint a focus ring. */
+/* The suppression above scopes `.gf-cell`, but the
+ * chrome is on the wrapper (`.gf-table-cell`), so a focused cell still recoloured
+ * its right and bottom gridlines with cell selection off — and only those two,
+ * since `gf-cell-focused` and the neighbour marks are already gated on the mode.
+ * Half a ring, in the one mode whose whole point is to paint none. Restore the
+ * resting colours on the wrapper too; `!important` mirrors the rule below it.
+ * `gf-cell-focused` is covered as well: a cell focused before a runtime switch
+ * to `none` keeps the class until it re-renders, and with DOM focus elsewhere
+ * `:focus-within` alone would let it paint. */
+[data-cell-selection='none']
+  .gf-table-cell:is(:has(> .gf-cell:focus-within:not(.gf-cell-editing)), :has(> .gf-cell-focused)) {
+  --gf-line-r: transparent !important;
+  --gf-line-b: transparent !important;
+  --gf-line-l: transparent !important;
+  --gf-line-t: transparent !important;
+}
+
+[data-cell-selection='none'] .gf-cell:focus-within:not(.gf-cell-editing) {
+  border-left: none !important;
+  border-right: none !important;
+  box-shadow: none !important;
+  /* Ensure focused cell can still receive hover/zebra/base fills. */
+  background-color: var(--gf-cell-background, #ffffff) !important;
+}
+
+[data-cell-selection='none'] .gf-cell:focus-visible:not(.gf-cell-editing) {
+  outline: 2px solid var(--gf-focus, #3b82f6);
+  outline-offset: -2px;
+}
+
+[data-cell-selection='none'] .gf-cell:focus:not(:focus-visible):not(.gf-cell-editing) {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+/* Row-hover consistency: when the cell contains focus (focus-within), still apply row/cell hover band fills. */
+.gf-container[data-cell-selection='none'][data-show-row-hover='true'][data-show-cell-hover='true']
+  .gf-table-wrapper
+  .gf-table-row[data-row-hovered='true']
+  .gf-cell:focus-within:not([data-cell-pointer-hovered='true']):not(.gf-cell-editing):not(
+    .gf-cell-readonly
+  ):not(.gf-cell-changed) {
+  background-color: var(
+    --gf-cell-row-hover-band,
+    var(--gf-cell-background-hover, #f8fafc)
+  ) !important;
+}
+
+.gf-container[data-cell-selection='none'][data-show-row-hover='true'][data-show-cell-hover='false']
+  .gf-table-wrapper
+  .gf-table-row[data-row-hovered='true']
+  .gf-cell:focus-within:not(.gf-cell-editing):not(.gf-cell-readonly):not(.gf-cell-changed) {
+  background-color: var(
+    --gf-cell-row-hover-band,
+    var(--gf-cell-background-hover, #f8fafc)
+  ) !important;
+}
+
+.gf-container[data-cell-selection='none'][data-show-cell-hover='true']
+  .gf-table-wrapper
+  .gf-cell[data-cell-pointer-hovered='true']:focus-within:not(.gf-cell-editing):not(
+    .gf-cell-readonly
+  ):not(.gf-cell-changed) {
+  background-color: var(
+    --gf-cell-pointer-hover,
+    var(--gf-cell-background-hover, #f1f5f9)
+  ) !important;
+}
+
+/* Editing — wins over focused / in-range / hover (higher specificity + !important). */
+.gf-cell.gf-cell-editing {
+  background-color: var(--gf-cell-background-editing, #ffffff) !important;
+  /* One ring, from the two shadows alone. Side borders here (left/right only) sat
+   * between them with a different corner radius — the ring read as two, with
+   * white slivers at the corners — and shifted the content 1px on entering edit. */
+  border-radius: 4px;
+  box-shadow:
+    inset 0 0 0 2px var(--gf-cell-border-editing, #10b981),
+    0 0 0 1px var(--gf-edit, #10b981);
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* Invalid while editing — top precedence (compound beats plain .gf-cell-editing). */
+.gf-cell.gf-cell-editing.gf-cell-invalid {
+  background-color: var(--gf-cell-background-editing, #ffffff) !important;
+  border-radius: 4px;
+  box-shadow:
+    inset 0 0 0 2px var(--gf-cell-error-border, #dc2626),
+    0 0 0 1px var(--gf-cell-error-border, #dc2626) !important;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* Overlay underlay stub: keep layout box but neutralize visuals so fast-scroll drift cannot reveal competing content. */
+.gf-cell.gf-cell-underlay-hidden {
+  background-color: transparent !important;
+  border-left-color: transparent !important;
+  border-right-color: transparent !important;
+  box-shadow: none !important;
+  color: transparent !important;
+}
+
+.gf-cell.gf-cell-underlay-hidden .gf-cell-text {
+  visibility: hidden;
+}
+
+.gf-validation-message-overlay {
+  z-index: var(--gf-z-overlay-tooltip, 1200);
+  max-width: min(360px, calc(100vw - 16px));
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: #fff;
+  border: 1px solid var(--gf-cell-error-border, #dc2626);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.12);
+  color: var(--gf-cell-error-text, #dc2626);
+  font-size: 12px;
+  line-height: 1.25;
+  white-space: normal;
+}
+
+/* Shell around consumer `renderCell` output.
+
+   Vertical centring and the selection chrome, on the same padding as a built-in cell. The grid owns the box and its chrome; the
+   consumer owns what is inside it.
+
+   `overflow: hidden` because `.gf-cell` centres rather than stretches its child, so
+   unconstrained custom content would otherwise take its natural height and paint over the
+   neighbouring rows — a built-in cell never notices, being one clipped line. Clipping at the
+   cell boundary is what a built-in cell effectively does.
+
+   Padding is the theme's `--gf-cell-padding` (density-driven, overridable per theme), the same as
+   a built-in cell. */
+.gf-cell-custom {
+  min-width: 0;
+  /* `.gf-cell` is `align-items: center`, which clips an overflowing child symmetrically: a
+     3-line name in a 40px row lost its first AND last line and showed only the middle.
+     `safe` falls back to `start` exactly when the item overflows, so content that fits stays
+     centred and content that does not reads from the top, clipped at the bottom
+     like any built-in cell. Browsers without `safe` drop the declaration and inherit `center`,
+     i.e. today's behaviour. */
+  align-items: safe center;
+}
+/* The clip lives on the content, not on the shell: the shell's `::before`/`::after` draw the
+   range and focus lines just outside its box, so `overflow: hidden` on the shell hid
+   every line a custom cell owns. */
+.gf-cell-custom-content {
+  min-width: 0;
+  max-width: 100%;
+  max-height: 100%;
+  overflow: hidden;
+}
+
+.gf-header-cell {
+  /* The header is a fixed-height box, so wrapped header text (`textOverflow: 'wrap'`)
+   * produced a second line that painted outside it and over the rows beneath — body
+   * cells already clip in the same situation. Clipping here rather than on the text
+   * element itself avoids depending on padding/border arithmetic that themes change
+   * (`--gf-cell-padding` leaves a 22px content box under the default 40px header).
+   * Safe against the header's own overlays: the filter popover and the column-reorder
+   * drop indicator are both portalled out, and the resize handle is `height: 100%`
+   * inside the box. Superseded in effect once headers can grow to fit
+   * their content. */
+  overflow: hidden;
+  /* A floor, not a cap, on the div path: a wrapped header grows with its content instead of
+   * clipping inside a fixed box, while a single-line header is still exactly `--gf-header-height`.
+   * Table cells ignore `min-height`; in the pinned `<table>` header the title row is a flex box
+   * with the exact `titleRowHeight` (below), so it does not size to its cells. Both
+   * paths receive the measured `titleRowHeight` in wrap mode. This is what the
+   * clip note above anticipated. */
+  min-height: var(--gf-header-height, 40px);
+  background: var(--gf-header-background, #f8fafc);
+  border-bottom: 2px solid var(--gf-header-border, var(--gf-cell-border, #e5e7eb));
+  border-right: 1px solid var(--gf-header-border, var(--gf-cell-border, #e5e7eb));
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--gf-header-text, #374151);
+  text-align: left;
+  vertical-align: top;
+  padding: var(--gf-cell-padding, 0 12px);
+  position: relative;
+  user-select: none;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+/* Pinned `<table>` header: a table row's `height` is only a floor, so a flex row makes
+ * `titleRowHeight` exact and its cells clip like the centre div header. */
+.gf-pane-header tr.gf-header-title-row {
+  display: flex;
+}
+.gf-pane-header tr.gf-header-title-row > .gf-header-cell {
+  flex: none;
+}
+
+/* Spreadsheet presets: sheet-style column headers (avoid dashboard uppercase). Scoped via resolved theme name. */
+.gf-container[data-gf-theme='spreadsheet'] .gf-header-cell,
+.gf-container[data-gf-theme='spreadsheet-dark'] .gf-header-cell {
+  text-transform: none;
+  letter-spacing: normal;
+  font-size: var(--gf-font-size, 14px);
+  font-weight: 500;
+}
+
+.gf-header-content {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  width: 100%;
+}
+
+/* Default header label slot from Grid.tsx (built-in headers only). */
+.gf-header-text {
+  min-width: 0;
+}
+
+.gf-header-text--truncate {
+  flex: 1 1 0%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gf-header-text--wrap {
+  flex: 1 1 auto;
+  white-space: normal;
+  overflow: visible;
+}
+
+.gf-sort-indicator {
+  flex-shrink: 0;
+  font-size: 12px;
+  opacity: 0.8;
+}
+
+/* Multi-column sort priority badge — rendered next to the sort arrow when more
+ * than one column participates in the sort. CSS vars allow theme override; the
+ * fallback chain matches `.gf-sort-indicator` styling so it inherits theme
+ * coherence by default. */
+.gf-sort-priority {
+  display: inline-block;
+  margin-left: 2px;
+  padding: 0 4px;
+  border-radius: 8px;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 14px;
+  vertical-align: baseline;
+  background: var(--gf-sort-priority-bg, var(--gf-cell-border, #e5e7eb));
+  color: var(--gf-sort-priority-text, var(--gf-text-secondary, #475569));
+}
+
+/* Header filter input — sized to clear the WCAG 2.5.8 (Target Size Minimum,
+ * Level AA) 24×24px target for pointer / touch interaction. The prior values
+ * (`padding: 2px 6px; font-size: 11px`) gave a computed height of ~15px. */
+.gf-header-filter-input {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  margin-top: 4px;
+  padding: 4px 8px;
+  font-size: 12px;
+  min-height: 24px;
+  border: 1px solid var(--gf-cell-border, #e5e7eb);
+  border-radius: 4px;
+  box-sizing: border-box;
+  background: var(--gf-cell-background, #fff);
+}
+
+.gf-header-filter-input:focus {
+  outline: 1px solid var(--gf-focus, #3b82f6);
+  outline-offset: 0;
+}
+
+.gf-scrollable-section .gf-header-cell {
+  position: sticky;
+  top: 0;
+  z-index: var(--gf-z-header-cell, 25);
+  background: var(--gf-header-background, #f8fafc);
+}
+
+/* Virtualized unified header: wrapper is position:relative; each <th> owns its sticky top:0
+   (and left/right for pinned) directly against the scroll container — same as non-virtual path.
+   The rule below is a no-op when stickyTop=true inline styles are present but kept as a safe
+   reset in case a non-pinned cell doesn't receive an explicit inline position. */
+.gf-unified-scroll
+  .gf-unified-header
+  .gf-header-cell:not(.gf-header-cell-pinned-left):not(.gf-header-cell-pinned-right) {
+  position: relative;
+  top: auto;
+}
+
+/* The built-in editors' input blends into the cell. Scoped to the grid's own inputs: an input a
+   developer puts in `renderCell` (`.gf-cell-custom`) or `renderEditCell` (`.gf-cell-editor-custom`)
+   keeps its own border, background and focus outline. The exclusion sits in `:where()`
+   so the selector keeps the old (0,1,1) specificity and the checkbox size rule below still wins. */
+.gf-cell input:where(:not(.gf-cell-custom input, .gf-cell-editor-custom input)) {
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+  background: transparent;
+  border: none;
+  outline: none;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  margin: 0;
+  -webkit-user-select: text;
+  user-select: text;
+  text-align: inherit;
+}
+
+.gf-cell input:where(:not(.gf-cell-custom input, .gf-cell-editor-custom input)):focus {
+  outline: none;
+}
+
+/* A developer's own control inside a custom editor fills the cell like a built-in editor. */
+.gf-cell-editor-custom {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+
+.gf-cell input.gf-cell-boolean-checkbox,
+.gf-cell input.gf-selection-checkbox {
+  width: auto;
+  height: auto;
+}
+
+/* DatePicker in cells */
+.gf-cell .react-datepicker-wrapper {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.gf-cell .react-datepicker-wrapper input {
+  width: 100%;
+  height: 100%;
+}
+
+.gf-cell .react-datepicker__input-container {
+  width: 100%;
+  height: 100%;
+}
+
+/* DatePicker calendar styling - clean, aligned with grid theme */
+.react-datepicker-popper[data-placement] {
+  z-index: var(--gf-z-overlay-popover, 1100);
+}
+
+.gf-datepicker.react-datepicker,
+.react-datepicker {
+  font-family: var(--gf-font-family, inherit);
+  font-size: 13px;
+  border: 1px solid var(--gf-cell-border, #e2e8f0);
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+  background: var(--gf-cell-background, #ffffff);
+}
+
+.gf-datepicker .react-datepicker__header,
+.react-datepicker__header {
+  background: var(--gf-header-background, #f8fafc);
+  border-bottom: 1px solid var(--gf-cell-border, #e2e8f0);
+  padding-top: 12px;
+  border-radius: 8px 8px 0 0;
+}
+
+.gf-datepicker .react-datepicker__current-month,
+.react-datepicker__current-month {
+  font-weight: 600;
+  color: var(--gf-text, #374151);
+  margin-bottom: 8px;
+}
+
+/* react-datepicker's own CSS gives the month/year dropdowns `color: inherit` on a
+   transparent background, so on a dark header they kept dark text. They sit on the header, so
+   their text uses the header text colour (as the day names do); background, border and padding
+   stay react-datepicker's. The options get a solid background because some platforms draw the
+   open list with the page's colours. */
+.gf-datepicker .react-datepicker__month-select,
+.gf-datepicker .react-datepicker__year-select,
+.react-datepicker__month-select,
+.react-datepicker__year-select {
+  color: var(--gf-header-text, #64748b);
+}
+
+/* WCAG 2.5.8 minimum target size (24 x 24 CSS px), GridForge calendars only (a consumer's own
+   react-datepicker outside the grid keeps its size). */
+[data-gf-datepicker-portal] .react-datepicker__month-select,
+[data-gf-datepicker-portal] .react-datepicker__year-select {
+  min-height: 24px;
+}
+
+.gf-datepicker .react-datepicker__month-select option,
+.gf-datepicker .react-datepicker__year-select option,
+.react-datepicker__month-select option,
+.react-datepicker__year-select option {
+  color: var(--gf-text, #374151);
+  background-color: var(--gf-cell-background, #ffffff);
+}
+
+.gf-datepicker .react-datepicker__day-names,
+.react-datepicker__day-names {
+  margin-bottom: 4px;
+}
+
+.gf-datepicker .react-datepicker__day-name,
+.react-datepicker__day-name {
+  color: var(--gf-header-text, #64748b);
+  font-weight: 600;
+  font-size: 11px;
+  width: 2rem;
+  line-height: 2rem;
+  margin: 0.166rem;
+}
+
+.gf-datepicker .react-datepicker__day,
+.react-datepicker__day {
+  width: 2rem;
+  line-height: 2rem;
+  margin: 0.166rem;
+  border-radius: 6px;
+  color: var(--gf-text, #374151);
+}
+
+/* react-datepicker's own `.react-datepicker__day:not([aria-disabled=true]):hover`
+   (#f0f0f0, weight 0,3,0) loads later and beat the old 0,3,0 rule, so the day hover stayed light grey
+   under the light day text of dark themes. With `:not([aria-disabled='true'])` this rule weighs 0,4,0,
+   and the hover uses the row hover token the grid body uses. */
+.gf-datepicker .react-datepicker__day:not([aria-disabled='true']):hover,
+.react-datepicker__day:hover {
+  background: var(--gf-row-background-hover, var(--gf-cell-background-hover, #f1f5f9));
+}
+
+.gf-datepicker .react-datepicker__day--selected,
+.gf-datepicker .react-datepicker__day--keyboard-selected,
+.react-datepicker__day--selected,
+.react-datepicker__day--keyboard-selected {
+  background: var(--gf-cell-border-focus, #3b82f6);
+  /* The picker background, not white: dark themes use a light accent, where white
+     text was unreadable (1.04:1 on minimal-pro-dark). Light themes have a white background. */
+  color: var(--gf-cell-background, #fff);
+}
+
+.gf-datepicker .react-datepicker__day--selected:not([aria-disabled='true']):hover,
+.gf-datepicker .react-datepicker__day--keyboard-selected:not([aria-disabled='true']):hover {
+  background: var(--gf-cell-border-focus, #2563eb);
+  color: var(--gf-cell-background, #fff);
+}
+
+.gf-datepicker .react-datepicker__day--today,
+.react-datepicker__day--today {
+  font-weight: 600;
+}
+
+.gf-datepicker .react-datepicker__day--outside-month,
+.react-datepicker__day--outside-month {
+  color: var(--gf-text-secondary, #94a3b8);
+}
+
+/* A selected day shown in the previous/next month's row keeps the text on the accent,
+   not the muted outside-month colour (1.00:1 on basic-dark). */
+.gf-datepicker .react-datepicker__day--outside-month.react-datepicker__day--selected,
+.gf-datepicker .react-datepicker__day--outside-month.react-datepicker__day--keyboard-selected {
+  color: var(--gf-cell-background, #fff);
+}
+
+.gf-datepicker .react-datepicker__navigation,
+.react-datepicker__navigation {
+  top: 12px;
+}
+
+.gf-datepicker.react-datepicker {
+  display: flex;
+  align-items: flex-start;
+}
+
+.gf-datepicker .react-datepicker__month-container {
+  float: none;
+}
+
+.gf-datepicker .react-datepicker__time-container,
+.react-datepicker__time-container {
+  float: none;
+  border-left: 1px solid var(--gf-cell-border, #e2e8f0);
+  align-self: flex-start;
+}
+
+.gf-datepicker .react-datepicker__time-list-item,
+.react-datepicker__time-list-item {
+  height: 32px;
+  line-height: 32px;
+  padding: 0 10px;
+  color: var(--gf-text, #374151);
+}
+
+.gf-datepicker .react-datepicker__time-list-item:hover,
+.react-datepicker__time-list-item:hover {
+  background: var(--gf-cell-background-hover, #f1f5f9);
+}
+
+/* react-datepicker paints the time column white, its "Time" title black, and the
+   time items' hover (#f0f0f0) and selected (#216ba5) states with long selectors, so on dark
+   themes the list was light text on white. Inside `.gf-datepicker` the column takes the picker
+   background, the title the header text colour (as the day names), hover the row hover token and
+   the selected time the same accent as the selected day. The item selectors repeat
+   react-datepicker's chain plus `.gf-datepicker` so they win in any load order. */
+.gf-datepicker .react-datepicker__time-container .react-datepicker__time {
+  background: var(--gf-cell-background, #ffffff);
+}
+
+.gf-datepicker .react-datepicker-time__header {
+  color: var(--gf-header-text, #64748b);
+}
+
+.gf-datepicker
+  .react-datepicker__time-container
+  .react-datepicker__time
+  .react-datepicker__time-box
+  ul.react-datepicker__time-list
+  li.react-datepicker__time-list-item:hover {
+  background-color: var(--gf-row-background-hover, var(--gf-cell-background-hover, #f1f5f9));
+}
+
+.gf-datepicker
+  .react-datepicker__time-container
+  .react-datepicker__time
+  .react-datepicker__time-box
+  ul.react-datepicker__time-list
+  li.react-datepicker__time-list-item--selected,
+.gf-datepicker
+  .react-datepicker__time-container
+  .react-datepicker__time
+  .react-datepicker__time-box
+  ul.react-datepicker__time-list
+  li.react-datepicker__time-list-item--selected:hover {
+  background-color: var(--gf-cell-border-focus, #3b82f6);
+  color: var(--gf-cell-background, #fff);
+}
+
+.gf-datepicker
+  .react-datepicker__time-container
+  .react-datepicker__time
+  .react-datepicker__time-box
+  ul.react-datepicker__time-list
+  li.react-datepicker__time-list-item--disabled {
+  color: var(--gf-text-secondary, #94a3b8);
+}
+
+.gf-datepicker .react-datepicker__time-box,
+.react-datepicker__time-box {
+  width: 85px;
+}
+
+/* Time-only apply mode: expand time container and box to fill the shell width.
+   The time-box selector uses 4 classes to beat react-datepicker's own 3-class
+   width: 85px rule which would otherwise win on source order. */
+.gf-datepicker-apply-body.react-datepicker--time-only .react-datepicker__time-container,
+.gf-datepicker-apply-body.react-datepicker--time-only .react-datepicker__time {
+  width: 100%;
+}
+
+.gf-datepicker-apply-body.react-datepicker--time-only
+  .react-datepicker__time
+  .react-datepicker__time-box {
+  width: 100%;
+}
+
+.gf-datepicker-apply-body.react-datepicker--time-only
+  .react-datepicker__time
+  .react-datepicker__time-list-item {
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Datetime apply-mode footer */
+.gf-datepicker-apply-shell {
+  display: flex;
+  flex-direction: column;
+  background: var(--gf-cell-background, #ffffff);
+  border: 1px solid var(--gf-cell-border, #e2e8f0);
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+  overflow: hidden;
+}
+
+.gf-datepicker-apply-body {
+  /* Preserve native react-datepicker datetime body layout (calendar left,
+     time right). The `.gf-datepicker.react-datepicker` rule sets
+     `display: flex; align-items: flex-start` so the time-container renders
+     to the right of the month-container — but the apply-body div has the
+     same `.react-datepicker` + `.gf-datepicker` classes (react-datepicker
+     forwards them), so this rule was previously `display: block` and won
+     on source order, stacking the time spinner BELOW the calendar grid in
+     datetime apply mode. Switching to `flex` matches the non-apply layout
+     while still allowing the time-only path (which sets `flex-direction:
+     column` via the `--time-only` class) to override. */
+  display: flex;
+  align-items: flex-start;
+}
+
+/* Time-only apply mode: stack the body's single child vertically — there is
+   no calendar grid to align beside the time spinner. */
+.gf-datepicker-apply-body.react-datepicker--time-only {
+  display: block;
+}
+
+/* In apply mode, avoid rendering a second nested popup/card inside the shell. */
+.gf-datepicker-apply-body.react-datepicker,
+.gf-datepicker-apply-body.gf-datepicker.react-datepicker {
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+
+.gf-datepicker-apply-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 10px;
+  border-top: 1px solid var(--gf-cell-border, #e2e8f0);
+  background: var(--gf-cell-background, #fff);
+}
+
+.gf-datepicker-apply-btn {
+  border: 1px solid var(--gf-cell-border, #cbd5e1);
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-size: 12px;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.gf-datepicker-apply-btn-secondary {
+  color: var(--gf-text, #374151);
+  background: var(--gf-cell-background, #fff);
+}
+
+.gf-datepicker-apply-btn-secondary:hover {
+  background: var(--gf-row-background-hover, var(--gf-cell-background-hover, #f8fafc));
+}
+
+/* Text in the picker background colour, as the selected day: white text was unreadable
+   on the light accent of dark themes. Hover darkens the theme accent instead of a fixed blue. */
+.gf-datepicker-apply-btn-primary {
+  color: var(--gf-cell-background, #fff);
+  border-color: var(--gf-cell-border-focus, #3b82f6);
+  background: var(--gf-cell-border-focus, #3b82f6);
+}
+
+.gf-datepicker-apply-btn-primary:hover {
+  filter: brightness(0.9);
+}
+
+/* Scrollbar styling */
+.gf-scrollable-section::-webkit-scrollbar,
+.gf-unified-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.gf-scrollable-section::-webkit-scrollbar-track,
+.gf-unified-scroll::-webkit-scrollbar-track {
+  background: var(--gf-scrollbar-track, #f1f5f9);
+}
+
+.gf-scrollable-section::-webkit-scrollbar-thumb,
+.gf-unified-scroll::-webkit-scrollbar-thumb {
+  background: var(--gf-scrollbar-thumb, #cbd5e1);
+  border-radius: 4px;
+}
+
+.gf-scrollable-section::-webkit-scrollbar-thumb:hover,
+.gf-unified-scroll::-webkit-scrollbar-thumb:hover {
+  background: var(--gf-scrollbar-thumb-hover, #94a3b8);
+}
+
+/* ─── Phase 1: Three-Pane Architecture shell ──────────────────────────────────
+   Classes are present in the stylesheet but the shell is never rendered until
+   THREE_PANE_ENABLED = true in Phase 2.  No existing classes are changed here.
+   ─────────────────────────────────────────────────────────────────────────── */
+
+/* Flex row that holds left / center / right panes; fills the table-wrapper.
+   position:relative makes it the containing block for the absolutely-positioned
+   synthetic vertical scrollbar. */
+.gf-pane-row {
+  display: flex;
+  flex-direction: row;
+  flex: 1 1 0%;
+  min-height: 0;
+  /* Used height is min(inline content height, container height): the pane-row bounds
+     content when the content is short, and bounds the container when the content is
+     tall — so the center pane keeps a scrollport smaller than its content. */
+  max-height: 100%;
+  overflow: hidden;
+  position: relative;
+}
+
+/* Base pane — column-direction flex so header sits above a scrollable body. */
+.gf-pane {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+  z-index: var(--gf-z-pane-center, 1);
+}
+
+/* Left pinned pane — fixed width set inline; hidden via display:none when 0. */
+.gf-pane-left {
+  flex-shrink: 0;
+  overflow-x: hidden;
+  /* Center pane is the single vertical scroll authority. */
+  overflow-y: hidden;
+  scroll-behavior: auto;
+  /* Visual boundary between left pane and center pane. */
+  border-right: 2px solid var(--gf-cell-border, #e5e7eb);
+  z-index: var(--gf-z-pane-side, 2);
+}
+
+/* Center pane — takes remaining width; the only pane that scrolls in both axes.
+   scrollbar-width:none suppresses ALL native scrollbars (vertical and horizontal).
+   This is intentional — both axes use synthetic scrollbar elements instead:
+   - Vertical: .gf-pane-vscrollbar (sibling in pane-row)
+   - Horizontal: .gf-pane-hscrollbar (sibling below pane-row in table-wrapper)
+   CSS-only axis-specific scrollbar hiding is unreliable across Chrome 121+/macOS:
+   ::-webkit-scrollbar rules are disabled when scrollbar-width is set (Chrome 121+);
+   width:0 is a no-op for macOS overlay scrollbars; display:none still shows overlays. */
+.gf-pane-center {
+  flex: 1 1 0%;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: auto;
+  scroll-behavior: auto;
+  scrollbar-width: none; /* hide all native scrollbars — synthetic scrollbars used instead */
+}
+
+/* Right pinned pane — fixed width set inline; hidden via display:none when 0. */
+.gf-pane-right {
+  flex-shrink: 0;
+  overflow-x: hidden;
+  overflow-y: hidden;
+  scroll-behavior: auto;
+  /* Visual boundary between center pane and right pane. */
+  border-left: 2px solid var(--gf-cell-border, #e5e7eb);
+  z-index: var(--gf-z-pane-side, 2);
+}
+
+/* Sticky header strip inside each pane. */
+.gf-pane-header {
+  position: sticky;
+  top: 0;
+  z-index: var(--gf-z-pane-header, 45);
+  background: var(--gf-header-background, #f8fafc);
+  flex-shrink: 0;
+}
+
+/* Scrollable body area inside each pane. */
+.gf-pane-body {
+  position: relative;
+  flex: 1 1 0%;
+  min-height: 0;
+  will-change: transform;
+}
+
+/* Non-virtual div body rows — normal-flow flex rows used in Path 3 and Path 4. */
+.gf-non-virtual-row {
+  display: flex;
+  flex-direction: row;
+  box-sizing: border-box;
+}
+
+/* Synthetic vertical scrollbar — absolutely positioned at the right edge of
+   gf-pane-row (which is position:relative). Overlays the content; takes no
+   flex space so no empty gutter is reserved beside the center pane.
+   The inner <div> height (set inline) drives the scroll range. */
+.gf-pane-vscrollbar {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 8px;
+  z-index: var(
+    --gf-z-pane-scrollbar,
+    46
+  ); /* above pane content AND the sticky header — see token */
+  overflow-x: hidden;
+  overflow-y: auto;
+  /* `scrollbar-color` is inherited, so a consumer's `scrollbar-color` on `html`
+     would otherwise switch Chrome back to the native overlay thumb; `scrollbar-width`
+     is set alongside for clarity. */
+  scrollbar-color: auto;
+  scrollbar-width: auto;
+}
+
+.gf-pane-vscrollbar > div {
+  width: 1px; /* minimal width; actual scroll range comes from inline height */
+}
+
+.gf-pane-vscrollbar::-webkit-scrollbar {
+  width: 8px;
+}
+
+.gf-pane-vscrollbar::-webkit-scrollbar-track {
+  /* See-through track, only the thumb is painted. */
+  background: transparent;
+}
+
+.gf-pane-vscrollbar::-webkit-scrollbar-thumb {
+  background: var(--gf-scrollbar-thumb, #cbd5e1);
+  /* A 2px transparent border insets the thumb inside the 8px track,
+     so it never touches the grid's edge. */
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  border-radius: 4px;
+}
+
+.gf-pane-vscrollbar::-webkit-scrollbar-thumb:hover,
+.gf-pane-vscrollbar::-webkit-scrollbar-thumb:active {
+  /* background-color, not the shorthand: the shorthand resets background-clip
+     and the thumb would fill the 2px inset on hover. */
+  background-color: var(--gf-scrollbar-thumb-hover, #94a3b8);
+}
+
+/* Synthetic horizontal scrollbar — absolutely positioned at the bottom of
+   gf-table-wrapper (position:relative). Inline left/right align it with the
+   center pane only (skipping left/right pinned panes). Overlays the content; takes no
+   space so no empty gutter is reserved below the pane row.
+   Inner <div> width (set inline) drives the scroll range to match center pane content. */
+.gf-pane-hscrollbar {
+  position: absolute;
+  bottom: 0;
+  height: 8px;
+  z-index: 10; /* above pane content, below pane header */
+  overflow-x: auto;
+  overflow-y: hidden;
+  /* `scrollbar-color` is inherited, so a consumer's `scrollbar-color` on `html`
+     would otherwise switch Chrome back to the native overlay thumb; `scrollbar-width`
+     is set alongside for clarity. */
+  scrollbar-color: auto;
+  scrollbar-width: auto;
+}
+
+/* Chrome 121+ ignores the ::-webkit-scrollbar rules above and below
+   while `scrollbar-width` or `scrollbar-color` is set, and draws a native macOS
+   overlay thumb instead, which widens when grabbed and was cut in half by the
+   8px box. Leaving both properties unset in WebKit/Blink keeps the fixed 8px
+   styled thumb; only browsers without ::-webkit-scrollbar (Firefox) use them. */
+@supports not selector(::-webkit-scrollbar) {
+  .gf-pane-vscrollbar,
+  .gf-pane-hscrollbar {
+    scrollbar-color: var(--gf-scrollbar-thumb, #cbd5e1) transparent;
+    scrollbar-width: thin;
+  }
+}
+
+/* The bars are hidden at rest so nothing covers the last column or
+   row. useScrollbarAutoHide shows a bar while it scrolls or its thumb is dragged and hides it about
+   1s after the last scroll; pointing at the bar's 8px area shows it too. Opacity, not display or
+   visibility, so a hidden bar still takes the pointer and its thumb stays grabbable. */
+.gf-pane-vscrollbar,
+.gf-pane-hscrollbar {
+  opacity: 0;
+  transition: opacity 200ms ease-out;
+}
+
+.gf-pane-vscrollbar:hover:not(.gf-scrollbar-hover-blocked),
+.gf-pane-hscrollbar:hover:not(.gf-scrollbar-hover-blocked),
+.gf-pane-vscrollbar.gf-scrollbar-visible,
+.gf-pane-hscrollbar.gf-scrollbar-visible,
+.gf-pane-vscrollbar.gf-scrollbar-dragging,
+.gf-pane-hscrollbar.gf-scrollbar-dragging {
+  opacity: 1;
+  transition-duration: 0ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gf-pane-vscrollbar,
+  .gf-pane-hscrollbar {
+    transition: none;
+  }
+}
+
+.gf-pane-hscrollbar > div {
+  height: 1px; /* minimal height; actual scroll range comes from inline width */
+}
+
+.gf-pane-hscrollbar::-webkit-scrollbar {
+  height: 8px;
+}
+
+.gf-pane-hscrollbar::-webkit-scrollbar-track {
+  /* See-through track, only the thumb is painted. */
+  background: transparent;
+  /* End the track 8px early so the vertical bar (z 46) does not hide
+     the end of the thumb in the bottom-right corner. */
+  margin-right: 8px;
+}
+
+.gf-pane-hscrollbar::-webkit-scrollbar-thumb {
+  background: var(--gf-scrollbar-thumb, #cbd5e1);
+  /* A 2px transparent border insets the thumb inside the 8px track,
+     so it never touches the grid's edge. */
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  border-radius: 4px;
+}
+
+.gf-pane-hscrollbar::-webkit-scrollbar-thumb:hover,
+.gf-pane-hscrollbar::-webkit-scrollbar-thumb:active {
+  /* background-color, not the shorthand: the shorthand resets background-clip
+     and the thumb would fill the 2px inset on hover. */
+  background-color: var(--gf-scrollbar-thumb-hover, #94a3b8);
+}
+
+/* ---------------------------------------------------------------------------
+ * `prefers-reduced-motion` accommodation.
+ *
+ * Suppresses all transitions, animations, and smooth-scroll inside the grid
+ * container when the user has set `prefers-reduced-motion: reduce` in their OS /
+ * browser. Scoped to `.gf-container` so consumer-owned UI outside the grid
+ * is unaffected.
+ *
+ * Note: virtualized rows already use `transition: none` unconditionally
+ * (`base.css:180` — pool advances flip every slot's class simultaneously, so a
+ * background transition would smear the recycled rows). This media query is
+ * additive and idempotent for that path.
+ * --------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .gf-container,
+  .gf-container *,
+  .gf-container *::before,
+  .gf-container *::after {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Screen-reader status region (visually hidden). Two regions render inside
+ * `<GridStatusRegion>` (polite + assertive); both share this class. Standard
+ * sr-only pattern — present in DOM, accessibility-tree-readable, but visually
+ * imperceptible. Not `display: none` (which screen readers ignore).
+ * --------------------------------------------------------------------------- */
+.gf-sr-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ─── Integrated quick-filter bar ──────────────────────────────────────────────
+   Integrated
+   filter bar (Path C). A static, full-width row rendered ONCE directly above the
+   header/table wrapper, INSIDE the grid root (`.gf-container`). It does NOT
+   horizontally scroll with the body (it is a flex sibling above
+   `.gf-table-wrapper`, not inside the scroll container). It is themed with the
+   grid's tokens so it reads as one continuous surface with the table. */
+.gf-quick-filter-bar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  padding: 6px 8px;
+  background: var(--gf-header-background, #f8fafc);
+  border-bottom: 1px solid var(--gf-cell-border, #e5e7eb);
+  /* Re-enable selection inside the input (the container disables user-select). */
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.gf-quick-filter-bar-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  /* The bar ROW stays full-width; the input itself is a fixed, left-aligned
+     narrow field (sitting after the bar's existing left padding). */
+  flex: 0 0 auto;
+  width: 260px;
+  max-width: 100%;
+}
+
+/* Filter (funnel) icon positioned left-inside the input. Decorative. */
+.gf-quick-filter-bar-icon {
+  position: absolute;
+  left: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  color: var(--gf-header-text, #6b7280);
+  opacity: 0.7;
+}
+
+.gf-quick-filter-bar-input {
+  width: 100%;
+  box-sizing: border-box;
+  /* Left padding clears the filter icon. */
+  padding: 5px 8px 5px 28px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--gf-text, #374151);
+  background: var(--gf-cell-background, #ffffff);
+  border: 1px solid var(--gf-cell-border, #e5e7eb);
+  border-radius: 4px;
+  outline: none;
+}
+
+.gf-quick-filter-bar-input::placeholder {
+  color: var(--gf-header-text, #9ca3af);
+  opacity: 0.7;
+}
+
+.gf-quick-filter-bar-input:focus {
+  border-color: var(--gf-cell-border-focus, #3b82f6);
+  box-shadow: 0 0 0 1px var(--gf-cell-border-focus, #3b82f6);
+}
+
+/* Header seam: while the integrated bar is present, the grid's top corners are
+   owned by the bar (it is the topmost in-flow child clipped by the container's
+   `border-radius` + `overflow: hidden`). The header below the bar therefore
+   sits flush, reading as one continuous surface. The bar matches the container
+   radius at the top; remove any top rounding from the header/table wrapper so
+   the seam is square where the two meet. When the marker is absent the header
+   keeps the container's normal top radius. */
+.gf-container[data-quick-filter-bar='true'] .gf-quick-filter-bar {
+  border-top-left-radius: 8px;
+  border-top-right-radius: 8px;
+}
+
+.gf-container[data-quick-filter-bar='true'] .gf-table-wrapper,
+.gf-container[data-quick-filter-bar='true'] .gf-table-wrapper .gf-unified-header,
+.gf-container[data-quick-filter-bar='true'] .gf-table-wrapper .gf-pane-header {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}

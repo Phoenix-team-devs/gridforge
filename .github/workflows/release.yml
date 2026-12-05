@@ -1,0 +1,167 @@
+# Publishes @gridforge/react to npm with provenance (a signed statement linking the version to this
+# repository and this workflow run). Release: bump packages/react/package.json "version" (and, once
+# packages/react-pro is in this repo at stage 2, packages/react-pro/package.json
+# peerDependencies["@gridforge/react"] to the same version: an exact pin; otherwise
+# `npm install` fails E404); for a new minor line (x.y.0) also set
+# packages/react/package.json gridforge.lineReleaseDate to the UTC day the build job runs (normally the day
+# you push the tag; a queued run may start later) (patches keep it); sync, then push a tag `v<version>`. Needs the
+# repository secret NPM_TOKEN (npm granular token, publish rights on the @gridforge scope).
+# https://docs.npmjs.com/generating-provenance-statements
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch: # run it on a v* tag ("Use workflow from"); a branch run fails the tag check
+    inputs:
+      publish-react-pro:
+        # Not buildable here yet: this repo's vite config builds packages/react only.
+        description: 'Also publish @gridforge/react-pro (not supported yet, fails)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency: release
+
+jobs:
+  # Installs and builds without the OIDC token or the npm token: no lockfile yet, so dependency
+  # install scripts run on a freshly resolved tree.
+  build:
+    runs-on: ubuntu-latest
+    # publish compares the artifact's date with the day checked here, unless it runs in a
+    # later attempt than this job (a "Re-run failed jobs" of publish alone).
+    outputs:
+      line-date-checked: ${{ steps.line-date.outputs.checked }}
+      attempt: ${{ github.run_attempt }}
+    steps:
+      - name: Refuse react-pro
+        if: ${{ inputs.publish-react-pro }}
+        run: |
+          echo "::error::@gridforge/react-pro cannot be built in this repo yet."
+          exit 1
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Run from tag v<packages/react version>
+        run: |
+          version=$(node -p "require('./packages/react/package.json').version")
+          test "${GITHUB_REF_TYPE}" = tag || { echo "::error::run this workflow from a v* tag, not a ${GITHUB_REF_TYPE}"; exit 1; }
+          test "${GITHUB_REF_NAME}" = "v${version}" || { echo "::error::tag ${GITHUB_REF_NAME} is not v${version}"; exit 1; }
+      # The licence check compares keys with the build's lineReleaseDate, the UTC day this minor
+      # line's x.y.0 is published; this job's day stands for it. Patches keep the x.y.0 date (not
+      # checked here); pre-releases are not checked.
+      - name: Line release date = today (UTC) for x.y.0
+        id: line-date
+        run: |
+          node -e '
+            const p = require("./packages/react/package.json");
+            const date = p.gridforge?.lineReleaseDate, today = new Date().toISOString().slice(0, 10);
+            if (/^\d+\.\d+\.0$/.test(p.version) && date !== today) { console.log(`::error::packages/react/package.json gridforge.lineReleaseDate is ${date}; a new minor line (${p.version}) must carry the UTC day it is published, ${today}`); process.exit(1); }
+            require("fs").appendFileSync(process.env.GITHUB_OUTPUT, `checked=${today}\n`);
+          '
+      - name: react-pro peer on @gridforge/react = packages/react version
+        run: |
+          node -e '
+            const v = require("./packages/react/package.json").version;
+            if (!require("fs").existsSync("./packages/react-pro/package.json")) { console.log("packages/react-pro is not in this repository yet: peer check skipped"); process.exit(0); }
+            const p = require("./packages/react-pro/package.json").peerDependencies["@gridforge/react"];
+            if (p !== v) { console.log(`::error::packages/react-pro peerDependencies["@gridforge/react"] is ${p}, packages/react version is ${v}: bump both`); process.exit(1); }
+          '
+      # No package-lock.json in this repo yet, so `npm ci` cannot run. Switch once the GridForge export
+      # ships one: every sync replaces this repo's files, so a lockfile committed only here is deleted.
+      - run: npm install --no-audit --no-fund
+      - run: npm run build
+      # The libraries bundled into dist are not installed by consumers, so the package
+      # must carry their licence notices. Fails when a freshly resolved install bundles a library that
+      # packages/react/THIRD-PARTY-NOTICES.md has no section for (versions are not compared here: this
+      # repo has no lockfile). Same script as the private repository's CI.
+      - name: Third-party notices cover every bundled library
+        run: node scripts/third-party-notices.mjs --names-only packages/react
+      - uses: actions/upload-artifact@v4
+        with:
+          name: react-package
+          path: |
+            packages/react
+            !packages/react/node_modules
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # npm --provenance signs with the job's OIDC token
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - uses: actions/download-artifact@v4
+        with:
+          name: react-package
+          path: react
+      # The build job's tag check ran before its unlocked `npm install`, whose scripts could rewrite
+      # the artifact's package.json, so the name and version are checked again here, on what is
+      # published (node only parses the JSON; nothing from the artifact runs).
+      - name: Package name and tag
+        working-directory: react
+        run: |
+          name=$(node -p "require('./package.json').name")
+          version=$(node -p "require('./package.json').version")
+          test "${name}" = @gridforge/react || { echo "::error::the built package is ${name}, not @gridforge/react"; exit 1; }
+          test "${GITHUB_REF_NAME}" = "v${version}" || { echo "::error::tag ${GITHUB_REF_NAME} is not v${version} (the built package's version)"; exit 1; }
+      # "Re-run failed jobs" re-runs this job alone, maybe on a later day, in a new run
+      # attempt; the build job keeps its outputs from the earlier attempt. On such a re-run the x.y.0
+      # date must be today (UTC); in the build job's own attempt it must be the day the build checked,
+      # so a run crossing 00:00 UTC still publishes and a package.json rewritten after the
+      # build check is caught. A wanted day that is not YYYY-MM-DD (no build output)
+      # fails, so an empty date cannot match an empty output. Parse only: nothing from the artifact runs.
+      - name: Line release date for x.y.0 = the day build checked (today on a re-run), on the built package
+        working-directory: react
+        env:
+          BUILD_ATTEMPT: ${{ needs.build.outputs.attempt }}
+          BUILD_CHECKED: ${{ needs.build.outputs.line-date-checked }}
+        run: |
+          node -e '
+            const p = require("./package.json"), e = process.env;
+            const rerun = e.BUILD_ATTEMPT !== e.GITHUB_RUN_ATTEMPT;
+            const date = p.gridforge?.lineReleaseDate, want = rerun ? new Date().toISOString().slice(0, 10) : e.BUILD_CHECKED;
+            if (/^\d+\.\d+\.0$/.test(p.version) && !/^\d{4}-\d{2}-\d{2}$/.test(want ?? "")) { console.log(`::error::the build job reported no checked day (line-date-checked is "${want ?? ""}") for ${p.version} in attempt ${e.GITHUB_RUN_ATTEMPT}; refusing to publish a new minor line without it`); process.exit(1); }
+            if (/^\d+\.\d+\.0$/.test(p.version) && date !== want) { console.log(rerun ? `::error::gridforge.lineReleaseDate of the built package is ${date}; a new minor line (${p.version}) re-run in attempt ${e.GITHUB_RUN_ATTEMPT} (build from attempt ${e.BUILD_ATTEMPT}) must carry the UTC day it is published, ${want}. A re-run keeps the tagged commit, so it cannot pass: release from a new commit that carries the date` : `::error::gridforge.lineReleaseDate of the built package is ${date}; the build job checked ${want} for ${p.version}: package.json changed after the check`); process.exit(1); }
+          '
+      # Lifecycle scripts (prepack, prepublishOnly) come from the artifact's package.json, which the
+      # build job's unlocked install scripts could rewrite, so npm publish skips them (--ignore-scripts)
+      # and nothing from the artifact runs next to the npm or OIDC token. This step is prepack's file
+      # check, from this workflow and without the npm token (export.test.mjs keeps the lists equal).
+      - name: Package files exist
+        working-directory: react
+        run: |
+          for f in README.md LICENSE CHANGELOG.md THIRD-PARTY-NOTICES.md dist/esm/index.js dist/esm/index.d.ts dist/esm/internal.js dist/esm/internal.d.ts dist/esm/styles/index.css dist/esm/styles/index.d.ts; do
+            test -f "$f" || { echo "::error::missing $f in the package: run npm run build"; exit 1; }
+          done
+      # A Next.js App Router Server Component imports the package only when
+      # every built chunk starts with the directive (the vite config's Rollup banner).
+      - name: Every built chunk starts with 'use client'
+        working-directory: react
+        run: |
+          for f in $(find dist -name '*.js'); do
+            IFS= read -r first < "$f" || true
+            case "$first" in
+              "'use client';"* | '"use client";'*) ;;
+              *) echo "::error::$f does not start with 'use client': check rollupOptions.output.banner in vite.config.ts"; exit 1 ;;
+            esac
+          done
+      - name: Publish @gridforge/react
+        working-directory: react
+        run: |
+          version=$(node -p "require('./package.json').version")
+          tag=latest
+          case "$version" in *-*) tag=next ;; esac # pre-releases (1.0.0-rc.0) go to `next`
+          npm publish --ignore-scripts --provenance --access public --tag "$tag"
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

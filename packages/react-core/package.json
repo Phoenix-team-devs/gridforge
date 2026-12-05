@@ -1,0 +1,25 @@
+{
+  "name": "@gridforge/react-core",
+  "version": "0.9.0",
+  "description": "GridForge React engine (Basic-tier foundation)",
+  "type": "module",
+  "private": true,
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*"
+  },
+  "scripts": {},
+  "dependencies": {
+    "@gridforge/core": "*",
+    "@tanstack/react-table": "^8.20.0",
+    "react": "^18.0.0 || ^19.0.0",
+    "react-dom": "^18.0.0 || ^19.0.0"
+  },
+  "peerDependencies": {
+    "@tanstack/react-table": "^8.20.0",
+    "react": "^18.0.0 || ^19.0.0",
+    "react-dom": "^18.0.0 || ^19.0.0"
+  }
+}
