@@ -1,6 +1,6 @@
 # GridForge public CI. Runs on every pull request and on every push to main.
 # Checks: type-check, tests, build, third-party notices, React 19 types, and that no
-# `packages/react-pro` file is tracked (Pro is not public yet).
+# `packages/react-pro` file (Pro is not public yet) or private file is tracked.
 
 name: CI
 
@@ -32,6 +32,16 @@ jobs:
         run: |
           if git ls-files | grep -E '(^|/)packages/react-pro(/|$)'; then
             echo "::error::packages/react-pro files are tracked. Pro is not public yet."
+            exit 1
+          fi
+
+      - name: No private files tracked
+        run: |
+          private='(^|/)(CLAUDE\.md$|\.claude(/|$))'
+          private+='|^docs/(agents|runs|found|context|decisions|workflows|prompts|future|marketing|plans)(/|$)'
+          private+='|^(src/dev|stories|__tests__/pro)(/|$)'
+          if git -c core.quotePath=false ls-files | grep -E "$private"; then
+            echo "::error::Private files are tracked. Remove them from this repository."
             exit 1
           fi
 
