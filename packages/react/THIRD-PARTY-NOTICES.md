@@ -6,7 +6,7 @@ reproduced here as its authors publish it. This package's own licence is in the 
 
 This file is generated from the build by `scripts/third-party-notices.mjs`. Do not edit it by hand.
 
-## @floating-ui/core 1.7.4
+## @floating-ui/core 1.8.0
 
 Licence: MIT
 
@@ -35,7 +35,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-## @floating-ui/dom 1.7.5
+## @floating-ui/dom 1.8.0
 
 Licence: MIT
 
@@ -64,7 +64,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-## @floating-ui/react 0.27.18
+## @floating-ui/react 0.27.20
 
 Licence: MIT
 
@@ -93,7 +93,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-## @floating-ui/react-dom 2.1.7
+## @floating-ui/react-dom 2.1.9
 
 Licence: MIT
 
@@ -122,7 +122,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-## @floating-ui/utils 0.2.10
+## @floating-ui/utils 0.2.12
 
 Licence: MIT
 
@@ -169,7 +169,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-## date-fns 4.1.0
+## date-fns 4.4.0
 
 Licence: MIT
 
