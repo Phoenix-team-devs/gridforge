@@ -7,27 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Added
-
-- New `config.accessibility.label`: the grid's accessible name (`aria-label` on the `role="grid"` element), so a screen reader says which grid the user entered. Not set by default.
-- `renderCell` gets `renderDefaultCell(options?)` and `renderEditCell` gets `renderDefaultEditor(options?)`: the grid's built-in cell content (formatted text, badge or checkbox) and built-in editor (text and number, date, datetime, time, checkbox) for that cell, with `options.className` added to the root and `options.style` merged over it, to return as is, style or wrap. Apps that do not call them see no change.
-- A `renderCell` that calls `renderDefaultCell` keeps the built-in cell (formatting, read-only and changed state, checkbox toggle, editing) and replaces only its content.
-- A `renderEditCell` that calls `renderDefaultEditor` keeps the built-in editor's keys, saving, click-away and validation message. On that path `value` follows the typing (what the editor holds now, from the first paint, also for an edit opened by a typed key or Delete; a `Date` or `null` for date editors) and `renderEditCell` runs again on each change; `setEditCellValue` has no effect there. While the typed text is not a full date yet, or does not parse, `value` stays the start value. In Ok/Cancel (apply) mode a calendar pick shows in `value` but is saved only on Ok, so a click-away keeps the old value. Returning `null` after calling it still shows the built-in editor.
-- If you call `renderDefaultEditor`, return its result (as is or wrapped) and keep the elements around it the same during the edit, changing only `className` / `style`: a wrapper added or removed by `value` makes React rebuild the editor while the user types. Call each function while the renderer runs, once per render: a second call returns `null`, a later call draws nothing.
-- `DefaultCellContentContext` (`@gridforge/react/internal`) is new; grid wiring only.
-
-### Changed
-
-- `react-datepicker` and `@floating-ui/react` are no longer `dependencies`: their code is already bundled into `dist` (the built files are byte-identical), so they are `devDependencies` and `npm install @gridforge/react` installs no library. The package ships `THIRD-PARTY-NOTICES.md` with the licence text of the 8 libraries bundled into `dist` (including `date-fns` and `clsx`). A consumer's `npm audit` no longer sees them; updating them is ours.
-- Breaking for TypeScript code that builds these props itself: `CellRendererProps.renderDefaultCell` and `CellEditRendererProps.renderDefaultEditor` are required fields, so code that creates these params by hand (for example a test calling its own renderer) must add them. Apps that only receive them from the grid are not affected. They are required, not optional, because the grid always passes them: an optional field would make every renderer write `renderDefaultCell?.()` for a value that is never missing.
+## [0.9.1] - 2026-12-06
 
 ### Fixed
 
-- Keys pressed while an input method is composing (Japanese, Chinese, Korean) no longer reach the grid's keyboard handler: Enter that confirms a candidate no longer opens an editor, and arrows, Tab and Escape used to choose or cancel a candidate no longer move the focus or cancel an edit.
-- The published `@gridforge/react` types no longer contain a `declare module 'jspdf'` block that belongs to the Pro package, and a published-types test now also checks `declare module` and `/// <reference types>` lines.
-- Typing and `Delete` / `Backspace` in an `input`, `textarea`, `select` or `contenteditable` element inside a custom `renderCell` cell stay with that control; before, with typing activation they opened the grid editor or cleared the cell. Arrows, `Home` / `End`, `Tab` and `Enter` are still the grid's; `event.stopPropagation()` keeps every key from the grid.
-- The row-selection checkboxes have an accessible name (WCAG 4.1.2): the header one reads `Select all rows` and each row one `Select row <first visible data cell text>` (or `Select row number <n>` when that cell is empty or not text). No new config key.
-- The month and year dropdowns of the date calendars (cell editor and header filter) have accessible names ("Month", "Year") and are at least 24 px tall (WCAG 4.1.2, 2.5.8).
+- The npm page of `@gridforge/react` now links to https://gridforge.dev (`homepage`) and to the new-bug page of this repository (`bugs`). `repository.url` is written as `git+https://...`, the form npm normalises to, so the publish warning no longer appears. The package description no longer contains an en dash.
 
 ## [0.9.0] - 2026-12-06
 
@@ -62,7 +46,23 @@ First public release on npm `latest`. `1.0.0` follows the public API freeze.
 - `setFilterModel` no longer keeps a nested group left with no children after its leaves were dropped (unknown column, unknown operator, operator of the wrong type). Before, `and[or[ghost], age gt 30]` was stored as `and[or[], age gt 30]` and hid every row; now it is stored as `and[age gt 30]`.
 - Clearing or replacing a column's header filter no longer leaves an empty nested group in the filter model. Before, `and[or[], ...]` could hide every row and `or[and[], ...]` could pass every row; now the remaining conditions decide, and `getFilterModel` / `onFilterChanged` no longer carry the empty group.
 - The `.gf-cf-databar` rule and the four aggregation-panel rules moved from `@gridforge/react/styles` to the styles `@gridforge/react-pro` puts on the page itself (no import). Data bars and aggregation panels are no longer in server-rendered HTML: in an app that renders on the server they appear when the page hydrates; in an app that renders only in the browser they look the same, in the page's own document.
+- `react-datepicker` and `@floating-ui/react` are no longer `dependencies`: their code is already bundled into `dist` (the built files are byte-identical), so they are `devDependencies` and `npm install @gridforge/react` installs no library. The package ships `THIRD-PARTY-NOTICES.md` with the licence text of the 8 libraries bundled into `dist` (including `date-fns` and `clsx`). A consumer's `npm audit` no longer sees them; updating them is ours.
+- Breaking for TypeScript code that builds these props itself: `CellRendererProps.renderDefaultCell` and `CellEditRendererProps.renderDefaultEditor` are required fields, so code that creates these params by hand (for example a test calling its own renderer) must add them. Apps that only receive them from the grid are not affected. They are required, not optional, because the grid always passes them: an optional field would make every renderer write `renderDefaultCell?.()` for a value that is never missing.
 
 ### Added
 
 - `GridKeyboardContext` (`@gridforge/react/internal`) gains optional `onFillDown`, `onFillSelection` and `onOpenContextMenu`.
+- New `config.accessibility.label`: the grid's accessible name (`aria-label` on the `role="grid"` element), so a screen reader says which grid the user entered. Not set by default.
+- `renderCell` gets `renderDefaultCell(options?)` and `renderEditCell` gets `renderDefaultEditor(options?)`: the grid's built-in cell content (formatted text, badge or checkbox) and built-in editor (text and number, date, datetime, time, checkbox) for that cell, with `options.className` added to the root and `options.style` merged over it, to return as is, style or wrap. Apps that do not call them see no change.
+- A `renderCell` that calls `renderDefaultCell` keeps the built-in cell (formatting, read-only and changed state, checkbox toggle, editing) and replaces only its content.
+- A `renderEditCell` that calls `renderDefaultEditor` keeps the built-in editor's keys, saving, click-away and validation message. On that path `value` follows the typing (what the editor holds now, from the first paint, also for an edit opened by a typed key or Delete; a `Date` or `null` for date editors) and `renderEditCell` runs again on each change; `setEditCellValue` has no effect there. While the typed text is not a full date yet, or does not parse, `value` stays the start value. In Ok/Cancel (apply) mode a calendar pick shows in `value` but is saved only on Ok, so a click-away keeps the old value. Returning `null` after calling it still shows the built-in editor.
+- If you call `renderDefaultEditor`, return its result (as is or wrapped) and keep the elements around it the same during the edit, changing only `className` / `style`: a wrapper added or removed by `value` makes React rebuild the editor while the user types. Call each function while the renderer runs, once per render: a second call returns `null`, a later call draws nothing.
+- `DefaultCellContentContext` (`@gridforge/react/internal`) is new; grid wiring only.
+
+### Fixed
+
+- Keys pressed while an input method is composing (Japanese, Chinese, Korean) no longer reach the grid's keyboard handler: Enter that confirms a candidate no longer opens an editor, and arrows, Tab and Escape used to choose or cancel a candidate no longer move the focus or cancel an edit.
+- The published `@gridforge/react` types no longer contain a `declare module 'jspdf'` block that belongs to the Pro package, and a published-types test now also checks `declare module` and `/// <reference types>` lines.
+- Typing and `Delete` / `Backspace` in an `input`, `textarea`, `select` or `contenteditable` element inside a custom `renderCell` cell stay with that control; before, with typing activation they opened the grid editor or cleared the cell. Arrows, `Home` / `End`, `Tab` and `Enter` are still the grid's; `event.stopPropagation()` keeps every key from the grid.
+- The row-selection checkboxes have an accessible name (WCAG 4.1.2): the header one reads `Select all rows` and each row one `Select row <first visible data cell text>` (or `Select row number <n>` when that cell is empty or not text). No new config key.
+- The month and year dropdowns of the date calendars (cell editor and header filter) have accessible names ("Month", "Year") and are at least 24 px tall (WCAG 4.1.2, 2.5.8).
