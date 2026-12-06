@@ -51,7 +51,7 @@
   ],
   "sideEffects": ["**/*.css"],
   "gridforge": {
-    "lineReleaseDate": "2026-11-30"
+    "lineReleaseDate": "2026-12-06"
   },
   "scripts": {
     "prepack": "node -e \"const fs=require('fs');const files=['README.md','LICENSE','CHANGELOG.md','THIRD-PARTY-NOTICES.md','dist/esm/index.js','dist/esm/index.d.ts','dist/esm/internal.js','dist/esm/internal.d.ts','dist/esm/styles/index.css','dist/esm/styles/index.d.ts'];for(const f of files){try{fs.accessSync(f)}catch(e){throw new Error('Missing required file for publish: '+f+'. Run npm run build from repo root first.')}}\""
