@@ -1,15 +1,19 @@
 {
   "name": "@gridforge/react",
   "version": "0.9.0",
-  "description": "GridForge React UI – production-ready, Excel-like grid with editing, virtual scrolling, and full customization",
+  "description": "GridForge React UI: production-ready, Excel-like grid with editing, virtual scrolling, and full customization",
   "type": "module",
   "license": "MIT",
+  "homepage": "https://gridforge.dev",
+  "bugs": {
+    "url": "https://github.com/Phoenix-team-devs/gridforge/issues/new?type=Bug"
+  },
   "publishConfig": {
     "access": "public"
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/Phoenix-team-devs/gridforge.git"
+    "url": "git+https://github.com/Phoenix-team-devs/gridforge.git"
   },
   "keywords": [
     "react",
