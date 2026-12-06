@@ -29,7 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The row-selection checkboxes have an accessible name (WCAG 4.1.2): the header one reads `Select all rows` and each row one `Select row <first visible data cell text>` (or `Select row number <n>` when that cell is empty or not text). No new config key.
 - The month and year dropdowns of the date calendars (cell editor and header filter) have accessible names ("Month", "Year") and are at least 24 px tall (WCAG 4.1.2, 2.5.8).
 
-## [0.9.0] - 2026-11-30
+## [0.9.0] - 2026-12-06
 
 First public release on npm `latest`. `1.0.0` follows the public API freeze.
 
