@@ -8,7 +8,8 @@ import {
   useState,
 } from 'react';
 import type React from 'react';
-import { getNumericValue, safeNumber, valuesEqual } from '@gridforge/react-core';
+import { valuesEqual } from '@gridforge/react-core';
+import { parseNumber } from '@gridforge/core';
 import {
   appliedInitialSelectionSessions,
   selectionBySession,
@@ -152,6 +153,9 @@ export const TextEditor = forwardRef<EditorHandle, TextEditorProps>(
     const displayValueRef = useRef<string>('');
     const lastTypedValueRef = useRef<string>('');
     const initialEditBufferRef = useRef<string>('');
+    // What was typed when the number filter removed all of it ("abc"): the input shows nothing, but
+    // the parser must still see the text, to tell "not a number" from an emptied input.
+    const filteredTextRef = useRef('');
     const cursorPosRef = useRef<{ start: number; end: number } | null>(null);
 
     const hasAppliedInitialSelectionRef = useRef(false);
@@ -194,25 +198,41 @@ export const TextEditor = forwardRef<EditorHandle, TextEditorProps>(
       };
     }, []); // intentionally empty — runs only on unmount
 
-    const getCurrentValue = useCallback((): any => {
+    // `unparsable`: the typed text is not a value for the column; `value` is then the cell's current
+    // value, so nothing changes.
+    const readCurrent = useCallback((): { value: any; unparsable: boolean } => {
       const { value: v, parser: p, cellType: ct, fromClear: fc, fromTyping: ft } = propsRef.current;
       const buffer =
-        inputRef.current?.value || displayValueRef.current || lastTypedValueRef.current;
+        inputRef.current?.value ||
+        displayValueRef.current ||
+        lastTypedValueRef.current ||
+        filteredTextRef.current;
       // Skip the no-op suppression when the session was opened by either a clearing gesture
       // (empty buffer is "user intent: clear", not "no change yet") or a single-character
       // typing gesture (typed buffer that coincidentally equals the captured initial buffer
       // must still commit).
-      if (p && buffer === initialEditBufferRef.current && !fc && !ft) return v;
+      if (p && buffer === initialEditBufferRef.current && !fc && !ft) {
+        return { value: v, unparsable: false };
+      }
       // An untouched multi-line value reads back flattened; keep the stored value.
-      if (isFlattenedStartValue(buffer, initialEditBufferRef.current)) return v;
-      if (p) return p(buffer);
+      if (isFlattenedStartValue(buffer, initialEditBufferRef.current)) {
+        return { value: v, unparsable: false };
+      }
+      if (p) {
+        const parsed = p(buffer);
+        return parsed === undefined
+          ? { value: v, unparsable: true }
+          : { value: parsed, unparsable: false };
+      }
       if (ct === 'text') {
         const s = buffer?.trim() ?? '';
-        return s === '' ? null : s;
+        return { value: s === '' ? null : s, unparsable: false };
       }
-      const numericValue = getNumericValue(buffer);
-      return numericValue === '' || numericValue === '-' ? 0 : safeNumber(numericValue);
-    }, []); // all deps are via refs
+      if (buffer.trim() === '') return { value: null, unparsable: false };
+      const n = parseNumber(buffer);
+      return n === null ? { value: v, unparsable: true } : { value: n, unparsable: false };
+    }, []);
+    const getCurrentValue = useCallback((): any => readCurrent().value, [readCurrent]);
 
     useImperativeHandle(
       ref,
@@ -226,6 +246,7 @@ export const TextEditor = forwardRef<EditorHandle, TextEditorProps>(
                 : (v?.toString() ?? '');
           const initialValue = ev ?? rawInitialForEdit;
           initialEditBufferRef.current = initialValue;
+          filteredTextRef.current = '';
           setPreviousValue(initialValue);
           setDisplayValue(initialValue);
           displayValueRef.current = initialValue;
@@ -337,6 +358,15 @@ export const TextEditor = forwardRef<EditorHandle, TextEditorProps>(
       return () => clearTimeout(t);
     }, [isEditing, displayValue, sessionKey]);
 
+    // The value live validation sees for the text in the input: empty is `null`, text that is not a
+    // number is the cell's current value (it will not be committed).
+    const liveValue = (text: string) => {
+      const t = text.trim();
+      if (t === '') return null;
+      const n = parseNumber(t);
+      return n === null ? propsRef.current.value : n;
+    };
+
     const handleInputChange = useCallback(
       (e: React.ChangeEvent<HTMLInputElement>) => {
         const target = e.target as HTMLInputElement;
@@ -359,15 +389,15 @@ export const TextEditor = forwardRef<EditorHandle, TextEditorProps>(
           return;
         }
         let cleanedValue = rawValue.replace(/[^\d.,-]/g, '');
+        filteredTextRef.current = cleanedValue === '' ? rawValue.trim() : '';
         if (cleanedValue === '' || cleanedValue === '-') {
           setDisplayValue(cleanedValue);
           displayValueRef.current = cleanedValue;
           lastTypedValueRef.current = cleanedValue;
-          syncEditValueRef?.(cleanedValue);
-          const numericValue = getNumericValue(cleanedValue);
-          onLiveValidateValue?.(
-            numericValue === '' || numericValue === '-' ? 0 : safeNumber(numericValue)
-          );
+          // A click on another cell commits the engine buffer, not this input: hand it the typed
+          // text when the filter removed all of it, so it reads as "not a number", not as empty.
+          syncEditValueRef?.(cleanedValue === '' ? filteredTextRef.current : cleanedValue);
+          onLiveValidateValue?.(liveValue(cleanedValue === '' ? filteredTextRef.current : cleanedValue));
           return;
         }
         const isNegative = cleanedValue.startsWith('-');
@@ -386,10 +416,7 @@ export const TextEditor = forwardRef<EditorHandle, TextEditorProps>(
         displayValueRef.current = cleanedValue;
         lastTypedValueRef.current = cleanedValue;
         syncEditValueRef?.(cleanedValue);
-        const numericValue = getNumericValue(cleanedValue);
-        onLiveValidateValue?.(
-          numericValue === '' || numericValue === '-' ? 0 : safeNumber(numericValue)
-        );
+        onLiveValidateValue?.(liveValue(cleanedValue));
       },
       [cellType, previousValue, syncEditValueRef, sessionKey, onLiveValidateValue]
     );
@@ -414,10 +441,11 @@ export const TextEditor = forwardRef<EditorHandle, TextEditorProps>(
           inputRef.current?.blur();
         } else if (e.key === 'Enter' && isEditing) {
           e.preventDefault();
-          const parsedValue = getCurrentValue();
+          const { value: parsedValue, unparsable } = readCurrent();
           // Ctrl/Cmd+Enter writes the value into the whole selection as one
           // fill (one undo step). No `onValueChange` first — that would be a second step.
-          if ((e.ctrlKey || e.metaKey) && onCommitToSelection) {
+          // Text that is not a value for the column writes nothing.
+          if ((e.ctrlKey || e.metaKey) && onCommitToSelection && !unparsable) {
             onArmSkipNextBlurSave();
             if (onCommitToSelection(parsedValue)) {
               e.stopPropagation();
@@ -450,6 +478,7 @@ export const TextEditor = forwardRef<EditorHandle, TextEditorProps>(
         onCommitToSelection,
         onArmSkipNextBlurSave,
         getCurrentValue,
+        readCurrent,
       ]
     );
 

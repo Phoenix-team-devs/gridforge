@@ -409,7 +409,6 @@ export const DateEditor = forwardRef<EditorHandle, DateEditorProps>(
       value,
       formatType,
       formatOptions,
-      parser,
       dateCommitMode = 'immediate',
       timeCommitMode = 'immediate',
       pickerLocaleKey,
@@ -542,6 +541,9 @@ export const DateEditor = forwardRef<EditorHandle, DateEditorProps>(
     resolveDateCommitValueRef.current = (): Date | null => {
       const draft = dateInputDraftRef.current;
       if (draft != null) {
+        // An emptied input is a deliberate clear, for time as well: no fallback to the picker's
+        // selection.
+        if (draft.trim() === '') return null;
         const base =
           selectedDateRef.current ?? selectedDate ?? valueToDate(valueRef.current) ?? new Date();
         // Strict against the display format, never the column `parser` (core's
@@ -617,7 +619,8 @@ export const DateEditor = forwardRef<EditorHandle, DateEditorProps>(
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => {
                   const toCommit = resolveDateCommitValueRef.current();
-                  if (!toCommit) return;
+                  const cleared = dateInputDraftRef.current?.trim() === '';
+                  if (!toCommit && !cleared) return;
                   onArmSkipNextBlurSaveRef.current();
                   onValueChangeRef.current(toCommit);
                   setSelectedDate(null);
@@ -892,11 +895,12 @@ export const DateEditor = forwardRef<EditorHandle, DateEditorProps>(
                 selectedDate ??
                 valueToDate(value) ??
                 new Date()) as Date;
-              const parsedFromParser = parser ? parser(raw) : null;
+              // Strict only, never the column `parser`: core's time parser falls back to
+              // `new Date(raw)`, which reads a half-typed "01/" as 1 Jan 2001, and this
+              // selection is what a draft that does not parse falls back to on commit.
               const parsedDate =
-                parsedFromParser instanceof Date
-                  ? parsedFromParser
-                  : parseTimeDraftToDate(trimmed, base, pickerUses12Hour);
+                parseTimeDraftToDate(trimmed, base, pickerUses12Hour) ??
+                parseDraftStrict(trimmed, resolvedDisplayFormat, base);
               const dateForPicker = parsedDate instanceof Date ? parsedDate : null;
               if (dateForPicker && !isNaN(dateForPicker.getTime())) {
                 selectedDateRef.current = dateForPicker;
@@ -1052,7 +1056,10 @@ export const DateEditor = forwardRef<EditorHandle, DateEditorProps>(
                   return;
                 }
               }
-              if (toCommit) {
+              // The input was emptied: Enter clears the cell, like a click away does.
+              const cleared = dateInputDraftRef.current?.trim() === '' && valueRef.current != null;
+              // Typed text that is not a date or time commits nothing: the edit stays open.
+              if (toCommit || cleared) {
                 onArmSkipNextBlurSave();
                 onValueChange(toCommit);
                 setSelectedDate(null);
@@ -1065,7 +1072,8 @@ export const DateEditor = forwardRef<EditorHandle, DateEditorProps>(
               // Prevent document-level grid keydown (Tab navigation) from also seeing this event.
               e.stopPropagation();
               const toCommit = resolveDateCommitValueRef.current();
-              if (toCommit && !valuesEqual(toCommit, valueRef.current)) {
+              const cleared = dateInputDraftRef.current?.trim() === '' && valueRef.current != null;
+              if ((toCommit && !valuesEqual(toCommit, valueRef.current)) || cleared) {
                 onArmSkipNextBlurSave();
                 onValueChange(toCommit);
                 dateInputDraftRef.current = null;

@@ -77,7 +77,12 @@ export const CustomEditor = forwardRef<EditorHandle, CustomEditorProps>(function
 
   // A string from a text control is parsed by the column's type like a built-in editor's text;
   // any other value (a dropdown's option, a number from a slider) is committed as given.
-  const toCommit = (v: any) => (typeof v === 'string' && parser ? parser(v) : v);
+  // A parser that answers `undefined` ("not a value for the column") keeps the cell's value.
+  const toCommit = (v: any) => {
+    if (typeof v !== 'string' || !parser) return v;
+    const parsed = parser(v);
+    return parsed === undefined ? value : parsed;
+  };
 
   const setEditCellValue = (v: any) => {
     draftRef.current = v;
@@ -144,9 +149,11 @@ export const CustomEditor = forwardRef<EditorHandle, CustomEditorProps>(function
       e.stopPropagation();
       // Ctrl/Cmd+Enter writes the value into the whole selection as one fill (one
       // undo step). No `commit()` first — that would be a second step.
-      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && onCommitToSelection) {
+      const d = draftRef.current;
+      const notAValue = typeof d === 'string' && !!parser && parser(d) === undefined;
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && onCommitToSelection && !notAValue) {
         onArmSkipNextBlurSave();
-        if (onCommitToSelection(toCommit(draftRef.current))) return;
+        if (onCommitToSelection(toCommit(d))) return;
       }
       commit();
       onCommitAndNavigate?.(

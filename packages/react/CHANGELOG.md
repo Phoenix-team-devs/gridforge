@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Emptying a `number`, `currency` or `percent` cell (Backspace or Delete in the editor, then Enter, Tab or a click away) stores `null`, with or without `minValueValidator` / `maxValueValidator`; a `requiredValidator` still refuses an empty cell. It used to store `0`.
+- Text that is not a number (`abc`, `-`, `1.2.3`) typed into a `number`, `currency` or `percent` cell, or pasted or filled (Pro) into one, leaves the cell's value as it was. It used to store `0` (`null` for `percent`). Emptying a `date`, `datetime` or `time` cell by editing its text clears the cell on Enter, Tab and a click away; text that is not a date or time keeps the value.
+- A custom column `parser` or `format.parse` may return `undefined` to say "this text is not a value, keep the cell as it is". The built-in number parsers do this for text without a number, so `parseValue(text, 'number' | 'currency' | 'percent')` now returns `undefined` for such text (it returned `0`, and `null` for percent). When the number editor's input filter removes everything that was typed, a custom parser receives the typed text (it used to receive an empty string).
+- A column with neither `meta.cellType` nor `meta.format` is typed by its first non-empty value among the first 1000 rows, so an emptied cell of a number column is still a number cell.
+
 ## [0.9.1] - 2026-12-06
 
 ### Fixed

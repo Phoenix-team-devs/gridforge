@@ -208,6 +208,7 @@ export {
 export {
   valuesEqual,
   getCellTypeForColumn,
+  getCellTypeSample,
   getFormatterForColumn,
   getParserForColumn,
 } from './utils/cellTypes';

@@ -1,0 +1,439 @@
+import { describe, it, expect, afterEach } from 'vitest';
+import React from 'react';
+import { render, cleanup, fireEvent, act, screen } from '@testing-library/react';
+import { GridForge } from '@gridforge/react';
+import { TextEditor } from '../../packages/react/src/cells/TextEditor';
+import type { GridColumn } from '@gridforge/react-core';
+import { requiredValidator } from '@gridforge/core';
+
+// An emptied number / currency / percent cell stores empty (null); text that is not a number
+// keeps the cell's value.
+afterEach(() => cleanup());
+
+type Row = Record<string, number | string | null>;
+
+const FORMATS = ['number', 'currency', 'percent'] as const;
+const COLUMN_IDS = [...FORMATS, 'untyped'];
+
+function setup(
+  opts: {
+    required?: boolean;
+    editor?: (p: any) => React.ReactNode;
+    untypedNull?: boolean;
+    nullNumber?: boolean;
+  } = {}
+) {
+  const data: Row[] = [0, 1, 2].map((i) => ({
+    number: 10 + i,
+    currency: 20 + i,
+    percent: 0.3,
+    untyped: 40 + i,
+    custom: 60 + i,
+  }));
+  const changes: unknown[][] = [];
+  if (opts.untypedNull) data[0].untyped = null;
+  if (opts.nullNumber) data[1].number = null;
+  const columns: GridColumn<Row>[] = COLUMN_IDS.map((id) => ({
+    id,
+    accessorKey: id,
+    header: id,
+    size: 100,
+    meta: id === 'untyped' ? undefined : ({ format: { type: id } } as any),
+    ...(opts.required ? { validators: [requiredValidator] } : {}),
+  })).concat([
+    {
+      id: 'custom',
+      accessorKey: 'custom',
+      header: 'custom',
+      size: 100,
+      // An app's own parse: empty -> null, a number -> Number, anything else -> undefined (keep).
+      meta: {
+        cellType: 'number',
+        format: {
+          parse: (s: string) => (s === '' ? null : Number.isNaN(Number(s)) ? undefined : Number(s)),
+        },
+      },
+    },
+  ] as any) as any;
+  function Harness() {
+    const [, setVersion] = React.useState(0);
+    return (
+      <GridForge
+        rows={data}
+        columns={columns}
+        getCellValue={(r: number, c: string) => data[r]?.[c]}
+        onCellChange={(r: number, c: string, v: any) => {
+          changes.push([r, c, v]);
+          data[r][c] = v;
+          setVersion((n) => n + 1);
+        }}
+        licenseKey="TEST_PRO"
+        renderEditCell={opts.editor}
+        config={{
+          editing: { enabled: true, mode: 'inline', activation: ['double-click', 'typing'] },
+        }}
+      />
+    );
+  }
+  const utils = render(<Harness />);
+  const cell = (r: number, c: string) =>
+    utils.container
+      .querySelector<HTMLElement>(`[data-row-index="${r}"][data-column-id="${c}"]`)!
+      .querySelector<HTMLElement>('.gf-cell')!;
+  const open = async (r: number, c: string) => {
+    await act(async () => {
+      fireEvent.doubleClick(cell(r, c));
+      await new Promise((res) => setTimeout(res, 5));
+    });
+    return utils.container.querySelector<HTMLInputElement>(
+      `[data-row-index="${r}"][data-column-id="${c}"] input`
+    )!;
+  };
+  return { ...utils, data, changes, cell, open };
+}
+
+const type = (input: HTMLInputElement, value: string) =>
+  fireEvent.change(input, { target: { value } });
+
+describe('emptying a number cell stores null, other text keeps the value', () => {
+  for (const column of COLUMN_IDS) {
+    for (const [name, key] of [
+      ['Enter', { key: 'Enter' }],
+      ['Shift+Enter', { key: 'Enter', shiftKey: true }],
+      ['Tab', { key: 'Tab' }],
+      ['Shift+Tab', { key: 'Tab', shiftKey: true }],
+    ] as const) {
+      it(`${column}: ${name}`, async () => {
+        const g = setup();
+        const input = await g.open(1, column);
+        type(input, '');
+        await act(async () => void fireEvent.keyDown(input, key));
+        expect(g.changes).toEqual([[1, column, null]]);
+        expect(g.cell(1, column).textContent).toBe('');
+      });
+    }
+
+    it(`${column}: blur (click away)`, async () => {
+      const g = setup();
+      const input = await g.open(1, column);
+      input.focus();
+      fireEvent.focus(input);
+      type(input, '');
+      await act(async () => {
+        input.blur();
+        await new Promise((res) => setTimeout(res, 5));
+      });
+      expect(g.changes).toEqual([[1, column, null]]);
+    });
+
+    it(`${column}: reopening an empty cell and pressing Enter changes nothing`, async () => {
+      const g = setup();
+      let input = await g.open(1, column);
+      type(input, '');
+      await act(async () => void fireEvent.keyDown(input, { key: 'Enter' }));
+      input = await g.open(1, column);
+      expect(input.value).toBe('');
+      await act(async () => void fireEvent.keyDown(input, { key: 'Enter' }));
+      expect(g.changes).toHaveLength(1);
+    });
+  }
+
+  it('an untyped number column still commits numbers after a cell was cleared', async () => {
+    const g = setup();
+    let input = await g.open(1, 'untyped');
+    type(input, '');
+    await act(async () => void fireEvent.keyDown(input, { key: 'Enter' }));
+    input = await g.open(1, 'untyped');
+    type(input, '25');
+    await act(async () => void fireEvent.keyDown(input, { key: 'Enter' }));
+    expect(g.changes.at(-1)).toEqual([1, 'untyped', 25]);
+  });
+
+  it('a consumer required rule sees null and keeps precedence', async () => {
+    const g = setup({ required: true });
+    const input = await g.open(1, 'number');
+    type(input, '');
+    // live validation: the message shows while typing, before any commit
+    expect(
+      screen
+        .getAllByRole('alert')
+        .map((e) => e.textContent)
+        .join()
+    ).toMatch(/required/i);
+    await act(async () => void fireEvent.keyDown(input, { key: 'Enter' }));
+    expect(g.changes).toEqual([]);
+    expect(g.data[1].number).toBe(11);
+  });
+
+  it('a letter on a selected number cell keeps the value on Enter', async () => {
+    const g = setup();
+    await act(async () => void fireEvent.click(g.cell(1, 'number')));
+    await act(async () => {
+      fireEvent.keyDown(g.cell(1, 'number'), { key: 'a' });
+      await new Promise((res) => setTimeout(res, 5));
+    });
+    const input = g.container.querySelector<HTMLInputElement>('input[type="text"]')!;
+    expect(input.value).toBe('a');
+    await act(async () => void fireEvent.keyDown(input, { key: 'Enter' }));
+    expect(g.changes).toEqual([]);
+    expect(g.data[1].number).toBe(11);
+  });
+
+
+
+  it('a custom editor that sets an empty string commits null', async () => {
+    const g = setup({
+      editor: (p) => (
+        <button type="button" data-testid="clear" onClick={() => p.setEditCellValue('')}>
+          clear
+        </button>
+      ),
+    });
+    await g.open(1, 'currency');
+    await act(async () => void fireEvent.click(screen.getByTestId('clear')));
+    await act(
+      async () =>
+        void fireEvent.keyDown(screen.getByTestId('clear').parentElement!, { key: 'Enter' })
+    );
+    expect(g.changes).toEqual([[1, 'currency', null]]);
+  });
+
+  // Letters the input filter removes are not "empty input": the cell keeps its value.
+  describe('letters typed inside an open number editor', () => {
+    const gestures = {
+      Enter: (input: HTMLInputElement) => fireEvent.keyDown(input, { key: 'Enter' }),
+      Tab: (input: HTMLInputElement) => fireEvent.keyDown(input, { key: 'Tab' }),
+      blur: (input: HTMLInputElement) => input.blur(),
+    };
+    for (const column of ['number', 'currency', 'percent', 'untyped'] as const) {
+      for (const [name, commit] of Object.entries(gestures)) {
+        it(`${column}: ${name} keeps the value`, async () => {
+          const g = setup();
+          const input = await g.open(1, column);
+          input.focus();
+          fireEvent.focus(input);
+          type(input, 'a');
+          type(input, 'bc');
+          expect(input.value).toBe('');
+          await act(async () => {
+            commit(input);
+            await new Promise((res) => setTimeout(res, 5));
+          });
+          expect(g.changes).toEqual([]);
+        });
+      }
+    }
+
+    it('an app format.parse sees the typed text and may return undefined to keep the value', async () => {
+      const g = setup();
+      const input = await g.open(1, 'custom');
+      type(input, 'abc');
+      await act(async () => void fireEvent.keyDown(input, { key: 'Enter' }));
+      expect(g.changes).toEqual([]);
+    });
+
+    it('click on another cell keeps the value', async () => {
+      const g = setup();
+      const input = await g.open(1, 'number');
+      type(input, 'abc');
+      await act(async () => {
+        fireEvent.pointerDown(g.cell(2, 'currency'), { button: 0 });
+        fireEvent.mouseDown(g.cell(2, 'currency'), { button: 0 });
+        fireEvent.click(g.cell(2, 'currency'));
+        await new Promise((res) => setTimeout(res, 5));
+      });
+      expect(g.changes).toEqual([]);
+    });
+
+    it('a second letter on a selected cell keeps the value', async () => {
+      const g = setup();
+      await act(async () => void fireEvent.click(g.cell(1, 'number')));
+      await act(async () => {
+        fireEvent.keyDown(g.cell(1, 'number'), { key: 'a' });
+        await new Promise((res) => setTimeout(res, 5));
+      });
+      const input = g.container.querySelector<HTMLInputElement>('input[type="text"]')!;
+      type(input, 'ab');
+      await act(async () => void fireEvent.keyDown(input, { key: 'Enter' }));
+      expect(g.changes).toEqual([]);
+    });
+
+    it('letters then a digit then deleting it is empty input again', async () => {
+      const g = setup();
+      const input = await g.open(1, 'number');
+      type(input, 'abc');
+      type(input, '5');
+      type(input, '');
+      await act(async () => void fireEvent.keyDown(input, { key: 'Enter' }));
+      expect(g.changes).toEqual([[1, 'number', null]]);
+    });
+
+    it('a stored-null number cell does not filter letters (as before): Enter keeps null', async () => {
+      const g = setup({ nullNumber: true });
+      const input = await g.open(1, 'number');
+      type(input, 'abc');
+      expect(input.value).toBe('abc');
+      await act(async () => void gestures.Enter(input));
+      expect(g.changes).toEqual([]);
+    });
+
+    it('the filtered-out mark does not carry over to the next session', async () => {
+      const g = setup();
+      let input = await g.open(1, 'number');
+      type(input, 'abc');
+      await act(async () => void fireEvent.keyDown(input, { key: 'Escape' }));
+      input = await g.open(1, 'number');
+      type(input, '');
+      await act(async () => void fireEvent.keyDown(input, { key: 'Enter' }));
+      expect(g.changes.at(-1)).toEqual([1, 'number', null]);
+    });
+  });
+
+  const clickAway = async (g: ReturnType<typeof setup>) => {
+    await act(async () => {
+      fireEvent.pointerDown(g.cell(2, 'currency'), { button: 0 });
+      fireEvent.mouseDown(g.cell(2, 'currency'), { button: 0 });
+      fireEvent.click(g.cell(2, 'currency'));
+      await new Promise((res) => setTimeout(res, 5));
+    });
+  };
+
+  it('a stored-null number cell does not filter letters (as before): click on another cell keeps null', async () => {
+    const g = setup({ nullNumber: true });
+    const input = await g.open(1, 'number');
+    type(input, 'abc');
+    await clickAway(g);
+    expect(g.changes).toEqual([]);
+  });
+
+  it('letters after Delete, then click on another cell, keep the value', async () => {
+    const g = setup();
+    await act(async () => void fireEvent.click(g.cell(1, 'number')));
+    await act(async () => {
+      fireEvent.keyDown(g.cell(1, 'number'), { key: 'Delete' });
+      await new Promise((res) => setTimeout(res, 5));
+    });
+    type(g.container.querySelector<HTMLInputElement>('input[type="text"]')!, 'abc');
+    await clickAway(g);
+    expect(g.changes).toEqual([]);
+  });
+
+  it('after a cancelled session with letters, Delete and Enter is empty input', async () => {
+    const g = setup();
+    const input = await g.open(1, 'number');
+    type(input, 'abc');
+    await act(async () => void fireEvent.keyDown(input, { key: 'Escape' }));
+    await act(async () => void fireEvent.click(g.cell(1, 'number')));
+    await act(async () => {
+      fireEvent.keyDown(g.cell(1, 'number'), { key: 'Delete' });
+      await new Promise((res) => setTimeout(res, 5));
+    });
+    const next = g.container.querySelector<HTMLInputElement>('input[type="text"]')!;
+    await act(async () => void fireEvent.keyDown(next, { key: 'Enter' }));
+    expect(g.changes).toEqual([[1, 'number', null]]);
+  });
+
+  it('live validation does not read filtered-out letters as empty', async () => {
+    const g = setup({ required: true });
+    const input = await g.open(1, 'number');
+    type(input, 'abc');
+    expect(screen.queryByText(/required/i)).toBeNull();
+  });
+
+  it('TextEditor without a parser: filtered-out letters keep the value', () => {
+    const ref = React.createRef<any>();
+    const { container } = render(
+      <TextEditor
+        ref={ref}
+        value={5}
+        cellType="number"
+        isEditing
+        editValue=""
+        setEditValue={() => {}}
+        onValueChange={() => {}}
+        onBlur={() => {}}
+        onFocusReceived={() => {}}
+        onArmSkipNextBlurSave={() => {}}
+      />
+    );
+    type(container.querySelector('input')!, 'abc');
+    expect(ref.current.getValue()).toBe(5);
+  });
+
+
+  it('a stored-null cell of an undeclared number column is aligned like a number cell', () => {
+    const g = setup({ untypedNull: true });
+    expect(g.cell(0, 'untyped').style.textAlign).toBe('right');
+  });
+
+  // the type of an empty cell comes from the data, never from what was rendered before.
+  describe('a column with no declared type whose first rendered cell is stored null', () => {
+    const nulled = () => {
+      const g = setup({ untypedNull: true });
+      return g;
+    };
+    it('a column whose numbers were all cleared stays a number column', async () => {
+      const g = setup();
+      for (const row of [0, 1, 2]) {
+        const cleared = await g.open(row, 'untyped');
+        type(cleared, '');
+        await act(async () => void fireEvent.keyDown(cleared, { key: 'Enter' }));
+      }
+      expect(g.changes.map((c) => c[2])).toEqual([null, null, null]);
+      const input = await g.open(0, 'untyped');
+      type(input, '25');
+      await act(async () => void fireEvent.keyDown(input, { key: 'Enter' }));
+      expect(g.changes.at(-1)).toEqual([0, 'untyped', 25]);
+    });
+    it('all numbers cleared: click on another cell commits a number', async () => {
+      const g = setup();
+      for (const row of [0, 1, 2]) {
+        const cleared = await g.open(row, 'untyped');
+        type(cleared, '');
+        await act(async () => void fireEvent.keyDown(cleared, { key: 'Enter' }));
+      }
+      const input = await g.open(0, 'untyped');
+      type(input, '25');
+      await clickAway(g);
+      expect(g.changes.at(-1)).toEqual([0, 'untyped', 25]);
+    });
+    it('Enter commits a number', async () => {
+      const g = nulled();
+      const input = await g.open(0, 'untyped');
+      type(input, '25');
+      await act(async () => void fireEvent.keyDown(input, { key: 'Enter' }));
+      expect(g.changes).toEqual([[0, 'untyped', 25]]);
+    });
+    it('click on another cell commits a number', async () => {
+      const g = nulled();
+      const input = await g.open(0, 'untyped');
+      type(input, '25');
+      await act(async () => {
+        fireEvent.pointerDown(g.cell(2, 'currency'), { button: 0 });
+        fireEvent.mouseDown(g.cell(2, 'currency'), { button: 0 });
+        fireEvent.click(g.cell(2, 'currency'));
+        await new Promise((res) => setTimeout(res, 5));
+      });
+      expect(g.changes).toEqual([[0, 'untyped', 25]]);
+    });
+  });
+
+  it('TextEditor without a parser also returns null for an empty buffer', () => {
+    const ref = React.createRef<any>();
+    render(
+      <TextEditor
+        ref={ref}
+        value={5}
+        cellType="number"
+        isEditing
+        editValue=""
+        setEditValue={() => {}}
+        onValueChange={() => {}}
+        onBlur={() => {}}
+        onFocusReceived={() => {}}
+        onArmSkipNextBlurSave={() => {}}
+      />
+    );
+    expect(ref.current.getValue()).toBeNull();
+  });
+});

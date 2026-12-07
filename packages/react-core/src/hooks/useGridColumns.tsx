@@ -13,6 +13,7 @@ import { resolveEffectiveTextOverflow } from '../utils/resolveTextOverflow';
 import { canEditCell } from '../engine/canEditCell';
 import {
   getCellTypeForColumn,
+  getCellTypeSample,
   getFormatterForColumn,
   getParserForColumn,
 } from '../utils/cellTypes';
@@ -70,6 +71,8 @@ function DefaultCellContent(options: DefaultRenderOptions) {
 
 interface UseGridColumnsOptions<TData = any> {
   columns: GridColumn<TData>[];
+  /** Per-grid memory of the columns that showed a number (`getCellTypeSample`). */
+  numericColumns?: Set<string>;
   config?: GridConfig<TData>;
   renderCell?: CellRenderer<TData>;
   renderEditCell?: CellEditRenderer<TData>;
@@ -191,6 +194,7 @@ export function useGridColumns<TData = any>(
 ): { columns: (GridColumn<TData> & { id: string })[] } {
   const {
     columns,
+    numericColumns,
     config,
     renderCell: gridRenderCell,
     renderEditCell: gridRenderEditCell,
@@ -380,7 +384,16 @@ export function useGridColumns<TData = any>(
           const rawIndex = row?.index ?? context.row?.index;
           const rowIndex = runtime.getRawToDisplay?.()?.get(rawIndex) ?? rawIndex;
           const resolvedColumnId = (context.column?.id ?? getColumnId(column, colIdx)) as string;
-          const cellType = getCellTypeForColumn(column, value);
+          const coreRows = context.table?.getCoreRowModel?.().rows ?? [];
+          const typeValue = getCellTypeSample(
+            column,
+            value,
+            resolvedColumnId,
+            coreRows.length,
+            (i) => coreRows[i].getValue(resolvedColumnId),
+            numericColumns
+          );
+          const cellType = getCellTypeForColumn(column, typeValue);
           const rowRef = row?.original ?? (row as any);
           const formatCtx = {
             rowIndex: rawIndex,
@@ -389,8 +402,8 @@ export function useGridColumns<TData = any>(
             column,
             locale: defaultLocale,
           };
-          const formatter = getFormatterForColumn(column, value, defaultLocale, formatCtx);
-          const parser = getParserForColumn(column, value, defaultLocale, formatCtx);
+          const formatter = getFormatterForColumn(column, typeValue, defaultLocale, formatCtx);
+          const parser = getParserForColumn(column, typeValue, defaultLocale, formatCtx);
           const meta = (column as any)?.meta;
           const formatType = meta?.format?.type;
           const formatOptions = meta?.format;

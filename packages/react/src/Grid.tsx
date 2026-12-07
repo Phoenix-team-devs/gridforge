@@ -250,6 +250,8 @@ const GridForgeInner = forwardRef<GridRef, GridForgeProps>(
       const raw = displayToRawRef.current[displayIdx];
       return typeof raw === 'number' ? raw : -1;
     }, []);
+    // per-grid memory of the columns that showed a number (getCellTypeSample).
+    const numericColumns = useMemo(() => new Set<string>(), []);
     /**
      * Consumer-facing `getCellValue` wrapper that translates DISPLAY → RAW
      * at the engine/consumer boundary. Every engine site
@@ -1092,6 +1094,7 @@ const GridForgeInner = forwardRef<GridRef, GridForgeProps>(
       handlePaste,
       handleCommitAndNavigate,
     } = useEditCallbacks({
+      numericColumns,
       rows,
       getCellValue,
       onCellChange,
@@ -1365,6 +1368,7 @@ const GridForgeInner = forwardRef<GridRef, GridForgeProps>(
 
     const { columns: enhancedColumns } = useGridColumns({
       columns: columnsWithSelection,
+      numericColumns,
       config,
       renderCell,
       renderEditCell,

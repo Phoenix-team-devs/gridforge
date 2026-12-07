@@ -1,7 +1,6 @@
 import type { CellType, CellTypeMeta, FormatContext } from '@gridforge/core';
 import { formatValue } from '@gridforge/core';
 import { parseValue } from '@gridforge/core';
-import { parseNumber } from '@gridforge/core';
 
 export function valuesEqual(a: any, b: any): boolean {
   if (a === b) return true;
@@ -34,14 +33,8 @@ const defaultParsers: Record<CellType, ParserFn> = {
     const s = value?.trim() ?? '';
     return s === '' ? null : s;
   },
-  number: (value) => {
-    const n = parseNumber(value);
-    return n === null ? 0 : n;
-  },
-  currency: (value) => {
-    const n = parseNumber(value);
-    return n === null ? 0 : n;
-  },
+  number: (value) => parseValue(value, 'number'),
+  currency: (value) => parseValue(value, 'currency'),
 };
 
 export function getCellTypeForColumn(
@@ -52,6 +45,43 @@ export function getCellTypeForColumn(
   if (meta?.cellType) return meta.cellType;
   if (value != null && typeof value === 'number') return 'number';
   return 'text';
+}
+
+/** How many rows `getCellTypeSample` reads before it gives up looking for a non-empty value. */
+const CELL_TYPE_SAMPLE_LIMIT = 1000;
+
+/**
+ * The value that types an empty cell of a column with no `meta.cellType` / `meta.format`: pass the
+ * result where the cell value would type the column. The column's first non-empty value decides
+ * (read from the data, the first `CELL_TYPE_SAMPLE_LIMIT` rows), so a cleared or stored-`null` cell
+ * of a number column stays a number cell. When the data holds nothing to go by (every
+ * number was cleared), `numericColumns`, a set the grid keeps per instance, remembers the column
+ * ids that showed a number. Any other value, and any declared column, comes back unchanged.
+ */
+export function getCellTypeSample(
+  column: { meta?: CellTypeMeta } | undefined,
+  value: unknown,
+  columnId: string,
+  rowCount: number,
+  getValue: (rowIndex: number) => unknown,
+  numericColumns?: Set<string>
+): unknown {
+  const meta = column?.meta;
+  if (meta?.cellType || meta?.format) return value;
+  if (value != null && value !== '') {
+    if (typeof value === 'number') numericColumns?.add(columnId);
+    return value;
+  }
+  const end = Math.min(rowCount, CELL_TYPE_SAMPLE_LIMIT);
+  for (let i = 0; i < end; i++) {
+    const other = getValue(i);
+    if (other != null && other !== '') {
+      if (typeof other !== 'number') return value;
+      numericColumns?.add(columnId);
+      return other;
+    }
+  }
+  return numericColumns?.has(columnId) ? 0 : value;
 }
 
 /**

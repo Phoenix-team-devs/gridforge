@@ -1,12 +1,12 @@
 import { useCallback, useMemo } from 'react';
 import type React from 'react';
+import { parseNumber } from '@gridforge/core';
 import {
   valuesEqual,
-  getNumericValue,
-  safeNumber,
   getColumnId,
   canEditCell,
   getCellTypeForColumn,
+  getCellTypeSample,
   getFormatterForColumn,
   getParserForColumn,
 } from '@gridforge/react-core';
@@ -42,6 +42,8 @@ import type { AnnounceOptions } from '../a11y/useGridStatus';
 const EMPTY_SELECTED_ROWS = new Set<number>();
 
 interface UseEditCallbacksOptions {
+  /** Per-grid memory of the columns that showed a number (`getCellTypeSample`). */
+  numericColumns?: Set<string>;
   rows: number | readonly any[];
   getCellValue: (rowIndex: number, columnId: string) => any;
   onCellChange: (rowIndex: number, columnId: string, value: any, rowRef: any) => void;
@@ -142,6 +144,7 @@ interface UseEditCallbacksOptions {
 const NOOP_ANNOUNCE: NonNullable<UseEditCallbacksOptions['announce']> = () => {};
 
 export function useEditCallbacks({
+  numericColumns,
   rows,
   getCellValue,
   onCellChange,
@@ -313,7 +316,15 @@ export function useEditCallbacks({
         (formatType === 'date' && config?.editing?.dateLike?.dateCommitMode === 'apply') ||
         (formatType === 'time' && config?.editing?.dateLike?.timeCommitMode === 'apply');
       const rowRef = typeof rows === 'number' ? undefined : (rows as readonly any[])[rawIndex];
-      const parser = getParserForColumn(column, currentValue, config?.formatting?.defaultLocale, {
+      const typeValue = getCellTypeSample(
+        column,
+        currentValue,
+        columnId,
+        rowCount,
+        (i) => getCellValue(i, columnId),
+        numericColumns
+      );
+      const parser = getParserForColumn(column, typeValue, config?.formatting?.defaultLocale, {
         rowIndex: rawIndex,
         columnId,
         row: rowRef,
@@ -345,11 +356,15 @@ export function useEditCallbacks({
         ) {
           return commitCellWithChangedTracking(rowIndex, columnId, typed);
         }
+        // The input was emptied (the buffer holds a date until then): that clears the cell.
+        if (rawEditValue.trim() === '' && currentValue != null && currentValue !== '') {
+          return commitCellWithChangedTracking(rowIndex, columnId, null);
+        }
         cancelEdit();
         lastCommitFailedRef.current = false;
         return true;
       }
-      const cellType = getCellTypeForColumn(column, currentValue);
+      const cellType = getCellTypeForColumn(column, typeValue);
       const isDateLikeCol =
         formatType === 'date' || formatType === 'datetime' || formatType === 'time';
       // No-op edit session: unchanged buffer vs session start must not run parse normalization (e.g. custom format.parse).
@@ -384,10 +399,14 @@ export function useEditCallbacks({
         const s = rawEditValue?.trim() ?? '';
         parsedValue = s === '' ? null : s;
       } else {
-        const numericValue = getNumericValue(rawEditValue);
-        parsedValue = numericValue === '' || numericValue === '-' ? 0 : safeNumber(numericValue);
+        parsedValue = rawEditValue.trim() === '' ? null : (parseNumber(rawEditValue) ?? undefined);
       }
-      return commitCellWithChangedTracking(rowIndex, columnId, parsedValue);
+      // `undefined`: the text is not a value for the column, so the cell keeps its value.
+      return commitCellWithChangedTracking(
+        rowIndex,
+        columnId,
+        parsedValue === undefined ? currentValue : parsedValue
+      );
     },
     [
       getCellValue,
@@ -398,6 +417,8 @@ export function useEditCallbacks({
       columnsWithSelection,
       rows,
       commitEdit,
+      rowCount,
+      numericColumns,
       config?.formatting?.defaultLocale,
       config?.editing?.dateLike?.dateCommitMode,
       config?.editing?.dateLike?.timeCommitMode,
@@ -798,6 +819,7 @@ export function useEditCallbacks({
       }
     }
     let legacyPastedCount = 0;
+    const emptyCellTypeValue = new Map<string, unknown>();
     const pasteTuples: CellTuple[] = [];
     // Paste iterates in DISPLAY space starting at the anchor row (DISPLAY
     // per engine canonical). The loop-termination bound must be the
@@ -821,6 +843,8 @@ export function useEditCallbacks({
         if (!canEditCell(config, isCellEditableProp, rawIndex, columnId, rowRef)) {
           return;
         }
+        // Text that is not a value for the column leaves the cell as it is.
+        if (value === undefined) return;
         const prevValue = getCellValue(rawIndex, columnId);
         if (valuesEqual(prevValue, value)) {
           return;
@@ -847,7 +871,35 @@ export function useEditCallbacks({
         const rawIndex = toRaw(rowIndex);
         const currentValue = getCellValue(rawIndex, columnId);
         const rowRef = typeof rows === 'number' ? undefined : (rows as readonly any[])[rawIndex];
-        const parser = getParserForColumn(column, currentValue, config?.formatting?.defaultLocale, {
+        // One scan per column and paste for the empty cells (a 10,000-cell paste into an empty
+        // column would otherwise read up to 1000 rows per cell).
+        let typeValue = currentValue;
+        if (currentValue == null) {
+          if (!emptyCellTypeValue.has(columnId)) {
+            emptyCellTypeValue.set(
+              columnId,
+              getCellTypeSample(
+                column,
+                currentValue,
+                columnId,
+                rowCount,
+                (i) => getCellValue(i, columnId),
+                numericColumns
+              )
+            );
+          }
+          typeValue = emptyCellTypeValue.get(columnId);
+        } else {
+          typeValue = getCellTypeSample(
+            column,
+            currentValue,
+            columnId,
+            rowCount,
+            (i) => getCellValue(i, columnId),
+            numericColumns
+          );
+        }
+        const parser = getParserForColumn(column, typeValue, config?.formatting?.defaultLocale, {
           rowIndex: rawIndex,
           columnId,
           row: rowRef,
@@ -888,6 +940,7 @@ export function useEditCallbacks({
     mutationDispatcher,
     isCellChanged,
     toRaw,
+    numericColumns,
   ]);
 
   const tabExitsGrid = config?.navigation?.tabExitsGrid !== false;

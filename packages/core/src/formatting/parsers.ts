@@ -56,13 +56,15 @@ export function parseValue(
   switch (formatType) {
     case 'number':
     case 'currency': {
-      const n = parseNumber(trimmed);
-      return n === null ? 0 : n;
+      // Empty input is an empty cell. Text with no number in it is not a value for the column:
+      // `undefined`, which a caller reads as "keep what the cell holds".
+      if (trimmed === '') return null;
+      return parseNumber(trimmed) ?? undefined;
     }
     case 'percent': {
+      if (trimmed === '') return null;
       const n = parseNumber(trimmed);
-      if (n === null) return null;
-      return n / 100;
+      return n === null ? undefined : n / 100;
     }
     case 'boolean': {
       if (trimmed === '') return null;
