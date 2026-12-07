@@ -16,14 +16,23 @@
     "url": "git+https://github.com/Phoenix-team-devs/gridforge.git"
   },
   "keywords": [
+    "gridforge",
     "react",
+    "react-data-grid",
+    "datagrid",
+    "data-grid",
+    "data-table",
     "grid",
     "table",
+    "spreadsheet",
     "excel",
     "editable",
+    "editable-table",
+    "inline-editing",
     "virtual-scrolling",
-    "tanstack-table",
-    "data-grid"
+    "csv-export",
+    "typescript",
+    "tanstack-table"
   ],
   "author": "Phoenix Devs",
   "engines": {
