@@ -85,7 +85,6 @@ describe('resolveOperatorSetForColumn', () => {
         'lt',
         'lte',
         'between',
-        'starts-with',
         'is-empty',
         'is-not-empty',
       ])
@@ -105,15 +104,33 @@ describe('resolveOperatorSetForColumn', () => {
         'before',
         'after',
         'between',
-        'starts-with',
         'is-empty',
         'is-not-empty',
       ])
     );
     expect(ops).not.toContain('gt');
     expect(ops).not.toContain('contains');
-    // `startsWithOp.appliesToTypes` was widened to include `'date'`.
-    expect(ops).toContain('starts-with');
+    expect(ops).not.toContain('starts-with');
+  });
+
+  // No `starts-with` on date, datetime or time.
+  it.each(['date', 'datetime', 'time'])('%s column offers the 7 date operators, no starts-with', (type) => {
+    const ops = resolveOperatorSetForColumn(col({ format: { type } }));
+    expect([...ops].sort()).toEqual(
+      ['after', 'before', 'between', 'equals', 'is-empty', 'is-not-empty', 'not-equals']
+    );
+  });
+
+  it('text and number columns keep starts-with', () => {
+    expect(resolveOperatorSetForColumn(col(undefined))).toContain('starts-with');
+    expect(resolveOperatorSetForColumn(col({ format: { type: 'number' } }))).toContain('starts-with');
+  });
+
+  it('date column: allowOperators naming starts-with does not bring it back', () => {
+    const mixed = resolveOperatorSetForColumn(
+      col({ format: { type: 'date' } }, { allowOperators: ['starts-with', 'equals'] })
+    );
+    expect(mixed).toEqual(['equals']);
   });
 
   it('boolean column → boolean operators (equals + universal)', () => {
@@ -150,9 +167,7 @@ describe('resolveDefaultOperator', () => {
   it('date column → "equals"', () => {
     // The date axis reverted to
     // `'equals'` because the calendar picker swallows mid-typing values, so
-    // `'starts-with'` could never narrow as the user types. `appliesToTypes`
-    // retains `'date'` — consumers who provide a free-text typing input can
-    // opt back into `'starts-with'` per column.
+    // `'starts-with'` could never narrow as the user types, and it is not offered on dates.
     expect(resolveDefaultOperator(col({ format: { type: 'date' } }))).toBe('equals');
   });
 
@@ -175,16 +190,14 @@ describe('resolveDefaultOperator', () => {
     ).toBe('equals');
   });
 
-  it('column.filter.defaultOperator override still wins on date column (opting INTO starts-with)', () => {
-    // The date column's per-axis default reverts to
-    // `'equals'` but consumers with a free-text input can opt INTO
-    // `'starts-with'` via per-column override.
-    expect(
-      resolveDefaultOperator(
-        col({ format: { type: 'date' } }, { defaultOperator: 'starts-with' })
-      )
-    ).toBe('starts-with');
-  });
+  it.each(['date', 'datetime', 'time'])(
+    '%s column: defaultOperator starts-with falls back to equals',
+    (type) => {
+      expect(
+        resolveDefaultOperator(col({ format: { type } }, { defaultOperator: 'starts-with' }))
+      ).toBe('equals');
+    }
+  );
 
   it('column.filter.defaultOperator silently falls back when invalid for the type', () => {
     // 'gt' is not in text column's set → fall back to text default ('contains').

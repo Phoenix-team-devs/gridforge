@@ -119,14 +119,15 @@ describe('built-in operators — text axis (case-sensitive aware)', () => {
     expect(call('starts-with', new Date(2026, 0, 15), '')).toBe(true);
   });
 
-  it('starts-with: appliesToTypes does NOT include boolean or universal', () => {
-    // Widening was scoped to `['text', 'number', 'date']`.
+  it('starts-with: appliesToTypes does NOT include date, boolean or universal', () => {
+    // Text and number only.
     // The strict `toEqual` in the axis-hints registry table already locks
     // the array shape; this assertion makes the exclusion explicit so a
     // future widening to boolean / universal trips a clear test failure
     // (e.g., before discovering a scope expansion is required).
     const def = getOperatorDefinition('starts-with');
     expect(def).toBeDefined();
+    expect(def!.appliesToTypes).not.toContain('date');
     expect(def!.appliesToTypes).not.toContain('boolean');
     expect(def!.appliesToTypes).not.toContain('universal');
   });
@@ -371,7 +372,7 @@ describe('built-in operators — appliesToTypes axis hints', () => {
   const expectedAxes: Record<string, readonly string[]> = {
     contains: ['text'],
     'not-contains': ['text'],
-    'starts-with': ['text', 'number', 'date'],
+    'starts-with': ['text', 'number'],
     'ends-with': ['text'],
     equals: ['text', 'number', 'date', 'boolean'],
     'not-equals': ['text', 'number', 'date', 'boolean'],

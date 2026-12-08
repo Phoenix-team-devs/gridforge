@@ -1687,22 +1687,22 @@ The root is always a group; leaves only appear inside groups. The empty tree `{ 
 
 ### Operators by column type
 
-The operator set for a column is inferred from `meta.format.type`. The 15 built-in operators surface as 30 per-axis dispatches at v1 (the universal `is-empty` / `is-not-empty` count toward every axis):
+The operator set for a column is inferred from `meta.format.type`. The 15 built-in operators surface as 29 per-axis dispatches at v1 (the universal `is-empty` / `is-not-empty` count toward every axis):
 
 | Column type | Operators | Default |
 |---|---|---|
 | **text** (`meta.format.type` `'string'` or unset/unknown) | `contains`, `not-contains`, `equals`, `not-equals`, `starts-with`, `ends-with`, `is-empty`, `is-not-empty` | `contains` |
 | **number** (`'number'` / `'currency'` / `'percent'`) | `equals`, `not-equals`, `gt`, `gte`, `lt`, `lte`, `between`, `starts-with`, `is-empty`, `is-not-empty` | `starts-with` |
-| **date** (`'date'` / `'datetime'` / `'time'`) | `equals`, `not-equals`, `before`, `after`, `between`, `starts-with`, `is-empty`, `is-not-empty` | `equals` |
+| **date** (`'date'` / `'datetime'` / `'time'`) | `equals`, `not-equals`, `before`, `after`, `between`, `is-empty`, `is-not-empty` | `equals` |
 | **boolean** (`'boolean'`) | `equals`, `not-equals`, `is-empty`, `is-not-empty` | `equals` |
 
 `between` accepts `[a, b]`-shaped values (number pair or date pair); the evaluator canonicalizes the pair order. `is-empty` / `is-not-empty` ignore the `value` field and are valid for every column type (universal axis).
 
-**Date columns match by local-zone calendar day.** On date columns, the day-granularity operators (`equals`, `starts-with`, and the `datetime` axis at day granularity) match a cell against the calendar day it **displays in the user's local timezone** — so a filter for a given date matches every cell that shows that date locally, regardless of the underlying `Date` instance's UTC time-of-day. (The `time` axis is timezone-independent.)
+**Date columns match by local-zone calendar day.** On date columns, the day-granularity operators (`equals` and the `datetime` axis at day granularity) match a cell against the calendar day it **displays in the user's local timezone** — so a filter for a given date matches every cell that shows that date locally, regardless of the underlying `Date` instance's UTC time-of-day. (The `time` axis is timezone-independent.)
 
 `starts-with` on number columns coerces the cell value via `String(n)` (so typing `25` matches `25`, `250`, `2500`; typing `5` does **not** match `-5`). The number default flip from `equals` to `starts-with` pairs with the `commitMode: 'live'` default so that each keystroke produces a monotonically-narrowing row set instead of jumping through disjoint exact-match states. Consumers who want the prior `equals` default per column set `column.filter.defaultOperator: 'equals'`.
 
-The **date axis default remains `equals`**: the calendar-picker input architecture (`react-datepicker`-based) swallows mid-typing values and only dispatches when a complete parseable date is produced, so `starts-with` could never narrow as the user types. The `startsWithOp` evaluator IS applicable to date columns (coerces the cell to its local-zone `YYYY-MM-DD` calendar day, matching what the cell displays) — consumers who provide a free-text typing input that emits raw partial-date strings can opt into `starts-with` per column via `column.filter.defaultOperator: 'starts-with'`.
+The **date axis default is `equals`**, and `starts-with` is not offered on date, datetime or time columns. A `column.filter.defaultOperator: 'starts-with'` on such a column falls back to `equals`, and `setFilterModel` drops a `starts-with` leaf on it. Use `before`, `after` or `between` for ranges.
 
 ### Case sensitivity
 
@@ -1724,15 +1724,9 @@ Configurable via `config.headerFilter.layout: 'popover' | 'inline' | 'both'` (de
 
 Dispatched per operator + column-type axis. Text, number, boolean, and range-number axes use native HTML controls; the four date-axis branches render a custom `<HeaderFilterDatePicker>` whose displayed format derives from `config.formatting.defaultLocale` + `column.meta.format` (same resolution chain the cell formatter uses, so the filter input and the cell display in the same locale/format). Wire shapes are unchanged from the native-input era.
 
-**Date filters accept typed input alongside calendar selection.** The date / datetime / time floating-filter inputs dispatch the raw user-typed string on every keystroke (under `commitMode: 'live'`, debounced 250 ms) or on blur / Enter (under `commitMode: 'blur'`). Pair with `column.filter.defaultOperator: 'starts-with'` on a date column for monotonic narrowing as the user types. Calendar-pick continues to commit the canonical wire string immediately on selection — unchanged.
+**Date filters accept typed input alongside calendar selection.** The date / datetime / time floating-filter inputs dispatch the raw user-typed string on every keystroke (under `commitMode: 'live'`, debounced 250 ms) or on blur / Enter (under `commitMode: 'blur'`). Calendar-pick commits the canonical wire string immediately on selection.
 
-**Format-aware typed input** : typed input matches the cell's *displayed* format per the configured locale. Examples:
-
-- **US locale `MM/DD/YYYY`** (cell displays as `09/19/1994`): typing `09` → September of any year; `09/19` → Sept 19 of any year; `09/19/1994` → exact match.
-- **DE locale `DD.MM.YYYY`** (cell displays as `19.09.1994`): typing `19` → the 19th of any month; `19.09` → Sept 19 of any year.
-- **ISO `YYYY-MM-DD`**: typing `1994` → all 1994 dates.
-
-**ISO-shape bypass**: regardless of locale, if the typed string looks like an ISO prefix (`YYYY`, `YYYY-MM`, or `YYYY-MM-DD`), the operator bypasses locale parsing and applies direct ISO `startsWith` — so `1994-09-19` always works in any locale.
+**Format-aware typed input**: on a `date` or `datetime` column whose cell value is a `Date`, with the default numeric (short) date style and no `format.display` callback, `equals` reads the typed text in the format of the configured locale (US `09/19/1994`, DE `19.09.1994`) and needs the full day, month and year. An ISO date (`1994-09-19`) also works. With `dateStyle: 'medium'` or `'long'` only the ISO date matches, and with a `display` callback only the ISO date-time form does. A `time` column is not covered by this sentence.
 
 | Operator value shape | Element | Wire shape |
 |---|---|---|
