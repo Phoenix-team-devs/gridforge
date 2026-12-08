@@ -113,7 +113,7 @@ describe('built-in operators — text axis (case-sensitive aware)', () => {
   });
 
   it('starts-with: empty needle still matches (across axes)', () => {
-    // Preserved across all three axes — the "filter-not-yet-typed" affordance.
+    // Preserved for text, number and a direct call on a Date — the "filter-not-yet-typed" affordance.
     expect(call('starts-with', 'anything', '')).toBe(true);
     expect(call('starts-with', 25, '')).toBe(true);
     expect(call('starts-with', new Date(2026, 0, 15), '')).toBe(true);

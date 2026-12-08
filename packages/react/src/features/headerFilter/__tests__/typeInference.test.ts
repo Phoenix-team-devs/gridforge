@@ -126,6 +126,11 @@ describe('resolveOperatorSetForColumn', () => {
     expect(resolveOperatorSetForColumn(col({ format: { type: 'number' } }))).toContain('starts-with');
   });
 
+  it('date column: allowOperators listing only starts-with is ignored (full date list)', () => {
+    const column = col({ format: { type: 'date' } }, { allowOperators: ['starts-with'] });
+    expect(resolveOperatorSetForColumn(column)).toHaveLength(7);
+  });
+
   it('date column: allowOperators naming starts-with does not bring it back', () => {
     const mixed = resolveOperatorSetForColumn(
       col({ format: { type: 'date' } }, { allowOperators: ['starts-with', 'equals'] })

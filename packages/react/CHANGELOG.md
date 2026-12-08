@@ -9,8 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- The `starts-with` filter operator is no longer offered on `date`, `datetime` or `time` columns (it matched nothing on a time value and could not narrow while typing a date). Use `before`, `after` or `between`. Text and number columns keep it.
-- A `filterModel` that holds a `starts-with` leaf on such a column is dropped by `setFilterModel`, and `column.filter.defaultOperator: 'starts-with'` on it falls back to `equals`.
+- The `starts-with` filter operator is no longer offered on `date`, `datetime` or `time` columns. Use `before`, `after` or `between`. Text and number columns keep it.
+- `setFilterModel` drops a `starts-with` leaf on such a column; the other conditions still apply. `column.filter.defaultOperator: 'starts-with'` on it falls back to `equals`, or to the first operator `column.filter.allowOperators` leaves available. An `allowOperators` that lists only `starts-with` is ignored there, and the full date list is shown.
 
 ## [0.9.1] - 2026-12-06
 

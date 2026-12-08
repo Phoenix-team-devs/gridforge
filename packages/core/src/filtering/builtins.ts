@@ -297,7 +297,7 @@ const notContainsOp: OperatorDefinition = {
  *   Negative-number predictability: typing `5` does NOT match `-5` because
  *   `"-5".startsWith("5")` is `false` (D.1.1).
  *
- * - **Date axis (reached only by a direct evaluator call, a conditional-formatting rule or `table.setGlobalFilter`; not offered in the UI).** The raw cell value is a JS `Date` (or value-coercible to
+ * - **Date axis (reached only by a direct evaluator call, a conditional-formatting rule, `table.setGlobalFilter`, or a column with no `format.type` whose values are `Date`s; not offered on date, datetime or time columns).** The raw cell value is a JS `Date` (or value-coercible to
  *   `Date`). Coerce via `dateToLocalIsoDay(cellValue)` — derived from the
  *   `Date`'s LOCAL calendar components (matching `dateToWireString`'s
  *   `'date'` kind), NOT UTC `toISOString()` — to produce a `YYYY-MM-DD`

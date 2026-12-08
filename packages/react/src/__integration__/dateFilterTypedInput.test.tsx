@@ -14,7 +14,8 @@
  *   (g) Typed ISO `'2026-01-15'` under default operator `'equals'` → matches
  *       the exact-date row.
  *   (h) Typed ISO prefix `'2026'` → `'2026-01'` → `'2026-01-15'` under
- *       per-column `defaultOperator: 'starts-with'` (live mode) →
+ *       a hand-set `'starts-with'` operator (evaluator only; date columns do
+ *       not offer it) (live mode) →
  *       monotonic narrowing.
  *   (i) Under `commitMode: 'blur'` typing does NOT dispatch mid-typing;
  *       blur or Enter commits.
@@ -191,8 +192,8 @@ describe("date-filter typed input + 'starts-with' monotonic narrowing", () => {
   });
 
   it("typed '2026' → '2026-01' → '2026-01-15' under 'starts-with' narrows monotonically", () => {
-    // Case (h). Per-column opt-in (`column.filter.defaultOperator:
-    // 'starts-with'`) + live debounce + the new typed-input wiring. Each
+    // Case (h). Evaluator coverage only: date columns do not offer
+    // 'starts-with'. Live debounce + typed-input wiring. Each
     // typed prefix dispatches after 250 ms; we apply each committed value
     // against ROWS and assert strict subset chain.
     const onValueChange = vi.fn();

@@ -1726,7 +1726,7 @@ Dispatched per operator + column-type axis. Text, number, boolean, and range-num
 
 **Date filters accept typed input alongside calendar selection.** The date / datetime / time floating-filter inputs dispatch the raw user-typed string on every keystroke (under `commitMode: 'live'`, debounced 250 ms) or on blur / Enter (under `commitMode: 'blur'`). Calendar-pick commits the canonical wire string immediately on selection.
 
-**Format-aware typed input**: on a `date` or `datetime` column whose cell value is a `Date`, with the default numeric (short) date style and no `format.display` callback, `equals` reads the typed text in the format of the configured locale (US `09/19/1994`, DE `19.09.1994`) and needs the full day, month and year. An ISO date (`1994-09-19`) also works. With `dateStyle: 'medium'` or `'long'` only the ISO date matches, and with a `display` callback only the ISO date-time form does. A `time` column is not covered by this sentence.
+**Format-aware typed input**: on a `date` or `datetime` column whose cell value is a `Date`, with the default numeric (short) date style and no `format.display` callback, `equals` reads the typed text in the format of the configured locale (US `09/19/1994`, DE `19.09.1994`) and needs the full day, month and year. An ISO date (`1994-09-19`) also works. When the date style shows a month name (for example `'medium'` or `'long'` in `en-US`), only the ISO date matches, and with a `display` callback only the ISO date-time form does.
 
 | Operator value shape | Element | Wire shape |
 |---|---|---|
