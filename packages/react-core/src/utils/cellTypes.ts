@@ -51,12 +51,13 @@ export function getCellTypeForColumn(
 const CELL_TYPE_SAMPLE_LIMIT = 1000;
 
 /**
- * The value that types an empty cell of a column with no `meta.cellType` / `meta.format`: pass the
+ * The value that types an empty cell of a column with no `meta.cellType` / `format.type`: pass the
  * result where the cell value would type the column. The column's first non-empty value decides
  * (read from the data, the first `CELL_TYPE_SAMPLE_LIMIT` rows), so a cleared or stored-`null` cell
  * of a number column stays a number cell. When the data holds nothing to go by (every
  * number was cleared), `numericColumns`, a set the grid keeps per instance, remembers the column
- * ids that showed a number. Any other value, and any declared column, comes back unchanged.
+ * ids that showed a number. An empty cell of a column with a numeric `format.type` types as a number.
+ * Any other value, and any other declared column, comes back unchanged.
  */
 export function getCellTypeSample(
   column: { meta?: CellTypeMeta } | undefined,
@@ -67,7 +68,14 @@ export function getCellTypeSample(
   numericColumns?: Set<string>
 ): unknown {
   const meta = column?.meta;
-  if (meta?.cellType || meta?.format) return value;
+  // An app's own `format.parse` reads the text itself, so the cell is not typed for it (the number
+  // letter filter would strip `1h30` to `130` before the parser sees it).
+  if (meta?.cellType || meta?.format?.parse) return value;
+  const type = meta?.format?.type;
+  if (type) {
+    const empty = value == null || value === '';
+    return empty && (type === 'number' || type === 'currency' || type === 'percent') ? 0 : value;
+  }
   if (value != null && value !== '') {
     if (typeof value === 'number') numericColumns?.add(columnId);
     return value;

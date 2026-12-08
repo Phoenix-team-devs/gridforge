@@ -424,6 +424,17 @@ export const TextEditor = forwardRef<EditorHandle, TextEditorProps>(
     const handleKeyDown = useCallback(
       (e: React.KeyboardEvent) => {
         if (isComposingRef.current) return;
+        // The filter blanked the input, so Backspace/Delete fire no change event: they still mean
+        // "empty it", not "keep the text the filter removed".
+        if (
+          (e.key === 'Backspace' || e.key === 'Delete') &&
+          filteredTextRef.current &&
+          inputRef.current?.value === ''
+        ) {
+          filteredTextRef.current = '';
+          syncEditValueRef?.('');
+          onLiveValidateValue?.(null);
+        }
         if (e.key === 'Escape' && isEditing) {
           e.preventDefault();
           if (!cancelOnEscape) {
@@ -479,6 +490,7 @@ export const TextEditor = forwardRef<EditorHandle, TextEditorProps>(
         onArmSkipNextBlurSave,
         getCurrentValue,
         readCurrent,
+        onLiveValidateValue,
       ]
     );
 

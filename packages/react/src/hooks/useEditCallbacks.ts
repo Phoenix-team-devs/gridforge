@@ -873,8 +873,13 @@ export function useEditCallbacks({
         const rowRef = typeof rows === 'number' ? undefined : (rows as readonly any[])[rawIndex];
         // One scan per column and paste for the empty cells (a 10,000-cell paste into an empty
         // column would otherwise read up to 1000 rows per cell).
-        let typeValue = currentValue;
-        if (currentValue == null) {
+        let typeValue: unknown = currentValue;
+        // A formula or code ("=A1*2", "SKU-001") into an empty cell stays text, as before found-303:
+        // the number parser would strip it to a different number.
+        const emptyCell = currentValue == null || currentValue === '';
+        if (emptyCell && /^\s*=|^(?=[\s\S]*\p{L})(?=[\s\S]*\d)/u.test(input)) {
+          typeValue = currentValue;
+        } else if (emptyCell) {
           if (!emptyCellTypeValue.has(columnId)) {
             emptyCellTypeValue.set(
               columnId,

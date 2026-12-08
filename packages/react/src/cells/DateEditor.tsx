@@ -409,6 +409,7 @@ export const DateEditor = forwardRef<EditorHandle, DateEditorProps>(
       value,
       formatType,
       formatOptions,
+      parser,
       dateCommitMode = 'immediate',
       timeCommitMode = 'immediate',
       pickerLocaleKey,
@@ -467,6 +468,9 @@ export const DateEditor = forwardRef<EditorHandle, DateEditorProps>(
     const justAdvancedRef = useRef(false);
     const isTimeKeyboardNavigateRef = useRef(false);
     const committedFromPickerSelectRef = useRef(false);
+    // Enter just cleared the cell. react-datepicker's own Enter handling (time-only list) then
+    // "selects" the time it still holds and calls `onChange` with it: ignored until this event ends.
+    const clearedByEnterRef = useRef(false);
 
     // Keep a stable ref to value so handle methods always read the latest.
     const valueRef = useRef(value);
@@ -785,7 +789,7 @@ export const DateEditor = forwardRef<EditorHandle, DateEditorProps>(
           ariaDescribedBy={showValidationError ? errorMessageId : undefined}
           selected={pickerSelected ?? undefined}
           onChange={(date: Date | null, event?: React.SyntheticEvent<HTMLElement>) => {
-            if (!date) return;
+            if (!date || clearedByEnterRef.current) return;
             selectedDateRef.current = date;
             setSelectedDate(date);
             // In Ok/Cancel modes (datetime always; date/time when
@@ -858,6 +862,7 @@ export const DateEditor = forwardRef<EditorHandle, DateEditorProps>(
             // day element as target — no `value` there, and it is not typing.
             if (!target || typeof target.value !== 'string') return;
             isDateTypingDraftRef.current = true;
+            clearedByEnterRef.current = false;
             dateInputDraftRef.current = target.value;
             // The engine's edit buffer is what the grid-level commit paths
             // (click-away on another cell, Enter bubbling to the grid handler) parse
@@ -895,10 +900,12 @@ export const DateEditor = forwardRef<EditorHandle, DateEditorProps>(
                 selectedDate ??
                 valueToDate(value) ??
                 new Date()) as Date;
-              // Strict only, never the column `parser`: core's time parser falls back to
+              // The app's own `format.parse` first. Never the core fallback: it ends in
               // `new Date(raw)`, which reads a half-typed "01/" as 1 Jan 2001, and this
               // selection is what a draft that does not parse falls back to on commit.
+              const fromApp = formatOptions?.parse ? parser?.(raw) : null;
               const parsedDate =
+                (fromApp instanceof Date && !isNaN(fromApp.getTime()) ? fromApp : null) ??
                 parseTimeDraftToDate(trimmed, base, pickerUses12Hour) ??
                 parseDraftStrict(trimmed, resolvedDisplayFormat, base);
               const dateForPicker = parsedDate instanceof Date ? parsedDate : null;
@@ -1060,6 +1067,10 @@ export const DateEditor = forwardRef<EditorHandle, DateEditorProps>(
               const cleared = dateInputDraftRef.current?.trim() === '' && valueRef.current != null;
               // Typed text that is not a date or time commits nothing: the edit stays open.
               if (toCommit || cleared) {
+                clearedByEnterRef.current = cleared;
+                // react-datepicker's own Enter handling runs right after this handler, in the same
+                // event; the flag only has to cover that, not the picks that follow.
+                if (cleared) queueMicrotask(() => (clearedByEnterRef.current = false));
                 onArmSkipNextBlurSave();
                 onValueChange(toCommit);
                 setSelectedDate(null);

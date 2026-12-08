@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import React from 'react';
-import { render, cleanup, fireEvent, act, screen } from '@testing-library/react';
+import { render, cleanup, fireEvent, act, screen, waitFor } from '@testing-library/react';
 import { GridForge } from '@gridforge/react';
 import { TextEditor } from '../../packages/react/src/cells/TextEditor';
 import type { GridColumn } from '@gridforge/react-core';
@@ -85,9 +85,16 @@ function setup(
       fireEvent.doubleClick(cell(r, c));
       await new Promise((res) => setTimeout(res, 5));
     });
-    return utils.container.querySelector<HTMLInputElement>(
-      `[data-row-index="${r}"][data-column-id="${c}"] input`
-    )!;
+    // The editor can mount later than one tick on a loaded machine.
+    // A custom editor may render no input: nothing to wait for then.
+    if (opts.editor) return null as unknown as HTMLInputElement;
+    return waitFor(() => {
+      const input = utils.container.querySelector<HTMLInputElement>(
+        `[data-row-index="${r}"][data-column-id="${c}"] input`
+      );
+      expect(input).not.toBeNull();
+      return input!;
+    });
   };
   return { ...utils, data, changes, cell, open };
 }
@@ -179,8 +186,6 @@ describe('emptying a number cell stores null, other text keeps the value', () =>
     expect(g.data[1].number).toBe(11);
   });
 
-
-
   it('a custom editor that sets an empty string commits null', async () => {
     const g = setup({
       editor: (p) => (
@@ -268,11 +273,11 @@ describe('emptying a number cell stores null, other text keeps the value', () =>
       expect(g.changes).toEqual([[1, 'number', null]]);
     });
 
-    it('a stored-null number cell does not filter letters (as before): Enter keeps null', async () => {
+    it('a stored-null number cell filters letters like any number cell: Enter keeps null', async () => {
       const g = setup({ nullNumber: true });
       const input = await g.open(1, 'number');
       type(input, 'abc');
-      expect(input.value).toBe('abc');
+      expect(input.value).toBe('');
       await act(async () => void gestures.Enter(input));
       expect(g.changes).toEqual([]);
     });
@@ -298,7 +303,7 @@ describe('emptying a number cell stores null, other text keeps the value', () =>
     });
   };
 
-  it('a stored-null number cell does not filter letters (as before): click on another cell keeps null', async () => {
+  it('a stored-null number cell filters letters: click on another cell keeps null', async () => {
     const g = setup({ nullNumber: true });
     const input = await g.open(1, 'number');
     type(input, 'abc');
@@ -359,7 +364,6 @@ describe('emptying a number cell stores null, other text keeps the value', () =>
     type(container.querySelector('input')!, 'abc');
     expect(ref.current.getValue()).toBe(5);
   });
-
 
   it('a stored-null cell of an undeclared number column is aligned like a number cell', () => {
     const g = setup({ untypedNull: true });
@@ -436,4 +440,228 @@ describe('emptying a number cell stores null, other text keeps the value', () =>
     );
     expect(ref.current.getValue()).toBeNull();
   });
+});
+
+// Double-click the first cell, let a macrotask pass, then wait for its editor input.
+const openFirstCell = async (container: HTMLElement) => {
+  await act(async () => {
+    fireEvent.doubleClick(container.querySelector('[data-row-index="0"] .gf-cell')!);
+    await new Promise((res) => setTimeout(res, 5));
+  });
+  return waitFor(() => {
+    const input = container.querySelector<HTMLInputElement>('[data-row-index="0"] input');
+    expect(input).not.toBeNull();
+    return input!;
+  });
+};
+
+describe('review findings on found-303', () => {
+  for (const key of ['Backspace', 'Delete']) {
+    it(`a filtered-out letter then ${key} empties the cell: Enter`, async () => {
+      const g = setup();
+      const input = await g.open(1, 'number');
+      type(input, 'a');
+      await act(async () => void fireEvent.keyDown(input, { key }));
+      await act(async () => void fireEvent.keyDown(input, { key: 'Enter' }));
+      expect(g.changes).toEqual([[1, 'number', null]]);
+    });
+  }
+
+  it('a stored-null cell of a column with only `format.display` commits a number', async () => {
+    const data: Row[] = [{ n: null }, { n: 11 }];
+    const changes: unknown[] = [];
+    function Harness() {
+      const [, setVersion] = React.useState(0);
+      return (
+        <GridForge
+          rows={data}
+          columns={[
+            {
+              id: 'n',
+              accessorKey: 'n',
+              header: 'n',
+              meta: { format: { display: (v: unknown) => String(v ?? '') } },
+            } as any,
+          ]}
+          getCellValue={(r: number, c: string) => data[r]?.[c]}
+          onCellChange={(r: number, c: string, v: any) => {
+            changes.push(v);
+            data[r][c] = v;
+            setVersion((x) => x + 1);
+          }}
+          config={{ editing: { enabled: true, activation: ['double-click'] } }}
+        />
+      );
+    }
+    const { container } = render(<Harness />);
+    const input = await openFirstCell(container);
+    type(input, '5');
+    await act(async () => void fireEvent.keyDown(input, { key: 'Enter' }));
+    expect(changes).toEqual([5]);
+  });
+
+  it("a time column's own `format.parse` reads what is typed", async () => {
+    const data = [{ t: new Date(2026, 0, 1, 14, 0) as Date | null }];
+    const parse = (s: string) =>
+      s === '930' ? new Date(2026, 0, 1, 9, 30) : (undefined as unknown as Date);
+    function Harness() {
+      const [, setVersion] = React.useState(0);
+      return (
+        <GridForge
+          rows={data}
+          columns={[
+            {
+              id: 't',
+              accessorKey: 't',
+              header: 't',
+              meta: { format: { type: 'time', parse } },
+            } as any,
+          ]}
+          getCellValue={(r: number) => data[r]?.t}
+          onCellChange={(r: number, _c: string, v: any) => {
+            data[r].t = v;
+            setVersion((x) => x + 1);
+          }}
+          config={{ editing: { enabled: true, activation: ['double-click'] } }}
+        />
+      );
+    }
+    const { container } = render(<Harness />);
+    const input = await openFirstCell(container);
+    await act(async () => void fireEvent.change(input, { target: { value: '930' } }));
+    await act(async () => void fireEvent.keyDown(input, { key: 'Enter' }));
+    expect([data[0].t!.getHours(), data[0].t!.getMinutes()]).toEqual([9, 30]);
+  });
+
+  // Found in Chrome (run-893): react-datepicker's own Enter handling for a time-only list selects the
+  // time it still holds and calls `onChange`, which wrote the old time back right after the clear.
+  it('emptying a time cell and pressing Enter writes empty once, and the old time does not come back', async () => {
+    const data = [{ t: new Date(2026, 0, 1, 14, 0) as Date | null }];
+    const writes: unknown[] = [];
+    function Harness() {
+      const [, setVersion] = React.useState(0);
+      return (
+        <GridForge
+          rows={data}
+          columns={[{ id: 't', accessorKey: 't', header: 't', meta: { format: { type: 'time' } } } as any]}
+          getCellValue={(r: number) => data[r]?.t}
+          onCellChange={(r: number, _c: string, v: any) => {
+            writes.push(v);
+            data[r].t = v;
+            setVersion((x) => x + 1);
+          }}
+          config={{ editing: { enabled: true, activation: ['double-click'] } }}
+        />
+      );
+    }
+    const { container } = render(<Harness />);
+    const input = await openFirstCell(container);
+    await act(async () => void fireEvent.change(input, { target: { value: '' } }));
+    await act(async () => {
+      fireEvent.keyDown(input, { key: 'Enter' });
+      await new Promise((res) => setTimeout(res, 20));
+    });
+    expect(writes).toEqual([null]);
+    expect(data[0].t).toBeNull();
+  });
+
+  // Review round 2: the number letter filter must not run before an app's own parser sees the text.
+  it('a column with only `format.parse` and a null cell passes the typed text to the parser', async () => {
+    const data: { d: number | null }[] = [{ d: null }, { d: 45 }];
+    const seen: string[] = [];
+    const writes: unknown[] = [];
+    function Harness() {
+      const [, setVersion] = React.useState(0);
+      return (
+        <GridForge
+          rows={data}
+          columns={[
+            {
+              id: 'd',
+              accessorKey: 'd',
+              header: 'd',
+              meta: {
+                format: {
+                  parse: (s: string) => {
+                    seen.push(s);
+                    return s === '1h30' ? 90 : (undefined as unknown as number);
+                  },
+                },
+              },
+            } as any,
+          ]}
+          getCellValue={(r: number) => data[r]?.d}
+          onCellChange={(r: number, _c: string, v: any) => {
+            writes.push(v);
+            data[r].d = v;
+            setVersion((x) => x + 1);
+          }}
+          config={{ editing: { enabled: true, activation: ['double-click'] } }}
+        />
+      );
+    }
+    const { container } = render(<Harness />);
+    const input = await openFirstCell(container);
+    type(input, '1h30');
+    expect(input.value).toBe('1h30');
+    await act(async () => void fireEvent.keyDown(input, { key: 'Enter' }));
+    expect(seen).toContain('1h30');
+    expect(writes).toEqual([90]);
+  });
+
+  // Review round 2: a refused clear (required validator) must not make the next calendar pick a no-op.
+  it('after a refused clear, a calendar pick still selects the day', async () => {
+    const data = [{ t: new Date(2026, 0, 1, 14, 0) as Date | null }];
+    function Harness() {
+      const [, setVersion] = React.useState(0);
+      return (
+        <GridForge
+          rows={data}
+          columns={[
+            {
+              id: 't',
+              accessorKey: 't',
+              header: 't',
+              validators: [requiredValidator],
+              meta: { format: { type: 'datetime' } },
+            } as any,
+          ]}
+          getCellValue={(r: number) => data[r]?.t}
+          onCellChange={(r: number, _c: string, v: any) => {
+            data[r].t = v;
+            setVersion((x) => x + 1);
+          }}
+          config={{ editing: { enabled: true, activation: ['double-click'] } }}
+        />
+      );
+    }
+    const { container } = render(<Harness />);
+    const input = await openFirstCell(container);
+    await act(async () => void fireEvent.change(input, { target: { value: '' } }));
+    await act(async () => {
+      fireEvent.keyDown(input, { key: 'Enter' });
+      await new Promise((res) => setTimeout(res, 20));
+    });
+    const before = input.value;
+    await act(async () => void fireEvent.click(input));
+    const day = await waitFor(() => {
+      const d = document.querySelector<HTMLElement>('.react-datepicker__day--015:not(.react-datepicker__day--outside-month)');
+      expect(d).not.toBeNull();
+      return d!;
+    });
+    await act(async () => void fireEvent.click(day));
+    expect(input.value).not.toBe(before);
+    expect(input.value).toContain('15');
+  });
+
+  for (const id of ['number', 'currency', 'percent']) {
+    it(`a stored-null ${id} cell filters letters (typed by its format)`, async () => {
+      const g = setup({ nullNumber: true });
+      const column = id;
+      g.data[1][column] = null;
+      const input = await g.open(1, column);
+      type(input, 'abc');
+      expect(input.value).toBe('');
+    });
+  }
 });
