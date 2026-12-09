@@ -906,7 +906,7 @@ Parsing behavior is shared across typed edit commits and paste:
 
 - Built-in parsing for `number` / `currency` uses numeric parsing: empty or whitespace-only input -> `null`; text with no number in it -> `undefined`, which keeps the cell's current value (a custom `format.parse` / column `parser` can return `undefined` for the same effect; on a time column the built-in parser still reads the text)
 - An emptied `number` / `currency` / `percent` cell is passed to your validators and `onCellChange` as `null`
-- A column with no `meta.cellType`, `format.type` or `format.parse` is typed by its first non-empty value among the first 1000 rows: an empty cell of a number column is a number cell, also after every number was cleared (the grid remembers a column that showed numbers). A column that never showed a number in this grid and is empty in its first 1000 rows types as text: declare `meta.cellType` or `meta.format.type` there. The memory is not reset when the data is replaced
+- In a column with no `cellType`, `format.type` or `format.parse`, a cell that held a number when it was edited, pasted into or cut stays a number cell after it is emptied: the editor filters letters, the cell is right aligned and typed digits are stored as a number. The grid remembers this per cell, in memory, for its own lifetime; a cell that held text is not affected
 - `minValueValidator` / `maxValueValidator` accept an empty cell (`null`); use `requiredValidator` to refuse it
 - `percent` parsing divides by 100; empty input -> `null`, text with no number -> `undefined` (keeps the value)
 - `boolean` parsing accepts `true/false`, `yes/no`, `1/0`; empty or invalid → `null`

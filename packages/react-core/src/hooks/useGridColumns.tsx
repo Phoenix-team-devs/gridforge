@@ -13,7 +13,6 @@ import { resolveEffectiveTextOverflow } from '../utils/resolveTextOverflow';
 import { canEditCell } from '../engine/canEditCell';
 import {
   getCellTypeForColumn,
-  getCellTypeSample,
   getFormatterForColumn,
   getParserForColumn,
 } from '../utils/cellTypes';
@@ -71,8 +70,8 @@ function DefaultCellContent(options: DefaultRenderOptions) {
 
 interface UseGridColumnsOptions<TData = any> {
   columns: GridColumn<TData>[];
-  /** Per-grid memory of the columns that showed a number (`getCellTypeSample`). */
-  numericColumns?: Set<string>;
+  /** Per-grid memory of cells (`rawIndex|columnId`) that held a number: an emptied one stays a number cell. */
+  numericCells?: Set<string>;
   config?: GridConfig<TData>;
   renderCell?: CellRenderer<TData>;
   renderEditCell?: CellEditRenderer<TData>;
@@ -194,7 +193,7 @@ export function useGridColumns<TData = any>(
 ): { columns: (GridColumn<TData> & { id: string })[] } {
   const {
     columns,
-    numericColumns,
+    numericCells,
     config,
     renderCell: gridRenderCell,
     renderEditCell: gridRenderEditCell,
@@ -384,15 +383,15 @@ export function useGridColumns<TData = any>(
           const rawIndex = row?.index ?? context.row?.index;
           const rowIndex = runtime.getRawToDisplay?.()?.get(rawIndex) ?? rawIndex;
           const resolvedColumnId = (context.column?.id ?? getColumnId(column, colIdx)) as string;
-          const coreRows = context.table?.getCoreRowModel?.().rows ?? [];
-          const typeValue = getCellTypeSample(
-            column,
-            value,
-            resolvedColumnId,
-            coreRows.length,
-            (i) => coreRows[i].getValue(resolvedColumnId),
-            numericColumns
-          );
+          const meta0 = (column as any)?.meta;
+          const typeValue =
+            (value == null || value === '') &&
+            numericCells?.has(`${rawIndex}|${resolvedColumnId}`) &&
+            !meta0?.cellType &&
+            !meta0?.format?.type &&
+            !meta0?.format?.parse
+              ? 0
+              : value;
           const cellType = getCellTypeForColumn(column, typeValue);
           const rowRef = row?.original ?? (row as any);
           const formatCtx = {

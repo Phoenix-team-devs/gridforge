@@ -211,6 +211,8 @@ const GridForgeInner = forwardRef<GridRef, GridForgeProps>(
     // `useCallback([])` for stable identity across the render lifecycle —
     // any consumer using them as `useCallback` deps is unaffected.
     const displayRowCountRef = useRef<number>(rowCount);
+    // per-grid memory of the cells (rawIndex|columnId) that held a number (see useEditCallbacks).
+    const numericCells = useMemo(() => new Set<string>(), []);
     const displayToRawRef = useRef<readonly number[]>([]);
     const rawToDisplayRef = useRef<ReadonlyMap<number, number>>(new Map());
     const getDisplayRowCount = useCallback(() => displayRowCountRef.current, []);
@@ -250,8 +252,6 @@ const GridForgeInner = forwardRef<GridRef, GridForgeProps>(
       const raw = displayToRawRef.current[displayIdx];
       return typeof raw === 'number' ? raw : -1;
     }, []);
-    // per-grid memory of the columns that showed a number (getCellTypeSample).
-    const numericColumns = useMemo(() => new Set<string>(), []);
     /**
      * Consumer-facing `getCellValue` wrapper that translates DISPLAY → RAW
      * at the engine/consumer boundary. Every engine site
@@ -1094,7 +1094,7 @@ const GridForgeInner = forwardRef<GridRef, GridForgeProps>(
       handlePaste,
       handleCommitAndNavigate,
     } = useEditCallbacks({
-      numericColumns,
+      numericCells,
       rows,
       getCellValue,
       onCellChange,
@@ -1368,7 +1368,7 @@ const GridForgeInner = forwardRef<GridRef, GridForgeProps>(
 
     const { columns: enhancedColumns } = useGridColumns({
       columns: columnsWithSelection,
-      numericColumns,
+      numericCells,
       config,
       renderCell,
       renderEditCell,

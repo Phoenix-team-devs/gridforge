@@ -44,52 +44,16 @@ export function getCellTypeForColumn(
   const meta = (column as any)?.meta;
   if (meta?.cellType) return meta.cellType;
   if (value != null && typeof value === 'number') return 'number';
+  // A declared numeric format types its empty cell as a number, so the editor filters letters in it.
+  const t = meta?.format?.type;
+  if (
+    (value == null || value === '') &&
+    !meta?.format?.parse &&
+    (t === 'number' || t === 'currency' || t === 'percent')
+  ) {
+    return 'number';
+  }
   return 'text';
-}
-
-/** How many rows `getCellTypeSample` reads before it gives up looking for a non-empty value. */
-const CELL_TYPE_SAMPLE_LIMIT = 1000;
-
-/**
- * The value that types an empty cell of a column with no `meta.cellType` / `format.type`: pass the
- * result where the cell value would type the column. The column's first non-empty value decides
- * (read from the data, the first `CELL_TYPE_SAMPLE_LIMIT` rows), so a cleared or stored-`null` cell
- * of a number column stays a number cell. When the data holds nothing to go by (every
- * number was cleared), `numericColumns`, a set the grid keeps per instance, remembers the column
- * ids that showed a number. An empty cell of a column with a numeric `format.type` types as a number.
- * Any other value, and any other declared column, comes back unchanged.
- */
-export function getCellTypeSample(
-  column: { meta?: CellTypeMeta } | undefined,
-  value: unknown,
-  columnId: string,
-  rowCount: number,
-  getValue: (rowIndex: number) => unknown,
-  numericColumns?: Set<string>
-): unknown {
-  const meta = column?.meta;
-  // An app's own `format.parse` reads the text itself, so the cell is not typed for it (the number
-  // letter filter would strip `1h30` to `130` before the parser sees it).
-  if (meta?.cellType || meta?.format?.parse) return value;
-  const type = meta?.format?.type;
-  if (type) {
-    const empty = value == null || value === '';
-    return empty && (type === 'number' || type === 'currency' || type === 'percent') ? 0 : value;
-  }
-  if (value != null && value !== '') {
-    if (typeof value === 'number') numericColumns?.add(columnId);
-    return value;
-  }
-  const end = Math.min(rowCount, CELL_TYPE_SAMPLE_LIMIT);
-  for (let i = 0; i < end; i++) {
-    const other = getValue(i);
-    if (other != null && other !== '') {
-      if (typeof other !== 'number') return value;
-      numericColumns?.add(columnId);
-      return other;
-    }
-  }
-  return numericColumns?.has(columnId) ? 0 : value;
 }
 
 /**

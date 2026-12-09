@@ -19,8 +19,10 @@ function setup(
   opts: {
     required?: boolean;
     editor?: (p: any) => React.ReactNode;
-    untypedNull?: boolean;
     nullNumber?: boolean;
+    untypedAllNull?: boolean;
+    untypedValues?: unknown[];
+    untypedParse?: (s: string) => unknown;
   } = {}
 ) {
   const data: Row[] = [0, 1, 2].map((i) => ({
@@ -31,14 +33,20 @@ function setup(
     custom: 60 + i,
   }));
   const changes: unknown[][] = [];
-  if (opts.untypedNull) data[0].untyped = null;
   if (opts.nullNumber) data[1].number = null;
+  if (opts.untypedAllNull) data.forEach((r) => (r.untyped = null));
+  if (opts.untypedValues) data.forEach((r, i) => (r.untyped = opts.untypedValues![i] as any));
   const columns: GridColumn<Row>[] = COLUMN_IDS.map((id) => ({
     id,
     accessorKey: id,
     header: id,
     size: 100,
-    meta: id === 'untyped' ? undefined : ({ format: { type: id } } as any),
+    meta:
+      id === 'untyped'
+        ? opts.untypedParse
+          ? { format: { parse: opts.untypedParse } }
+          : undefined
+        : ({ format: { type: id } } as any),
     ...(opts.required ? { validators: [requiredValidator] } : {}),
   })).concat([
     {
@@ -145,15 +153,115 @@ describe('emptying a number cell stores null, other text keeps the value', () =>
     });
   }
 
-  it('an untyped number column still commits numbers after a cell was cleared', async () => {
-    const g = setup();
-    let input = await g.open(1, 'untyped');
-    type(input, '');
-    await act(async () => void fireEvent.keyDown(input, { key: 'Enter' }));
-    input = await g.open(1, 'untyped');
-    type(input, '25');
-    await act(async () => void fireEvent.keyDown(input, { key: 'Enter' }));
-    expect(g.changes.at(-1)).toEqual([1, 'untyped', 25]);
+  // A number typed back into an emptied cell must not be saved as text (main wrote 0 on clear). A cell of
+  // a column with no declared type that held a number stays a number cell for the grid's session; a cell
+  // that held text does not, so a mixed column behaves as on main.
+  describe('an emptied cell of a column with no declared type that held a number', () => {
+    const clear = async (g: ReturnType<typeof setup>, row = 1) => {
+      const input = await g.open(row, 'untyped');
+      type(input, '');
+      await act(async () => void fireEvent.keyDown(input, { key: 'Enter' }));
+    };
+    it('stores a number typed back (Enter)', async () => {
+      const g = setup();
+      await clear(g);
+      const input = await g.open(1, 'untyped');
+      type(input, '25');
+      await act(async () => void fireEvent.keyDown(input, { key: 'Enter' }));
+      expect(g.changes).toEqual([
+        [1, 'untyped', null],
+        [1, 'untyped', 25],
+      ]);
+    });
+    it('stores a number typed back (click away)', async () => {
+      const g = setup();
+      await clear(g);
+      const input = await g.open(1, 'untyped');
+      type(input, '25');
+      await clickAway(g);
+      expect(g.changes.at(-1)).toEqual([1, 'untyped', 25]);
+    });
+    it('filters letters and keeps the empty value', async () => {
+      const g = setup();
+      await clear(g);
+      const input = await g.open(1, 'untyped');
+      type(input, 'abc');
+      expect(input.value).toBe('');
+      await act(async () => void fireEvent.keyDown(input, { key: 'Enter' }));
+      expect(g.changes).toEqual([[1, 'untyped', null]]);
+    });
+    it('is aligned like a number cell', async () => {
+      const g = setup();
+      await clear(g);
+      expect(g.cell(1, 'untyped').style.textAlign).toBe('right');
+    });
+    it('is remembered for the other empty cells of the column, after every number was cleared', async () => {
+      const g = setup();
+      for (const row of [0, 1, 2]) await clear(g, row);
+      const input = await g.open(2, 'untyped');
+      type(input, '7');
+      await act(async () => void fireEvent.keyDown(input, { key: 'Enter' }));
+      expect(g.changes.at(-1)).toEqual([2, 'untyped', 7]);
+    });
+    it("does not apply to a column with the app's own format.parse: the parser sees the typed text", async () => {
+      const g = setup({ untypedParse: (s) => (s === '' ? null : s === '1h30' ? 90 : undefined) });
+      await clear(g);
+      const input = await g.open(1, 'untyped');
+      type(input, '1h30');
+      expect(input.value).toBe('1h30');
+      await act(async () => void fireEvent.keyDown(input, { key: 'Enter' }));
+      expect(g.changes.at(-1)).toEqual([1, 'untyped', 90]);
+    });
+    it('a mixed column: emptying the text cell and typing text saves the text, as on main', async () => {
+      const g = setup({ untypedValues: [101, 'A-7', 'c'] });
+      let input = await g.open(0, 'untyped');
+      type(input, '102');
+      await act(async () => void fireEvent.keyDown(input, { key: 'Enter' }));
+      await clear(g, 1);
+      input = await g.open(1, 'untyped');
+      type(input, 'B-9');
+      expect(input.value).toBe('B-9');
+      await act(async () => void fireEvent.keyDown(input, { key: 'Enter' }));
+      expect(g.changes).toEqual([
+        [0, 'untyped', 102],
+        [1, 'untyped', null],
+        [1, 'untyped', 'B-9'],
+      ]);
+    });
+    it('a cell that held a number and was later replaced by text is not remembered once it is edited', async () => {
+      const g = setup({ untypedValues: [101, 'A-7', 'c'] });
+      let input = await g.open(0, 'untyped');
+      type(input, '102');
+      await act(async () => void fireEvent.keyDown(input, { key: 'Enter' }));
+      g.data[0].untyped = 'T-1'; // the app replaces the number with text
+      await clear(g, 0);
+      input = await g.open(0, 'untyped');
+      type(input, 'B-9');
+      expect(input.value).toBe('B-9');
+    });
+    it('follows the row when the grid is sorted between the clear and the typing', async () => {
+      const g = setup({ untypedValues: [30, 10, 20] });
+      await clear(g, 1);
+      const header = g.container.querySelector<HTMLElement>(
+        '[data-column-id="untyped"][role="columnheader"]'
+      )!;
+      await act(async () => void fireEvent.click(header));
+      const order = [0, 1, 2].map((r) => g.cell(r, 'untyped').textContent);
+      const emptyRow = order.findIndex((t) => t === '');
+      expect(order.join('|')).not.toBe('30||20'); // the sort really moved the rows
+      const input = await g.open(emptyRow, 'untyped');
+      type(input, 'abc');
+      expect(input.value).toBe('');
+      const other = [0, 1, 2].find((r) => r !== emptyRow && order[r] === '20')!;
+      const input2 = await g.open(other, 'untyped');
+      expect(input2.value).toBe('20');
+    });
+    it('does not apply to a column whose cells never held a number', async () => {
+      const g = setup({ untypedAllNull: true });
+      const input = await g.open(1, 'untyped');
+      type(input, 'abc');
+      expect(input.value).toBe('abc');
+    });
   });
 
   it('a consumer required rule sees null and keeps precedence', async () => {
@@ -388,63 +496,6 @@ describe('emptying a number cell stores null, other text keeps the value', () =>
     expect(ref.current.getValue()).toBeNull();
   });
 
-  it('a stored-null cell of an undeclared number column is aligned like a number cell', () => {
-    const g = setup({ untypedNull: true });
-    expect(g.cell(0, 'untyped').style.textAlign).toBe('right');
-  });
-
-  // the type of an empty cell comes from the data, never from what was rendered before.
-  describe('a column with no declared type whose first rendered cell is stored null', () => {
-    const nulled = () => {
-      const g = setup({ untypedNull: true });
-      return g;
-    };
-    it('a column whose numbers were all cleared stays a number column', async () => {
-      const g = setup();
-      for (const row of [0, 1, 2]) {
-        const cleared = await g.open(row, 'untyped');
-        type(cleared, '');
-        await act(async () => void fireEvent.keyDown(cleared, { key: 'Enter' }));
-      }
-      expect(g.changes.map((c) => c[2])).toEqual([null, null, null]);
-      const input = await g.open(0, 'untyped');
-      type(input, '25');
-      await act(async () => void fireEvent.keyDown(input, { key: 'Enter' }));
-      expect(g.changes.at(-1)).toEqual([0, 'untyped', 25]);
-    });
-    it('all numbers cleared: click on another cell commits a number', async () => {
-      const g = setup();
-      for (const row of [0, 1, 2]) {
-        const cleared = await g.open(row, 'untyped');
-        type(cleared, '');
-        await act(async () => void fireEvent.keyDown(cleared, { key: 'Enter' }));
-      }
-      const input = await g.open(0, 'untyped');
-      type(input, '25');
-      await clickAway(g);
-      expect(g.changes.at(-1)).toEqual([0, 'untyped', 25]);
-    });
-    it('Enter commits a number', async () => {
-      const g = nulled();
-      const input = await g.open(0, 'untyped');
-      type(input, '25');
-      await act(async () => void fireEvent.keyDown(input, { key: 'Enter' }));
-      expect(g.changes).toEqual([[0, 'untyped', 25]]);
-    });
-    it('click on another cell commits a number', async () => {
-      const g = nulled();
-      const input = await g.open(0, 'untyped');
-      type(input, '25');
-      await act(async () => {
-        fireEvent.pointerDown(g.cell(2, 'currency'), { button: 0 });
-        fireEvent.mouseDown(g.cell(2, 'currency'), { button: 0 });
-        fireEvent.click(g.cell(2, 'currency'));
-        await new Promise((res) => setTimeout(res, 5));
-      });
-      expect(g.changes).toEqual([[0, 'untyped', 25]]);
-    });
-  });
-
   it('TextEditor without a parser also returns null for an empty buffer', () => {
     const ref = React.createRef<any>();
     render(
@@ -489,39 +540,6 @@ describe('review findings on found-303', () => {
       expect(g.changes).toEqual([[1, 'number', null]]);
     });
   }
-
-  it('a stored-null cell of a column with only `format.display` commits a number', async () => {
-    const data: Row[] = [{ n: null }, { n: 11 }];
-    const changes: unknown[] = [];
-    function Harness() {
-      const [, setVersion] = React.useState(0);
-      return (
-        <GridForge
-          rows={data}
-          columns={[
-            {
-              id: 'n',
-              accessorKey: 'n',
-              header: 'n',
-              meta: { format: { display: (v: unknown) => String(v ?? '') } },
-            } as any,
-          ]}
-          getCellValue={(r: number, c: string) => data[r]?.[c]}
-          onCellChange={(r: number, c: string, v: any) => {
-            changes.push(v);
-            data[r][c] = v;
-            setVersion((x) => x + 1);
-          }}
-          config={{ editing: { enabled: true, activation: ['double-click'] } }}
-        />
-      );
-    }
-    const { container } = render(<Harness />);
-    const input = await openFirstCell(container);
-    type(input, '5');
-    await act(async () => void fireEvent.keyDown(input, { key: 'Enter' }));
-    expect(changes).toEqual([5]);
-  });
 
   it("a time column's own `format.parse` reads what is typed", async () => {
     const data = [{ t: new Date(2026, 0, 1, 14, 0) as Date | null }];

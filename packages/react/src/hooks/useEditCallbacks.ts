@@ -6,7 +6,6 @@ import {
   getColumnId,
   canEditCell,
   getCellTypeForColumn,
-  getCellTypeSample,
   getFormatterForColumn,
   getParserForColumn,
 } from '@gridforge/react-core';
@@ -42,8 +41,12 @@ import type { AnnounceOptions } from '../a11y/useGridStatus';
 const EMPTY_SELECTED_ROWS = new Set<number>();
 
 interface UseEditCallbacksOptions {
-  /** Per-grid memory of the columns that showed a number (`getCellTypeSample`). */
-  numericColumns?: Set<string>;
+  /**
+   * Per-grid memory of the cells (`rawIndex|columnId`) that held a number when they were edited, pasted
+   * into or cut, so an emptied cell of an undeclared column that held a number is still a number cell
+   * (found-303). A cell that held text is never remembered, so a mixed column behaves as on `main`.
+   */
+  numericCells?: Set<string>;
   rows: number | readonly any[];
   getCellValue: (rowIndex: number, columnId: string) => any;
   onCellChange: (rowIndex: number, columnId: string, value: any, rowRef: any) => void;
@@ -141,10 +144,33 @@ interface UseEditCallbacksOptions {
   focusCellDom?: (rowIndex: number, columnId: string, opts?: { editCancelled?: boolean }) => void;
 }
 
+// A cell that held a number is remembered (key `rawIndex|columnId`, also read in `useGridColumns`); a cell
+// that holds text drops its entry; an empty cell keeps what it had. An empty remembered cell is typed as a
+// number. A declared `cellType`, `format.parse` or `format.type` decides the parser first.
+function rememberNumberCell(
+  memory: Set<string> | undefined,
+  rawIndex: number,
+  columnId: string,
+  value: unknown
+): void {
+  if (!memory) return;
+  if (typeof value === 'number' && Number.isFinite(value)) memory.add(`${rawIndex}|${columnId}`);
+  else if (value != null && value !== '') memory.delete(`${rawIndex}|${columnId}`);
+}
+
+function typeValueFor(
+  rawIndex: number,
+  columnId: string,
+  value: unknown,
+  memory?: Set<string>
+): unknown {
+  return (value == null || value === '') && memory?.has(`${rawIndex}|${columnId}`) ? 0 : value;
+}
+
 const NOOP_ANNOUNCE: NonNullable<UseEditCallbacksOptions['announce']> = () => {};
 
 export function useEditCallbacks({
-  numericColumns,
+  numericCells,
   rows,
   getCellValue,
   onCellChange,
@@ -221,6 +247,7 @@ export function useEditCallbacks({
       const rawIndex = toRaw(rowIndex);
       const rowRef = typeof rows === 'number' ? undefined : (rows as readonly any[])[rawIndex];
       const prevValue = getCellValue(rawIndex, columnId);
+      rememberNumberCell(numericCells, rawIndex, columnId, prevValue);
       // A date-like editor shows an empty input for a value it cannot read ("TBD", "14:30"), so an
       // empty result from that session is not a clear. Delete/Backspace on the cell still clears.
       // A user who emptied the input (the built-in one, or an app's own editor over a stored text) leaves ' '
@@ -306,6 +333,7 @@ export function useEditCallbacks({
       mutationDispatcher,
       isCellChanged,
       toRaw,
+      numericCells,
       columnsWithSelection,
       getEditValue,
       getEditFromClear,
@@ -324,6 +352,7 @@ export function useEditCallbacks({
       const rawEditValue = getEditValue();
       const colIdx = columnsWithSelection.findIndex((c, idx) => getColumnId(c, idx) === columnId);
       const column = colIdx >= 0 ? columnsWithSelection[colIdx] : null;
+      const typeValue = typeValueFor(rawIndex, columnId, currentValue, numericCells);
       if (!column) {
         // Defensive fallback: preserve previous interaction behavior.
         const rowRef = typeof rows === 'number' ? undefined : (rows as readonly any[])[rawIndex];
@@ -340,14 +369,6 @@ export function useEditCallbacks({
         (formatType === 'date' && config?.editing?.dateLike?.dateCommitMode === 'apply') ||
         (formatType === 'time' && config?.editing?.dateLike?.timeCommitMode === 'apply');
       const rowRef = typeof rows === 'number' ? undefined : (rows as readonly any[])[rawIndex];
-      const typeValue = getCellTypeSample(
-        column,
-        currentValue,
-        columnId,
-        rowCount,
-        (i) => getCellValue(i, columnId),
-        numericColumns
-      );
       const parser = getParserForColumn(column, typeValue, config?.formatting?.defaultLocale, {
         rowIndex: rawIndex,
         columnId,
@@ -453,14 +474,13 @@ export function useEditCallbacks({
       columnsWithSelection,
       rows,
       commitEdit,
-      rowCount,
-      numericColumns,
       config?.formatting?.defaultLocale,
       config?.editing?.dateLike?.dateCommitMode,
       config?.editing?.dateLike?.timeCommitMode,
       cancelEdit,
       commitCellWithChangedTracking,
       toRaw,
+      numericCells,
     ]
   );
 
@@ -728,6 +748,7 @@ export function useEditCallbacks({
           return;
         }
         const prevValue = getCellValue(rawIndex, columnId);
+        rememberNumberCell(numericCells, rawIndex, columnId, prevValue);
         if (prevValue === null) {
           // Already empty — neither cleared nor "preserved" in the user-visible sense.
           return;
@@ -786,6 +807,7 @@ export function useEditCallbacks({
     mutationDispatcher,
     isCellChanged,
     toRaw,
+    numericCells,
   ]);
 
   const handlePaste = useCallback(() => {
@@ -855,7 +877,6 @@ export function useEditCallbacks({
       }
     }
     let legacyPastedCount = 0;
-    const emptyCellTypeValue = new Map<string, unknown>();
     const pasteTuples: CellTuple[] = [];
     // Paste iterates in DISPLAY space starting at the anchor row (DISPLAY
     // per engine canonical). The loop-termination bound must be the
@@ -907,46 +928,20 @@ export function useEditCallbacks({
         const rawIndex = toRaw(rowIndex);
         const currentValue = getCellValue(rawIndex, columnId);
         const rowRef = typeof rows === 'number' ? undefined : (rows as readonly any[])[rawIndex];
-        // One scan per column and paste for the empty cells (a 10,000-cell paste into an empty
-        // column would otherwise read up to 1000 rows per cell).
-        let typeValue: unknown = currentValue;
-        // A formula or code ("=A1*2", "SKU-001") into an empty cell stays text, as before found-303:
-        // the number parser would strip it to a different number.
-        const emptyCell = currentValue == null || currentValue === '';
-        if (emptyCell && /^\s*=|^(?=[\s\S]*\p{L})(?=[\s\S]*\d)/u.test(input)) {
-          typeValue = currentValue;
-        } else if (emptyCell) {
-          if (!emptyCellTypeValue.has(columnId)) {
-            emptyCellTypeValue.set(
-              columnId,
-              getCellTypeSample(
-                column,
-                currentValue,
-                columnId,
-                rowCount,
-                (i) => getCellValue(i, columnId),
-                numericColumns
-              )
-            );
-          }
-          typeValue = emptyCellTypeValue.get(columnId);
-        } else {
-          typeValue = getCellTypeSample(
-            column,
-            currentValue,
-            columnId,
-            rowCount,
-            (i) => getCellValue(i, columnId),
-            numericColumns
-          );
-        }
-        const parser = getParserForColumn(column, typeValue, config?.formatting?.defaultLocale, {
-          rowIndex: rawIndex,
-          columnId,
-          row: rowRef,
+        // Paste does not go through `commitEdit`: remember a number cell here too.
+        rememberNumberCell(numericCells, rawIndex, columnId, currentValue);
+        const parser = getParserForColumn(
           column,
-          locale: config?.formatting?.defaultLocale,
-        });
+          typeValueFor(rawIndex, columnId, currentValue, numericCells),
+          config?.formatting?.defaultLocale,
+          {
+            rowIndex: rawIndex,
+            columnId,
+            row: rowRef,
+            column,
+            locale: config?.formatting?.defaultLocale,
+          }
+        );
         return parser(input);
       }
     );
@@ -981,7 +976,7 @@ export function useEditCallbacks({
     mutationDispatcher,
     isCellChanged,
     toRaw,
-    numericColumns,
+    numericCells,
   ]);
 
   const tabExitsGrid = config?.navigation?.tabExitsGrid !== false;
