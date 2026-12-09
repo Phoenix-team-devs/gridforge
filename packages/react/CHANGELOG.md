@@ -5,17 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.9.2] - 2026-12-09
 
 ### Fixed
 
-- Emptying a `number`, `currency` or `percent` cell (Backspace or Delete in the editor, then Enter, Tab or a click away) stores `null`, with or without `minValueValidator` / `maxValueValidator`; a `requiredValidator` still refuses an empty cell. It used to store `0`.
-- Text that is not a number (`abc`, `-`, `1.2.3`) typed into a `number`, `currency` or `percent` cell, or pasted or filled (Pro) into one, leaves the cell's value as it was. It used to store `0` (`null` for `percent`). Emptying a `date`, `datetime` or `time` cell by editing its text clears the cell on Enter, Tab and a click away; text that is not a date or time keeps the value.
-- A custom column `parser` or `format.parse` may return `undefined` to say "this text is not a value, keep the cell as it is". The built-in number parsers do this for text without a number (a time column's built-in parser still reads the text if its custom `format.parse` returns `undefined`), so `parseValue(text, 'number' | 'currency' | 'percent')` now returns `undefined` for such text (it returned `0`, and `null` for percent). When the number editor's input filter removes everything that was typed, a custom parser receives the typed text (it used to receive an empty string).
-- A cell of a column with no `meta.cellType`, `format.type` or `format.parse` that held a number and was edited, pasted into or cut stays a number cell for that grid when it is emptied: it still filters letters, aligns right and stores a number (`main` wrote `0` on clear). A cell that held text is not affected. Known limit: such an emptied cell accepts no text, in the editor or in paste, until a number is typed into it or the grid is rebuilt (for example `rows` replaced by data with empty cells there); Pro fill (Ctrl+Enter, Ctrl+D) does not write this memory.
-- A custom `format.parse` on a time column now reads what is typed in the time editor, and emptying a time cell with Enter no longer writes the old time back.
-- Leaving a `date`, `datetime` or `time` editor without choosing anything no longer erases a stored value the picker cannot read (for example the text `"TBD"` or `"14:30"`). Delete on the cell still clears it, and so does typing something and then emptying the input. A time picked from the list after the input was emptied is committed instead of a clear. An app's own editor that empties a stored text is also a clear.
-- Text a time column's own `format.parse` accepts is stored on a click away, and seconds typed into an hours-and-minutes time editor are dropped instead of rejecting the text. A custom number `parser` receives all the letters typed, not only the last.
+- Emptying a `number`, `currency` or `percent` cell now stores `null`. It used to store `0`.
+- Text that is not a number (`abc`, `-`) typed, pasted or filled (Pro) into those cells now leaves the cell's value as it was. It used to store `0`.
+- Emptying a `date`, `datetime` or `time` cell clears it on Enter, Tab and click away. Text that is not a date or time keeps the value, and a stored value the picker cannot read (for example `"TBD"`) is no longer erased when you leave the editor.
+- A time column's custom `format.parse` is now used by the time editor. Emptying a time cell with Enter no longer brings the old time back.
+- A number cell that held a number and was emptied still accepts only numbers when you type in it again.
+
+### Changed
+
+- `parseValue(text, 'number' | 'currency' | 'percent')` returns `undefined` for text with no number. A custom `parser` or `format.parse` can return `undefined` to keep the cell's value.
+- `minValueValidator` and `maxValueValidator` accept an empty cell. Use `requiredValidator` to refuse one.
 
 ## [0.9.1] - 2026-12-06
 
