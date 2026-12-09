@@ -1,6 +1,6 @@
 {
   "name": "@gridforge/react",
-  "version": "0.9.1",
+  "version": "0.9.2",
   "description": "GridForge React UI: production-ready, Excel-like grid with editing, virtual scrolling, and full customization",
   "type": "module",
   "license": "MIT",
