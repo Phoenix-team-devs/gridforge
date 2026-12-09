@@ -221,6 +221,27 @@ export function useEditCallbacks({
       const rawIndex = toRaw(rowIndex);
       const rowRef = typeof rows === 'number' ? undefined : (rows as readonly any[])[rawIndex];
       const prevValue = getCellValue(rawIndex, columnId);
+      // A date-like editor shows an empty input for a value it cannot read ("TBD", "14:30"), so an
+      // empty result from that session is not a clear. Delete/Backspace on the cell still clears.
+      // A user who emptied the input (the built-in one, or an app's own editor over a stored text) leaves ' '
+      // in the buffer; an untouched built-in editor over a value it cannot read has ''.
+      if (
+        value == null &&
+        engineState.isEditing &&
+        !getEditFromClear() &&
+        prevValue &&
+        getEditValue() !== ' '
+      ) {
+        const type = (
+          columnsWithSelection.find((c, i) => getColumnId(c, i) === columnId) as any
+        )?.meta?.format?.type;
+        if (
+          (type === 'date' || type === 'datetime' || type === 'time') &&
+          Number.isNaN(new Date(prevValue as any).getTime())
+        ) {
+          value = prevValue;
+        }
+      }
       if (valuesEqual(prevValue, value)) {
         // No-op commit (value unchanged) — silent (no
         // screen-reader announcement).
@@ -285,6 +306,9 @@ export function useEditCallbacks({
       mutationDispatcher,
       isCellChanged,
       toRaw,
+      columnsWithSelection,
+      getEditValue,
+      getEditFromClear,
     ]
   );
 
@@ -331,6 +355,23 @@ export function useEditCallbacks({
         column,
         locale: config?.formatting?.defaultLocale,
       });
+      const currentTime =
+        currentValue instanceof Date
+          ? currentValue.getTime()
+          : currentValue == null || currentValue === ''
+            ? NaN
+            : new Date(currentValue as string | number).getTime();
+      // A date-like editor puts an ISO string in the buffer. An app's `format.parse` that only reads
+      // what a user types answers `undefined` for it: read the ISO string itself then.
+      const readDraft = () => {
+        // An emptied input clears, whatever the app's parser says about "".
+        if (rawEditValue.trim() === '') return null;
+        const parsed = parser ? parser(rawEditValue) : null;
+        if (parsed !== undefined) return parsed;
+        const iso = new Date(rawEditValue);
+        if (Number.isNaN(iso.getTime()) || iso.toISOString() !== rawEditValue) return undefined;
+        return iso.getTime() === currentTime ? currentValue : iso;
+      };
       if (isApplyModeType) {
         // Ok/Cancel mode: a picker pick never reaches the edit buffer (DateEditor
         // keeps it behind the footer), so a buffer that parses holds text the user
@@ -340,15 +381,9 @@ export function useEditCallbacks({
         // A draft on the same instant as the current value is
         // skipped below (valuesEqual treats a string and a Date as different). Otherwise
         // click-away discards.
-        const typed = parser ? parser(rawEditValue) : null;
+        const typed = readDraft();
         // No-op: a draft on the same instant as the current value (an untouched session
         // included) must not turn a string/number cell value into a Date.
-        const currentTime =
-          currentValue instanceof Date
-            ? currentValue.getTime()
-            : currentValue == null || currentValue === ''
-              ? NaN
-              : new Date(currentValue as string | number).getTime();
         if (
           typed instanceof Date &&
           !isNaN(typed.getTime()) &&
@@ -394,7 +429,8 @@ export function useEditCallbacks({
       }
       let parsedValue: any;
       if (parser) {
-        parsedValue = parser(rawEditValue);
+        // ' ' is the editor's marker of an emptied input; an app's parser sees the empty string it always saw.
+        parsedValue = isDateLikeCol ? readDraft() : parser(rawEditValue === ' ' ? '' : rawEditValue);
       } else if (cellType === 'text') {
         const s = rawEditValue?.trim() ?? '';
         parsedValue = s === '' ? null : s;

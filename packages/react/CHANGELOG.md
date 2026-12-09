@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A custom `format.parse` on a time column now reads what is typed in the time editor, and emptying a time cell with Enter no longer writes the old time back.
 - Pasting or filling (Pro) text that starts with `=`, or holds both a letter and a digit, into an empty cell of a column with no declared type keeps it as text.
+- Leaving a `date`, `datetime` or `time` editor without choosing anything no longer erases a stored value the picker cannot read (for example the text `"TBD"` or `"14:30"`). Delete on the cell still clears it, and so does typing something and then emptying the input. A time picked from the list after the input was emptied is committed instead of a clear. An app's own editor that empties a stored text is also a clear.
+- Text a time column's own `format.parse` accepts is stored on a click away, and seconds typed into an hours-and-minutes time editor are dropped instead of rejecting the text. A custom number `parser` receives all the letters typed, not only the last.
 
 ## [0.9.1] - 2026-12-06
 

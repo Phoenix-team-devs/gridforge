@@ -31,8 +31,8 @@ export function valueToDate(value: unknown): Date | null {
 function parseTimeDraftToDate(raw: string, base: Date, hour12: boolean): Date | null {
   const s = raw.trim();
   if (s === '') return null;
-  // Supports: "H:MM", "HH:MM", optionally with AM/PM (e.g. "6:07 PM", "6:07pm").
-  const m = s.match(/^(\d{1,2})\s*:\s*(\d{1,2})(?:\s*([AaPp][Mm]))?$/);
+  // Supports: "H:MM", "HH:MM", optionally with seconds (dropped) and AM/PM (e.g. "6:07 PM").
+  const m = s.match(/^(\d{1,2})\s*:\s*(\d{1,2})(?:\s*:\s*[0-5]\d)?(?:\s*([AaPp][Mm]))?$/);
   if (!m) return null;
   let h = Number(m[1]);
   const min = Number(m[2]);
@@ -816,6 +816,12 @@ export const DateEditor = forwardRef<EditorHandle, DateEditorProps>(
               // pick, which commits right below anyway.
               syncEditValueRef?.(date.toISOString());
             }
+            // A pick from the list or calendar after the input was emptied commits the pick instead
+            // of a clear. A pick after other typed text keeps its earlier behaviour.
+            if (!fromInput && dateInputDraftRef.current?.trim() === '') {
+              isDateTypingDraftRef.current = false;
+              dateInputDraftRef.current = null;
+            }
             // Typing into the DatePicker input should stay draft-only until Enter/Tab/blur.
             if (isDateTypingDraftRef.current) {
               return;
@@ -876,10 +882,11 @@ export const DateEditor = forwardRef<EditorHandle, DateEditorProps>(
               // is `new Date(raw)` and is exactly the lenient path being closed.
               const strict = parseDraftStrict(target.value, resolvedDisplayFormat, syncBase);
               const fallback = valueToDate(valueRef.current);
-              // An emptied input is a deliberate clear and must stay clearable.
+              // An emptied input is a deliberate clear and must stay clearable. A single space, not '':
+              // '' is what an untouched editor over a value it cannot read starts with.
               syncEditValueRef?.(
                 target.value.trim() === ''
-                  ? ''
+                  ? ' '
                   : strict
                     ? strict.toISOString()
                     : fallback

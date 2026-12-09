@@ -389,7 +389,9 @@ export const TextEditor = forwardRef<EditorHandle, TextEditorProps>(
           return;
         }
         let cleanedValue = rawValue.replace(/[^\d.,-]/g, '');
-        filteredTextRef.current = cleanedValue === '' ? rawValue.trim() : '';
+        // The box is blanked after each filtered letter, so collect them: the parser gets "na", not "a".
+        filteredTextRef.current =
+          cleanedValue === '' ? filteredTextRef.current + rawValue.trim() : '';
         if (cleanedValue === '' || cleanedValue === '-') {
           setDisplayValue(cleanedValue);
           displayValueRef.current = cleanedValue;

@@ -87,7 +87,9 @@ export const CustomEditor = forwardRef<EditorHandle, CustomEditorProps>(function
   const setEditCellValue = (v: any) => {
     draftRef.current = v;
     setDraft(v);
-    const asText = v == null ? '' : String(v);
+    // Emptying an editor over a stored text leaves ' ', the marker of a deliberate clear (see useEditCallbacks).
+    const emptied = (v == null || v === '') && typeof value === 'string' && value !== '';
+    const asText = emptied ? ' ' : v == null ? '' : String(v);
     setEditValue(asText);
     syncEditValueRef?.(asText);
     onLiveValidateValue?.(toCommit(v));

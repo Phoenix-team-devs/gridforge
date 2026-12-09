@@ -931,7 +931,7 @@ describe('DateEditor — typing activation applies the activating keystroke', ()
     expect(onBlur.getMonth()).toBe(0); // click-away hands back the original, not Jul 1 2001
     expect(b.synced[b.synced.length - 1]).toBe(new Date(2024, 0, 10).toISOString()); // engine buffer too
     fireEvent.input(b.input, { target: { value: '' } });
-    expect(b.synced[b.synced.length - 1]).toBe(''); // emptied input stays a deliberate clear
+    expect(b.synced[b.synced.length - 1]).toBe(' '); // emptied input stays a deliberate clear (a space: '' is an untouched editor's buffer)
   });
 
   it('a half-typed time never leaks into the commit, and an emptied time draft clears', () => {

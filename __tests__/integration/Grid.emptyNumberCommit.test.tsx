@@ -365,6 +365,29 @@ describe('emptying a number cell stores null, other text keeps the value', () =>
     expect(ref.current.getValue()).toBe(5);
   });
 
+  it('TextEditor with a parser: filtered letters are collected, the parser gets "na"', () => {
+    const ref = React.createRef<any>();
+    const { container } = render(
+      <TextEditor
+        ref={ref}
+        value={5}
+        cellType="number"
+        parser={(s: string) => (s === 'na' ? null : undefined)}
+        isEditing
+        editValue=""
+        setEditValue={() => {}}
+        onValueChange={() => {}}
+        onBlur={() => {}}
+        onFocusReceived={() => {}}
+        onArmSkipNextBlurSave={() => {}}
+      />
+    );
+    const input = container.querySelector('input')!;
+    type(input, 'n');
+    type(input, 'a');
+    expect(ref.current.getValue()).toBeNull();
+  });
+
   it('a stored-null cell of an undeclared number column is aligned like a number cell', () => {
     const g = setup({ untypedNull: true });
     expect(g.cell(0, 'untyped').style.textAlign).toBe('right');
