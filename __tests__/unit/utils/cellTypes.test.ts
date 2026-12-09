@@ -64,11 +64,40 @@ describe('cellTypes', () => {
   });
 
   describe('getParserForColumn', () => {
+    it('empty input is null on cellType and inferred number columns; letters keep the value', () => {
+      for (const parser of [
+        getParserForColumn({ meta: { cellType: 'number' } } as any),
+        getParserForColumn({ meta: { cellType: 'currency' } } as any),
+        getParserForColumn({} as any, 5),
+      ]) {
+        expect(parser('')).toBeNull();
+        expect(parser('  ')).toBeNull();
+        expect(parser('abc')).toBeUndefined();
+      }
+    });
+
+    it('types an empty cell by its own value, or by a declared numeric format; no other row is read', () => {
+      const column = {} as any;
+      expect(getCellTypeForColumn(column, 30)).toBe('number');
+      expect(getCellTypeForColumn(column, null)).toBe('text');
+      for (const type of ['number', 'currency', 'percent']) {
+        const declared = { meta: { format: { type } } } as any;
+        expect(getCellTypeForColumn(declared, null)).toBe('number');
+        expect(getCellTypeForColumn(declared, '')).toBe('number');
+      }
+      expect(getCellTypeForColumn({ meta: { format: { type: 'date' } } } as any, null)).toBe(
+        'text'
+      );
+      expect(
+        getCellTypeForColumn({ meta: { format: { type: 'number', parse: () => 1 } } } as any, null)
+      ).toBe('text');
+    });
+
     it('uses meta.format when present', () => {
       const column = { meta: { format: { type: 'number' } } } as any;
       const parser = getParserForColumn(column, undefined, undefined);
       expect(parser('123')).toBe(123);
-      expect(parser('')).toBe(0);
+      expect(parser('')).toBeNull();
     });
 
     it('uses meta.format.parse override when both format.type and parse exist', () => {
@@ -100,7 +129,7 @@ describe('cellTypes', () => {
       const column = { meta: { cellType: 'number' } } as any;
       const parser = getParserForColumn(column);
       expect(parser('42')).toBe(42);
-      expect(parser('')).toBe(0);
+      expect(parser('')).toBeNull();
     });
 
     it('parses date when format type is date', () => {

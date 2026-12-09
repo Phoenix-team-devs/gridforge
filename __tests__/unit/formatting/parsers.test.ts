@@ -8,13 +8,17 @@ describe('parseValue', () => {
       expect(parseValue('  -45.67  ', 'number')).toBe(-45.67);
     });
 
-    it('returns 0 for empty string', () => {
-      expect(parseValue('', 'number')).toBe(0);
-      expect(parseValue('   ', 'number')).toBe(0);
+    it('returns null for empty or whitespace-only input', () => {
+      expect(parseValue('', 'number')).toBeNull();
+      expect(parseValue('   ', 'number')).toBeNull();
     });
 
-    it('returns 0 for invalid string', () => {
-      expect(parseValue('abc', 'number')).toBe(0);
+    it('returns undefined (keep the value) for non-empty unparsable text', () => {
+      for (const input of ['a', 'abc', '-', '$']) {
+        expect(parseValue(input, 'number')).toBeUndefined();
+        expect(parseValue(input, 'currency')).toBeUndefined();
+        expect(parseValue(input, 'percent')).toBeUndefined();
+      }
     });
   });
 
@@ -24,8 +28,9 @@ describe('parseValue', () => {
       expect(parseValue('-1000', 'currency')).toBe(-1000);
     });
 
-    it('returns 0 for empty string', () => {
-      expect(parseValue('', 'currency')).toBe(0);
+    it('returns null for empty or whitespace-only input', () => {
+      expect(parseValue('', 'currency')).toBeNull();
+      expect(parseValue('  ', 'currency')).toBeNull();
     });
   });
 
