@@ -50,6 +50,46 @@ function unactivatedColumn(): GridColumn<Row> {
   } as unknown as GridColumn<Row>;
 }
 
+function timeColumn(type: 'time' | 'date' | 'datetime' = 'time'): GridColumn<Row> {
+  return {
+    id: 'shift',
+    accessorKey: 'shift',
+    header: 'Shift',
+    headerFilter: true,
+    meta: { format: { type } },
+  } as unknown as GridColumn<Row>;
+}
+
+function openMenuOperators(
+  tree: FilterExpression,
+  column: GridColumn<Row>
+): string[] {
+  const { container, baseElement } = render(
+    <HeaderFilterInline
+      columns={[{ column, columnId: 'shift', width: 100 }]}
+      tree={tree}
+      onTreeChange={() => {}}
+      globalDefaultCaseSensitive={false}
+    />
+  );
+  const trigger = container.querySelector<HTMLButtonElement>(
+    'button.gf-floating-filter-cell__operator-trigger'
+  )!;
+  fireEvent.click(trigger);
+  const menu = baseElement.querySelector('ul.gf-floating-filter-cell__operator-menu')!;
+  return Array.from(menu.querySelectorAll('li[role="menuitemradio"]')).map(
+    (li) => li.getAttribute('data-operator')!
+  );
+}
+
+describe('HeaderFilterInline — date-axis operator menu', () => {
+  it.each(['date', 'datetime', 'time'] as const)('%s column menu has no starts-with', (type) => {
+    const ops = openMenuOperators(EMPTY_TREE, timeColumn(type));
+    expect(ops).toContain('equals');
+    expect(ops).not.toContain('starts-with');
+  });
+});
+
 describe('HeaderFilterInline — rendering', () => {
   it('renders one cell per column, regardless of activation', () => {
     const { container } = render(

@@ -88,6 +88,35 @@ describe('HeaderFilterPopover — operator dropdown', () => {
   });
 });
 
+describe('HeaderFilterPopover — date-axis operator list', () => {
+  function optionsFor(type: string): string[] {
+    const column = {
+      id: 'name',
+      accessorKey: 'name',
+      header: 'Shift',
+      headerFilter: true,
+      meta: { format: { type } },
+    } as unknown as GridColumn<Row>;
+    const { baseElement } = render(
+      <PopoverHarness open={true} column={column} onTreeChange={vi.fn()} />
+    );
+    const select = baseElement.querySelector<HTMLSelectElement>(
+      '.gf-header-filter-popover__operator'
+    )!;
+    return Array.from(select.querySelectorAll('option')).map((o) => o.value);
+  }
+
+  it.each(['date', 'datetime', 'time'])('%s column does not list starts-with', (type) => {
+    const ops = optionsFor(type);
+    expect(ops).toContain('equals');
+    expect(ops).not.toContain('starts-with');
+  });
+
+  it('number column still lists starts-with', () => {
+    expect(optionsFor('number')).toContain('starts-with');
+  });
+});
+
 describe('HeaderFilterPopover — Apply commits leaf to tree via onTreeChange', () => {
   it('Apply with non-empty value commits a leaf', () => {
     const onTreeChange = vi.fn();

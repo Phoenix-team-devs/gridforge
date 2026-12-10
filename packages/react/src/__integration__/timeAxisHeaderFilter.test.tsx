@@ -112,3 +112,39 @@ describe('time-axis end-to-end (picker wire shape + ms-timestamp cell values)', 
     expect(evaluateFilterExpression(leaf('equals', '09:15'), row, getterFor(row))).toBe(true);
   });
 });
+
+// `starts-with` is not offered on date-axis columns and `setFilterModel`
+// drops such a leaf, but a direct evaluator call still reaches it and must not throw
+// for any cell value or needle.
+describe('starts-with called directly on a time column never throws', () => {
+  const cells: Array<[string, unknown]> = [
+    ['epoch number', new Date(2024, 0, 1, 18, 30).getTime()],
+    ['Date', new Date(2024, 0, 1, 18, 30)],
+    ['invalid Date', new Date(NaN)],
+    ['ISO string', '2024-01-01T18:30:00'],
+    ['HH:mm string', '18:30'],
+    ['NaN', NaN],
+    ['null', null],
+    ['undefined', undefined],
+    ['object', { a: 1 }],
+  ];
+  const needles: Array<[string, unknown]> = [
+    ['text', '6'],
+    ['number', 6],
+    ['empty', ''],
+    ['null', null],
+    ['undefined', undefined],
+    ['array', ['6', '7']],
+    ['object', { a: 1 }],
+  ];
+  for (const [cn, cell] of cells) {
+    for (const [nn, needle] of needles) {
+      it(`cell ${cn}, needle ${nn}`, () => {
+        const row = { shiftTime: cell as number };
+        expect(() =>
+          evaluateFilterExpression(leaf('starts-with', needle), row, getterFor(row)),
+        ).not.toThrow();
+      });
+    }
+  }
+});
