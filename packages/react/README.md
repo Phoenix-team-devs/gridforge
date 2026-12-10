@@ -904,8 +904,11 @@ config={{ formatting: { defaultLocale: 'de-DE' } }}
 
 Parsing behavior is shared across typed edit commits and paste:
 
-- Built-in parsing for `number` / `currency` uses numeric parsing (invalid/empty -> `0`)
-- `percent` parsing divides by 100
+- Built-in parsing for `number` / `currency` uses numeric parsing: empty or whitespace-only input -> `null`; text with no number in it -> `undefined`, which keeps the cell's current value (a custom `format.parse` / column `parser` can return `undefined` for the same effect; on a time column the built-in parser still reads the text)
+- An emptied `number` / `currency` / `percent` cell is passed to your validators and `onCellChange` as `null`
+- In a column with no `cellType`, `format.type` or `format.parse`, a cell that held a number when it was edited, pasted into or cut stays a number cell after it is emptied: the editor filters letters, the cell is right aligned and typed digits are stored as a number. The grid remembers this per cell, in memory, for its own lifetime; a cell that held text is not affected
+- `minValueValidator` / `maxValueValidator` accept an empty cell (`null`); use `requiredValidator` to refuse it
+- `percent` parsing divides by 100; empty input -> `null`, text with no number -> `undefined` (keeps the value)
 - `boolean` parsing accepts `true/false`, `yes/no`, `1/0`; empty or invalid → `null`
 - `date` / `datetime` / `time` parsing uses `Date(...)` conversion (locale-sensitive input strings may vary by environment)
 

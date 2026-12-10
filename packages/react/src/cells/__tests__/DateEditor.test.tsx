@@ -931,7 +931,38 @@ describe('DateEditor — typing activation applies the activating keystroke', ()
     expect(onBlur.getMonth()).toBe(0); // click-away hands back the original, not Jul 1 2001
     expect(b.synced[b.synced.length - 1]).toBe(new Date(2024, 0, 10).toISOString()); // engine buffer too
     fireEvent.input(b.input, { target: { value: '' } });
-    expect(b.synced[b.synced.length - 1]).toBe(''); // emptied input stays a deliberate clear
+    expect(b.synced[b.synced.length - 1]).toBe(' '); // emptied input stays a deliberate clear (a space: '' is an untouched editor's buffer)
+  });
+
+  it('a half-typed time never leaks into the commit, and an emptied time draft clears', () => {
+    const orig = new Date(2024, 0, 10, 9, 15);
+    const a = renderWithHandle('time', orig);
+    a.open('keyboard', '');
+    fireEvent.input(a.input, { target: { value: '01/' } });
+    expect((a.handle.current!.getValue() as Date).getTime()).toBe(orig.getTime());
+    cleanup();
+
+    const b = renderWithHandle('time', orig);
+    b.open('keyboard', '');
+    fireEvent.input(b.input, { target: { value: '' } });
+    expect(b.handle.current!.getValue()).toBeNull();
+  });
+
+  it('Enter and Tab on a cell that is already empty commit nothing', () => {
+    for (const key of ['Enter', 'Tab']) {
+      const a = renderWithHandle('date', null as unknown as Date);
+      a.open('keyboard', '');
+      fireEvent.input(a.input, { target: { value: '1' } });
+      fireEvent.input(a.input, { target: { value: '' } });
+      fireEvent.keyDown(a.input, { key });
+      expect(a.commits).toEqual([]);
+      cleanup();
+    }
+    const b = renderWithHandle('date', new Date(2024, 0, 10));
+    b.open('keyboard', '');
+    fireEvent.input(b.input, { target: { value: '' } });
+    fireEvent.keyDown(b.input, { key: 'Tab' });
+    expect(b.commits).toEqual([null]);
   });
 
   it('single-digit month/day still parses (7/4/1995), 2-digit year does not', () => {

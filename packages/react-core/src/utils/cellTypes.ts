@@ -1,7 +1,6 @@
 import type { CellType, CellTypeMeta, FormatContext } from '@gridforge/core';
 import { formatValue } from '@gridforge/core';
 import { parseValue } from '@gridforge/core';
-import { parseNumber } from '@gridforge/core';
 
 export function valuesEqual(a: any, b: any): boolean {
   if (a === b) return true;
@@ -34,14 +33,8 @@ const defaultParsers: Record<CellType, ParserFn> = {
     const s = value?.trim() ?? '';
     return s === '' ? null : s;
   },
-  number: (value) => {
-    const n = parseNumber(value);
-    return n === null ? 0 : n;
-  },
-  currency: (value) => {
-    const n = parseNumber(value);
-    return n === null ? 0 : n;
-  },
+  number: (value) => parseValue(value, 'number'),
+  currency: (value) => parseValue(value, 'currency'),
 };
 
 export function getCellTypeForColumn(
@@ -51,6 +44,15 @@ export function getCellTypeForColumn(
   const meta = (column as any)?.meta;
   if (meta?.cellType) return meta.cellType;
   if (value != null && typeof value === 'number') return 'number';
+  // A declared numeric format types its empty cell as a number, so the editor filters letters in it.
+  const t = meta?.format?.type;
+  if (
+    (value == null || value === '') &&
+    !meta?.format?.parse &&
+    (t === 'number' || t === 'currency' || t === 'percent')
+  ) {
+    return 'number';
+  }
   return 'text';
 }
 

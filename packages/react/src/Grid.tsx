@@ -211,6 +211,8 @@ const GridForgeInner = forwardRef<GridRef, GridForgeProps>(
     // `useCallback([])` for stable identity across the render lifecycle —
     // any consumer using them as `useCallback` deps is unaffected.
     const displayRowCountRef = useRef<number>(rowCount);
+    // per-grid memory of the cells (rawIndex|columnId) that held a number (see useEditCallbacks).
+    const numericCells = useMemo(() => new Set<string>(), []);
     const displayToRawRef = useRef<readonly number[]>([]);
     const rawToDisplayRef = useRef<ReadonlyMap<number, number>>(new Map());
     const getDisplayRowCount = useCallback(() => displayRowCountRef.current, []);
@@ -1092,6 +1094,7 @@ const GridForgeInner = forwardRef<GridRef, GridForgeProps>(
       handlePaste,
       handleCommitAndNavigate,
     } = useEditCallbacks({
+      numericCells,
       rows,
       getCellValue,
       onCellChange,
@@ -1365,6 +1368,7 @@ const GridForgeInner = forwardRef<GridRef, GridForgeProps>(
 
     const { columns: enhancedColumns } = useGridColumns({
       columns: columnsWithSelection,
+      numericCells,
       config,
       renderCell,
       renderEditCell,

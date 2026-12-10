@@ -5,7 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.9.2] - 2026-12-09
+
+### Fixed
+
+- Emptying a `number`, `currency` or `percent` cell now stores `null`. It used to store `0`.
+- Text that is not a number (`abc`, `-`) typed, pasted or filled (Pro) into those cells now leaves the cell's value as it was. It used to store `0`.
+- Emptying a `date`, `datetime` or `time` cell clears it on Enter, Tab and click away. Text that is not a date or time keeps the value, and a stored value the picker cannot read (for example `"TBD"`) is no longer erased when you leave the editor.
+- A time column's custom `format.parse` is now used by the time editor. Emptying a time cell with Enter no longer brings the old time back.
+- A number cell that held a number and was emptied still accepts only numbers when you type in it again.
+
+### Changed
+
+- `parseValue(text, 'number' | 'currency' | 'percent')` returns `undefined` for text with no number. A custom `parser` or `format.parse` can return `undefined` to keep the cell's value.
+- `minValueValidator` and `maxValueValidator` accept an empty cell. Use `requiredValidator` to refuse one.
 
 ### Changed
 
