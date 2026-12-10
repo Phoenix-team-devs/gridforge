@@ -179,7 +179,7 @@ describe("date-filter typed input + default operator 'equals'", () => {
 });
 
 /* ------------------------------------------------------------------ */
-/* (h) Monotonic narrowing under per-column 'starts-with' opt-in       */
+/* (h) Monotonic narrowing       */
 /* ------------------------------------------------------------------ */
 
 describe("date-filter typed input + 'starts-with' monotonic narrowing", () => {
