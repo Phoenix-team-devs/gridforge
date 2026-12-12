@@ -18,11 +18,9 @@ import {
  * uses `'starts-with'` so that under `commitMode: 'live'` (the default) the
  * typed-input number axis narrows monotonically as the user types.
  *
- * Date stays `'equals'`: the calendar picker (`HeaderFilterDatePicker` → `react-datepicker`) swallows
- * mid-typing values; only complete parseable dates dispatch via `onChange`,
- * so `'starts-with'` could never narrow as the user types. `appliesToTypes`
- * retains `'date'` so consumers who provide a free-text typing input can opt
- * back into `'starts-with'` per column via `column.filter.defaultOperator`.
+ * Date stays `'equals'`, and `starts-with` is not offered on the date axis, so
+ * `column.filter.defaultOperator: 'starts-with'` on a date, datetime or time column falls back
+ * to `'equals'`.
  *
  * Text and boolean defaults remain unchanged.
  */

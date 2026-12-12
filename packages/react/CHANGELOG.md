@@ -9,7 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Pasting into a grid with pinned columns, or with reordered columns, now writes each value into the column it is shown in. Paste used the order the columns were declared in, while copy used the order on screen, so copying whole rows and pasting them back overwrote every cell with its neighbour's value (an emptied number cell, an email lost).
 - Toggling the built-in checkbox editor and then clicking another cell now saves the toggle, like a text edit. It used to restore the old value. Enter, Tab, Escape and a click outside the grid are unchanged.
+
+### Changed
+
+- The `starts-with` filter operator is no longer offered on `date`, `datetime` or `time` columns. Use `before`, `after` or `between`. Text and number columns keep it.
+- `setFilterModel` drops a `starts-with` condition on such a column; the other conditions still apply. A `defaultOperator` of `starts-with` there falls back to `equals`.
 
 ## [0.9.2] - 2026-12-09
 
