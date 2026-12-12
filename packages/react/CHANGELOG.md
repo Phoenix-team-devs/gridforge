@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Pasting into a grid with pinned columns, or with reordered columns, now writes each value into the column it is shown in. Paste used the order the columns were declared in, while copy used the order on screen, so copying whole rows and pasting them back overwrote every cell with its neighbour's value (an emptied number cell, an email lost).
+
 ### Changed
 
 - The `starts-with` filter operator is no longer offered on `date`, `datetime` or `time` columns. Use `before`, `after` or `between`. Text and number columns keep it.

@@ -843,11 +843,25 @@ export function useEditCallbacks({
       focusedCell && focusedCell.columnId === ROW_SELECTION_CHECKBOX_COLUMN_ID
         ? null
         : focusedCell;
+    // Paste walks the columns in the order copy writes them: as shown on screen
+    // (left pinned, centre, right pinned, after any column reorder), not as declared.
+    // Every slot keeps the id the screen gives it. A column with neither `id` nor
+    // `accessorKey` has the id `col-<index>`, and the index differs between the declared
+    // list and the screen, so only columns with an explicit id are looked up; the others
+    // are a bare `{ id }` slot, which pastes as text or by the cell's current type.
+    const columnById = new Map<string, GridColumn>();
+    for (const c of resolvedColumns as any[]) {
+      const id = c.id || c.accessorKey;
+      if (id) columnById.set(id, c);
+    }
+    const visualColumns = unifiedNavColumnIds
+      .filter((id) => id !== ROW_SELECTION_CHECKBOX_COLUMN_ID)
+      .map((id) => columnById.get(id) ?? ({ id } as GridColumn));
     let anchorRow: number;
     let anchorColIdx: number;
     if (focused) {
       anchorRow = focused.rowIndex;
-      const colIdx = resolvedColumns.findIndex(
+      const colIdx = visualColumns.findIndex(
         (c, idx) => getColumnId(c, idx) === focused.columnId
       );
       anchorColIdx = colIdx >= 0 ? colIdx : 0;
@@ -868,8 +882,8 @@ export function useEditCallbacks({
       const anchorRowRef =
         typeof rows === 'number' ? undefined : (rows as readonly any[])[anchorRaw];
       anchorColIdx = 0;
-      for (let i = 0; i < resolvedColumns.length; i++) {
-        const columnId = getColumnId(resolvedColumns[i], i);
+      for (let i = 0; i < visualColumns.length; i++) {
+        const columnId = getColumnId(visualColumns[i], i);
         if (canEditCell(config, isCellEditableProp, anchorRaw, columnId, anchorRowRef)) {
           anchorColIdx = i;
           break;
@@ -889,7 +903,7 @@ export function useEditCallbacks({
       anchorRow,
       anchorColIdx,
       pasteRowCount,
-      resolvedColumns,
+      visualColumns,
       (rowIndex, columnId, value) => {
         // Function-entry translation. `rowIndex` from clipboard iteration
         // is DISPLAY (= `focused.rowIndex + offset`, engine
@@ -963,6 +977,7 @@ export function useEditCallbacks({
     getFocusedCell,
     projectSelectedRowsToDisplay,
     resolvedColumns,
+    unifiedNavColumnIds,
     rowCount,
     getDisplayRowCount,
     rows,
