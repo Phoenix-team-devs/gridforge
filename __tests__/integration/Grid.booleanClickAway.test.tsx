@@ -109,7 +109,7 @@ describe('boolean editor click-away', () => {
     expect(grid.open().checked).toBe(checked);
   });
 
-  // The untouched-session rule must not swallow what another path put in the buffer (unchanged behaviour).
+  // A value another path put in the buffer (a custom editor) is committed as before.
   it("commits what a developer's editor holds", () => {
     const renderEditCell = ({ setEditCellValue }: { setEditCellValue: (v: unknown) => void }) => (
       <button onClick={() => setEditCellValue(true)}>set</button>
@@ -155,5 +155,34 @@ describe('boolean editor click-away', () => {
     });
     grid.clickAway();
     expect(grid.onCellChange).not.toHaveBeenCalled();
+  });
+
+  it('after Escape the editor opens again from the stored value', () => {
+    const grid = setup('N', checkbox('Y', 'N'));
+    const input = grid.open();
+    grid.toggle(input);
+    expect(input.checked).toBe(true);
+    act(() => {
+      fireEvent.keyDown(input, { key: 'Escape' });
+    });
+    expect(grid.open().checked).toBe(false);
+  });
+
+  // Enter and Tab commit through the editor itself, not through the buffer: once, and never the buffer token.
+  it.each([
+    ['Enter', 1, ['Y']],
+    ['Tab', 1, ['Y']],
+    ['Enter', 2, []],
+    ['Tab', 2, []],
+  ] as const)('%s after %i toggle(s) commits %j and never the buffer token', async (key, toggles, expected) => {
+    const grid = setup('N', checkbox('Y', 'N'));
+    const input = grid.open();
+    for (let i = 0; i < toggles; i++) grid.toggle(input);
+    // Enter and Tab move the selection in a follow-up update, so let it settle inside act.
+    await act(async () => {
+      fireEvent.keyDown(input, { key });
+    });
+    expect(grid.onCellChange.mock.calls.map((c) => c[2])).toEqual(expected);
+    expect(JSON.stringify(grid.onCellChange.mock.calls)).not.toContain('gf-checkbox');
   });
 });
