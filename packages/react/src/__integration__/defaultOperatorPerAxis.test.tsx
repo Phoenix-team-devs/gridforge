@@ -168,26 +168,17 @@ describe('default-operator per-axis — date column engine integration', () => {
   it('resolveDefaultOperator(dateColumn) === "equals"', () => {
     // The date axis defaults to
     // `'equals'`. The calendar picker swallows mid-typing values, so
-    // `'starts-with'` could never narrow as the user types. The
-    // `appliesToTypes` widening to include `'date'` is preserved so consumers
-    // with a free-text typing input can opt INTO `'starts-with'` per column.
+    // `'starts-with'` could never narrow as the user types, and it is not offered on dates.
     expect(resolveDefaultOperator(dateColumn)).toBe('equals');
   });
 
-  it("resolveOperatorSetForColumn(dateColumn) still includes 'starts-with' for opt-in use", () => {
-    // `appliesToTypes` retains `'date'`. Consumers who
-    // provide a free-text typing input can opt into
-    // `'starts-with'` per column via `column.filter.defaultOperator`.
-    const ops = resolveOperatorSetForColumn(dateColumn);
-    expect(ops).toContain('starts-with');
+  it('resolveOperatorSetForColumn(dateColumn) does not include starts-with', () => {
+    expect(resolveOperatorSetForColumn(dateColumn)).not.toContain('starts-with');
   });
 
-  it('starts-with evaluator still works on dates via per-column opt-in (monotonic narrowing when input emits raw strings)', () => {
-    // Even though the default operator reverts to `'equals'`, the
-    // `startsWithOp` evaluator is still applicable to dates per the retained
-    // `appliesToTypes` widening. Consumers who opt in via
-    // `column.filter.defaultOperator: 'starts-with'` AND provide an input that
-    // emits raw partial-date strings get this monotonic-narrowing behavior.
+  it('starts-with evaluator still answers a direct call on dates (date branch kept)', () => {
+    // The grid does not offer or keep this on a date column;
+    // a direct evaluator call still reaches the date branch.
     // TZ-STABILITY: fixtures use the LOCAL constructor
     // `new Date(y, m, d)` (local midnight → stable LOCAL calendar day) rather
     // than `new Date('...T00:00:00Z')`. The date operators match the
@@ -229,16 +220,13 @@ describe('default-operator per-axis — date column engine integration', () => {
     expect(subsetOf(stage3, stage2)).toBe(true);
   });
 
-  it('per-column override wins: `defaultOperator: "starts-with"` opts INTO the new behavior on date columns', () => {
-    // Consumers can opt IN via per-column override. This
-    // is the mirror image of the number column's opt-out test (which uses
-    // `defaultOperator: 'equals'` to revert to the prior behavior).
+  it('per-column `defaultOperator: "starts-with"` on a date column falls back to equals', () => {
     const optInColumn = col<DateRow>(
       'birthDate',
       { format: { type: 'date' } },
       { defaultOperator: 'starts-with' }
     );
-    expect(resolveDefaultOperator(optInColumn)).toBe('starts-with');
+    expect(resolveDefaultOperator(optInColumn)).toBe('equals');
   });
 });
 
