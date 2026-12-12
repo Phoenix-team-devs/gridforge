@@ -12,17 +12,22 @@ const noop = () => {};
 
 describe('BooleanEditor edit buffer', () => {
   it.each([
-    [checkboxBufferToken(true), true],
-    [checkboxBufferToken(false), false],
+    // [stored value, buffer, checked]
+    ['N', checkboxBufferToken(true), true],
+    ['N', checkboxBufferToken(false), false],
+    // A remount after unchecking a stored 'Y' keeps the cell unchecked.
+    ['Y', checkboxBufferToken(false), false],
+    ['Y', checkboxBufferToken(true), true],
     // The untouched start buffer is the stored text, not a toggle.
-    ['Y', false],
-    ['', false],
-  ])('initialises from buffer %j over the stored value N', (editValue, checked) => {
+    ['N', 'Y', false],
+    ['N', '', false],
+    ['Y', '', true],
+  ])('initialises over the stored value %s from buffer %j', (stored, editValue, checked) => {
     const ref = createRef<EditorHandle>();
     const { container } = render(
       <BooleanEditor
         ref={ref}
-        value="N"
+        value={stored}
         checkboxConfig={config}
         isEditing
         setEditValue={noop}
@@ -35,7 +40,7 @@ describe('BooleanEditor edit buffer', () => {
         errorMessageId="e"
       />
     );
-    act(() => ref.current!.initialize({ value: 'N', editValue }));
+    act(() => ref.current!.initialize({ value: stored, editValue }));
     expect(container.querySelector('input')!.checked).toBe(checked);
   });
 
