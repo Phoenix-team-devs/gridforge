@@ -392,3 +392,42 @@ describe('seconds typed into an HH:mm time editor', () => {
     });
   }
 });
+
+// A date typed in full commits when the user clicks another cell, like Enter does. Text that is not
+// yet a date keeps the stored value instead of emptying the cell.
+describe('typed text then click away', () => {
+  const FULL: [Type, string, number[]][] = [
+    ['date', '01/02/2000', [2000, 0, 2]],
+    ['datetime', '01/02/2000, 10:30 AM', [2000, 0, 2, 10, 30]],
+    ['time', '10:30 AM', [2026, 0, 15, 10, 30]],
+  ];
+  for (const [type, text, parts] of FULL) {
+    for (const mode of ['immediate', 'apply'] as Mode[]) {
+      it(`${type} '${text}' is stored (${mode})`, async () => {
+        const g = setup(type, new Date(2026, 0, 15, 8, 0), mode);
+        const input = await g.open();
+        await g.typeText(input, text);
+        await g.clickAway(input);
+        expect(g.changes).toHaveLength(1);
+        const d = g.data[0].d as Date;
+        expect(
+          [d.getFullYear(), d.getMonth(), d.getDate(), d.getHours(), d.getMinutes()].slice(
+            0,
+            parts.length
+          )
+        ).toEqual(parts);
+      });
+    }
+  }
+  for (const mode of ['immediate', 'apply'] as Mode[]) {
+    it(`an incomplete date keeps the stored value (${mode})`, async () => {
+      const start = new Date(2026, 0, 15);
+      const g = setup('date', start, mode);
+      const input = await g.open();
+      await g.typeText(input, '01/0');
+      await g.clickAway(input);
+      expect(g.changes).toEqual([]);
+      expect(g.data[0].d).toBe(start);
+    });
+  }
+});
