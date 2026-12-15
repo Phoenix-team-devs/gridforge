@@ -6,7 +6,7 @@ A React data grid with Excel-like editing, keyboard navigation and its own row a
 virtualization. The **Community** packages are free, MIT-licensed, and free in production.
 
 ```bash
-npm install @gridforge/react @tanstack/react-table
+npm install @gridforge/react
 ```
 
 ```tsx

@@ -1,4 +1,4 @@
-/**
+/*!
  * The built-in sort comparators, copied unchanged from TanStack Table v8.21.3
  * (`table-core/src/sortingFns.ts`) so sorted order stays exactly what it was, quirks included.
  *

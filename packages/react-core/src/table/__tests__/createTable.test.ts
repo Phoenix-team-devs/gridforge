@@ -1,10 +1,9 @@
 /**
  * The table engine gives the same columns, header groups, cells, sorted and filtered rows and
- * sort-toggle steps as TanStack Table v8.21.3 did. TanStack is the oracle here while it is still
- * installed; the expectations below it are written out so they stay after it is removed.
+ * sort-toggle steps as TanStack Table v8.21.3 did. The expectations and snapshots were written
+ * while TanStack Table ran next to it as the oracle and gave the identical result.
  */
 import { describe, it, expect } from 'vitest';
-import * as tanstack from '@tanstack/react-table';
 import { createTable, getSortedRowModel } from '../createTable';
 import { sortingFns } from '../sortingFns';
 import type { ColumnDef, SortingState, Table } from '../types';
@@ -37,7 +36,7 @@ const DATA: Person[] = Array.from({ length: 15 }, (_, i) => ({
   id: `p${i}`,
   name: NAMES[i % NAMES.length]!,
   age: i % 4 === 0 ? undefined : (i * 7) % 11,
-  born: i % 5 === 0 ? undefined : new Date(2000, i % 3, (i * 3) % 28),
+  born: i % 5 === 0 ? undefined : new Date(Date.UTC(2000, i % 3, (i * 3) % 28)),
   code: `A${(i * 13) % 20}`,
   address: { city: CITIES[i % CITIES.length]! },
   active: i % 2 === 0,
@@ -102,50 +101,15 @@ function ours(s: Setup) {
   return table as unknown as Table<Person>;
 }
 
-/** TanStack Table with the options the grid used to pass `useReactTable`. */
-function theirs(s: Setup) {
-  let sorting = s.sorting ?? [];
-  const table = tanstack.createTable<Person>({
-    data: s.data ?? DATA,
-    columns: (s.columns ?? COLUMNS) as tanstack.ColumnDef<Person, any>[],
-    state: {},
-    onStateChange: () => {},
-    renderFallbackValue: null,
-    getCoreRowModel: tanstack.getCoreRowModel(),
-    getSortedRowModel: tanstack.getSortedRowModel(),
-    getFilteredRowModel: tanstack.getFilteredRowModel(),
-    globalFilterFn: globalFilterFn as any,
-    getColumnCanGlobalFilter: () => true,
-    sortingFns: s.sortingFnsOption as any,
-    onSortingChange: (u) => {
-      sorting = typeof u === 'function' ? u(sorting) : u;
-      setState();
-    },
-  });
-  const setState = () =>
-    table.setOptions((o) => ({
-      ...o,
-      state: {
-        ...table.initialState,
-        sorting,
-        columnOrder: s.columnOrder ?? [],
-        globalFilter: s.globalFilter,
-      },
-    }));
-  setState();
-  return table as unknown as Table<Person>;
-}
-
-const fnName = (fn: unknown, table: 'ours' | 'theirs') => {
-  const builtIn = table === 'ours' ? sortingFns : tanstack.sortingFns;
+const fnName = (fn: unknown) => {
   return (
-    Object.entries(builtIn).find(([, f]) => f === fn)?.[0] ??
+    Object.entries(sortingFns).find(([, f]) => f === fn)?.[0] ??
     (typeof fn === 'function' ? 'custom' : String(fn))
   );
 };
 
 /** Everything the grid reads from a table, as plain data. */
-function snapshot(table: Table<Person>, which: 'ours' | 'theirs') {
+function snapshot(table: Table<Person>) {
   const rows = table.getRowModel().rows;
   return {
     rows: rows.map((r) => `${r.id}@${r.index}`),
@@ -168,7 +132,7 @@ function snapshot(table: Table<Person>, which: 'ours' | 'theirs') {
       sorted: c.getIsSorted(),
       sortIndex: c.getSortIndex(),
       next: c.getNextSortingOrder(),
-      sortingFn: c.accessorFn ? fnName(c.getSortingFn(), which) : null,
+      sortingFn: c.accessorFn ? fnName(c.getSortingFn()) : null,
       def: (({ size, minSize, maxSize, sortingFn, sortUndefined }) => ({
         size,
         minSize,
@@ -216,17 +180,47 @@ function renderTemplate(template: unknown, context: unknown) {
     : template;
 }
 
-function same(s: Setup) {
-  const a = snapshot(ours(s), 'ours');
-  const b = snapshot(theirs(s), 'theirs');
-  expect(a).toEqual(b);
+/** One line per field, so a snapshot diff names what moved. */
+function compact(a: ReturnType<typeof snapshot>, full: boolean) {
+  const line = (v: unknown) => JSON.stringify(v);
+  return {
+    rows: a.rows.join(' '),
+    preSorted: a.preSorted.join(' '),
+    leafOrder: a.leafOrder.join(' '),
+    sort: a.flat.map((c) => line([c.id, c.sorted, c.sortIndex, c.next, c.sortingFn])).join(' '),
+    headers: a.headerGroups.map((g) => line(g.headers.map((h) => [h.id, h.colSpan, h.rowSpan]))),
+    // A date renders through `Date#toString`, which is in the machine's time zone; the value
+    // itself (ISO, UTC) is in the line, so the rendered text is recorded as a marker.
+    cells: a.cells.map((r) =>
+      line(
+        r.map((c) => [
+          c.id,
+          c.value,
+          c.render,
+          c.value instanceof Date && c.rendered === String(c.value) ? '<String(value)>' : c.rendered,
+        ])
+      )
+    ),
+    ...(full && {
+      core: a.core,
+      visibleLeaf: a.visibleLeaf.join(' '),
+      flatHeaders: a.flatHeaders.join(' '),
+      columns: a.flat.map((c) => line(c)),
+      headerDetail: a.headerGroups.map((g) => line(g)),
+    }),
+  };
+}
+
+/** The snapshots were written while TanStack Table v8.21.3 gave the identical result. */
+function same(s: Setup, full = false) {
+  const a = snapshot(ours(s));
+  expect(compact(a, full)).toMatchSnapshot();
   return a;
 }
 
 describe('createTable matches TanStack Table v8.21.3', () => {
   it('columns, nested header groups, default sizes and default renderers', () => {
-    const snap = same({});
-    // Written out, so these survive once TanStack is gone.
+    const snap = same({}, true);
     // TanStack's spans: a leaf's rowSpan is 0, placeholders carry the leaf below them.
     expect(
       snap.headerGroups.map((g) =>
@@ -396,7 +390,7 @@ describe('createTable matches TanStack Table v8.21.3', () => {
         return JSON.stringify(table.getState().sorting);
       });
     const a = run(ours({}));
-    expect(a).toEqual(run(theirs({})));
+    expect(a).toMatchSnapshot();
     expect(a.slice(0, 4)).toEqual([
       '[{"id":"name","desc":false}]',
       '[{"id":"name","desc":true}]',
@@ -418,5 +412,15 @@ describe('createTable matches TanStack Table v8.21.3', () => {
     table.setOptions((o: any) => ({ ...o, data: [...DATA] }));
     expect(table.getRowModel().rows).not.toBe(rows);
     expect(table.getHeaderGroups()).toBe(groups);
+  });
+
+  it('memo keys: a state key the caller leaves out keeps its identity across setOptions', () => {
+    const table = createTable<Person>({ data: DATA, columns: COLUMNS, state: {} });
+    const groups = table.getHeaderGroups();
+    const cells = table.getRowModel().rows[0]!.getVisibleCells();
+    table.setOptions((o) => ({ ...o, state: {} }));
+    expect(table.getState().columnOrder).toBe(table.getState().columnOrder);
+    expect(table.getHeaderGroups()).toBe(groups);
+    expect(table.getRowModel().rows[0]!.getVisibleCells()).toBe(cells);
   });
 });

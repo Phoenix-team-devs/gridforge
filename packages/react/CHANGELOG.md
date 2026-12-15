@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- **Breaking:** `@tanstack/react-table` is no longer a peer dependency. The grid now has its own table model. Its types keep TanStack Table v8's names and generics (`ColumnDef`, `Row`, `Cell`, `Column`, `Header`, `HeaderGroup`, `Table`, `SortingFn`, `SortingState` and the rest) and are exported from `@gridforge/react`. Sorting, filtering, column order and header groups give the same results as before. You can remove `@tanstack/react-table` from your app unless your own code imports it.
+- **Breaking:** the row, column, header and table objects a renderer receives now carry only what the grid uses, plus the TanStack members whose values come from the grid's own data.
+  - Kept: ids, values, `original`, `getContext()`, sizes, header groups, sorting, the global filter and column order; `row.getParentRow()`, `row.getParentRows()`, `row.getLeafRows()`, `row.getUniqueValues()`; `column.getIndex()`, `column.getIsFirstColumn()`, `column.getIsLastColumn()`, `column.getStart()`, `column.getAfter()`; `header.getStart()`; `table.getTotalSize()`, `table.getLeafHeaders()`, `table.getRowCount()`.
+  - Removed: TanStack's row selection, expansion, grouping, pinning, sizing, visibility, pagination, faceting and per-column filter members (for example `row.toggleSelected()`, `row.getIsSelected()`, `column.getIsPinned()`, `column.toggleVisibility()`, `table.setPageSize()`, `table.setColumnFilters()`), and the `table.getState()` slices other than sorting, column filters, column order and global filter. Code that calls a removed method now fails to type-check and throws at runtime.
+  - `table.options` is no longer in the types; reading it fails to type-check and still works at runtime. `table.getState().columnFilters` stays and is always empty, as before: the header filter's model is read with `ref.getFilterModel()`.
+  - Still accepted: the TanStack column keys the grid never used (`enableHiding`, `enablePinning`, `enableResizing`, `enableColumnFilter`, `filterFn`, `enableGrouping`, `getGroupingValue`, `aggregationFn`, `aggregatedCell`), so existing column definitions type-check. The grid ignores them, as before. `getUniqueValues` is still accepted too and is read by `row.getUniqueValues()`.
+  - Why: the removed methods read TanStack's internal state, which the grid never used, so they did not reflect the grid's own selection, pinning or column widths (`column.toggleVisibility(false)` hid the header but left the column's cells in the body).
+  - Instead: read pinning from the `pinned` field of your own `GridColumn` definitions (match them with `props.header.column.id` in `renderHeader`), widths from `column.getSize()` or `header.getSize()` (the width before a fill layout stretches the last column), and filters from `ref.getFilterModel()` with `onFilterChanged`. Row selection has no public read API yet.
+
 ## [0.9.3] - 2026-12-13
 
 ### Fixed

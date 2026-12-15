@@ -15,7 +15,9 @@ import type {
   CellContext,
   Column,
   ColumnDef,
+  ColumnFiltersState,
   ColumnOrderState,
+  ColumnPinningPosition,
   Header,
   HeaderGroup,
   OnChangeFn,
@@ -199,6 +201,17 @@ export function createTable<TData extends RowData>(
     () => [table.getHeaderGroups()],
     (groups) => groups.flatMap((g) => g.headers)
   );
+  // TanStack builds these from its 'center' header family (ids carry a `center_` prefix); with no
+  // pinning state the center family holds every visible leaf column.
+  table.getLeafHeaders = memo(
+    () => [table.getAllColumns(), table.getVisibleLeafColumns()],
+    (all, leaves) =>
+      buildHeaderGroups(all, leaves, table, 'center')[0]?.headers.flatMap((h) =>
+        h.getLeafHeaders()
+      ) ?? []
+  );
+  table.getTotalSize = () =>
+    table.getHeaderGroups()[0]?.headers.reduce((sum, h) => sum + h.getSize(), 0) ?? 0;
 
   // ─── Row models ────────────────────────────────────────────────────────────
   table.getCoreRowModel = memo(
@@ -247,6 +260,7 @@ export function createTable<TData extends RowData>(
     return table._getSortedRowModel ? table._getSortedRowModel() : table.getPreSortedRowModel();
   };
   table.getRowModel = () => table.getSortedRowModel();
+  table.getRowCount = () => table.getRowModel().rows.length;
   table.getRow = (id, searchAll) => {
     const row =
       (searchAll ? table.getSortedRowModel() : table.getRowModel()).rowsById[id] ??
@@ -266,8 +280,20 @@ export function createTable<TData extends RowData>(
   return table;
 }
 
+// One shared empty array per key, so a key the caller leaves out keeps its identity across
+// `setOptions` calls and does not break the memos keyed on it.
+const NO_SORTING: SortingState = [];
+const NO_COLUMN_FILTERS: ColumnFiltersState = [];
+const NO_COLUMN_ORDER: ColumnOrderState = [];
+
 function resolveState(state: Partial<TableState> | undefined): TableState {
-  return { sorting: [], columnFilters: [], columnOrder: [], globalFilter: undefined, ...state };
+  return {
+    sorting: NO_SORTING,
+    columnFilters: NO_COLUMN_FILTERS,
+    columnOrder: NO_COLUMN_ORDER,
+    globalFilter: undefined,
+    ...state,
+  };
 }
 
 type InternalTable<TData extends RowData> = EngineTable<TData> & {
@@ -342,6 +368,23 @@ function createColumn<TData extends RowData>(
   // No visibility state: a leaf is always visible, a group when one of its children is.
   column.getIsVisible = () =>
     column.columns.length ? column.columns.some((c) => c.getIsVisible()) : true;
+  // `position` as TanStack takes it; no pinning state, so 'left' and 'right' hold no columns.
+  const leavesAt = (position?: ColumnPinningPosition | 'center') =>
+    position === 'left' || position === 'right' ? [] : table.getVisibleLeafColumns();
+  column.getIndex = (position) => leavesAt(position).findIndex((c) => c.id === column.id);
+  column.getIsFirstColumn = (position) => leavesAt(position)[0]?.id === column.id;
+  column.getIsLastColumn = (position) => {
+    const leaves = leavesAt(position);
+    return leaves[leaves.length - 1]?.id === column.id;
+  };
+  column.getStart = (position) =>
+    leavesAt(position)
+      .slice(0, column.getIndex(position))
+      .reduce((sum, c) => sum + c.getSize(), 0);
+  column.getAfter = (position) =>
+    leavesAt(position)
+      .slice(column.getIndex(position) + 1)
+      .reduce((sum, c) => sum + c.getSize(), 0);
   column.getCanGlobalFilter = () =>
     (def.enableGlobalFilter ?? true) &&
     (table.options.enableGlobalFilter ?? true) &&
@@ -461,6 +504,24 @@ function createRow<TData extends RowData>(
     () => [table.getAllLeafColumns()],
     (leaves) => leaves.map((column) => createCell(table, row, column, column.id))
   );
+  let uniqueValuesCache: Record<string, unknown[]> | undefined;
+  row.getParentRow = () => (row.parentId ? table.getRow(row.parentId, true) : undefined);
+  row.getParentRows = () => {
+    const parents: Row<TData>[] = [];
+    for (let p = row.getParentRow(); p; p = p.getParentRow()) parents.push(p);
+    return parents.reverse();
+  };
+  row.getLeafRows = () => row.subRows.flatMap((r) => [r, ...r.getLeafRows()]);
+  row.getUniqueValues = <TValue>(columnId: string): TValue[] => {
+    const cache = (uniqueValuesCache ??= {});
+    if (Object.prototype.hasOwnProperty.call(cache, columnId)) return cache[columnId] as TValue[];
+    const column = table.getColumn(columnId);
+    if (!column?.accessorFn) return undefined as unknown as TValue[];
+    const own = (column.columnDef as { getUniqueValues?: (r: TData, i: number) => unknown[] })
+      .getUniqueValues;
+    cache[columnId] = own ? own(original, index) : [row.getValue(columnId)];
+    return cache[columnId] as TValue[];
+  };
   // No visibility or pinning state: the visible cells are all cells, in leaf-column order.
   row.getVisibleCells = memo(
     () => [row.getAllCells()],
@@ -531,6 +592,13 @@ function createHeader<TData extends RowData>(
       return leaves;
     },
     getContext: () => ({ table, header, column }),
+    getStart: () => {
+      if (header.index > 0) {
+        const previous = header.headerGroup.headers[header.index - 1]!;
+        return previous.getStart() + previous.getSize();
+      }
+      return 0;
+    },
     getSize: () => {
       let sum = 0;
       const recurse = (h: Header<TData, unknown>) => {
@@ -548,7 +616,8 @@ function createHeader<TData extends RowData>(
 function buildHeaderGroups<TData extends RowData>(
   allColumns: Column<TData, unknown>[],
   columnsToGroup: Column<TData, unknown>[],
-  table: Table<TData>
+  table: Table<TData>,
+  headerFamily?: 'center'
 ): HeaderGroup<TData>[] {
   let maxDepth = 0;
   const findMaxDepth = (columns: Column<TData, unknown>[], depth = 1) => {
@@ -563,7 +632,11 @@ function buildHeaderGroups<TData extends RowData>(
 
   const headerGroups: HeaderGroup<TData>[] = [];
   const createHeaderGroup = (headersToGroup: Header<TData, unknown>[], depth: number) => {
-    const headerGroup: HeaderGroup<TData> = { depth, id: `${depth}`, headers: [] };
+    const headerGroup: HeaderGroup<TData> = {
+      depth,
+      id: [headerFamily, `${depth}`].filter(Boolean).join('_'),
+      headers: [],
+    };
     const pendingParentHeaders: Header<TData, unknown>[] = [];
 
     headersToGroup.forEach((headerToGroup) => {
@@ -581,7 +654,7 @@ function buildHeaderGroups<TData extends RowData>(
         latestPending.subHeaders.push(headerToGroup);
       } else {
         const header = createHeader(table, column, {
-          id: [depth, column.id, headerToGroup?.id].filter(Boolean).join('_'),
+          id: [headerFamily, depth, column.id, headerToGroup?.id].filter(Boolean).join('_'),
           isPlaceholder,
           placeholderId: isPlaceholder
             ? `${pendingParentHeaders.filter((d) => d.column === column).length}`

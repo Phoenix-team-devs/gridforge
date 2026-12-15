@@ -3,11 +3,11 @@
  * its result, and evaluates each cell once per sort pass.
  */
 import { describe, it, expect, vi } from 'vitest';
-import { sortingFns as tanstackSortingFns } from '@tanstack/react-table';
-import type { Row } from '@tanstack/react-table';
+import { sortingFns as builtInSortingFns } from '@gridforge/react-core/table/sortingFns';
+import type { Row } from '@gridforge/react-core';
 import { createSortingFns, GRIDFORGE_SORTING_FNS } from './sortingAdapters';
 
-/** A fake TanStack row: RAW `index` and a stored value read through `getValue`. */
+/** A fake table row: RAW `index` and a stored value read through `getValue`. */
 function fakeRow(index: number, stored: unknown = '=formula'): Row<unknown> {
   return { index, getValue: () => stored } as unknown as Row<unknown>;
 }
@@ -18,7 +18,7 @@ describe('createSortingFns', () => {
     expect(createSortingFns()).toBe(GRIDFORGE_SORTING_FNS);
     expect(createSortingFns(undefined)).toBe(GRIDFORGE_SORTING_FNS);
 
-    // (b) With it: every TanStack built-in key and gridforgeBoolean.
+    // (b) With it: every built-in key and gridforgeBoolean.
     const fns = createSortingFns((i) => i);
     expect(Object.keys(fns).sort()).toEqual(
       [
@@ -65,7 +65,7 @@ describe('createSortingFns non-formula cells and formula errors', () => {
   type Cmp = (a: Row<unknown>, b: Row<unknown>, id: string) => number;
   /** The comparator `createSortingFns` wraps for `key`, unwrapped. */
   const builtInFn = (key: string): Cmp =>
-    ({ ...tanstackSortingFns, ...GRIDFORGE_SORTING_FNS })[
+    ({ ...builtInSortingFns, ...GRIDFORGE_SORTING_FNS })[
       key as keyof typeof GRIDFORGE_SORTING_FNS
     ] as Cmp;
   const KEYS = Object.keys(createSortingFns(() => 0));
@@ -85,7 +85,7 @@ describe('createSortingFns non-formula cells and formula errors', () => {
           if (key === 'basic' && isText(stored[i]) !== isText(stored[j])) continue;
           const rowA = storedRow(i, stored[i]);
           const rowB = storedRow(j, stored[j]);
-          // Unwrapped reference: the TanStack/GridForge comparator on the same rows.
+          // Unwrapped reference: the built-in/GridForge comparator on the same rows.
           expect([key, i, j, fns[key](rowA, rowB, 'v')]).toEqual([
             key,
             i,
@@ -104,7 +104,7 @@ describe('createSortingFns non-formula cells and formula errors', () => {
   // Where formula errors finally go is open.
   // These tests pin the interim, consistent order: `basic` puts text (a string that is not a
   // number) after every non-text value, for every pair, formula or not, and no other key does.
-  // So ascending puts errors last and descending (TanStack negates) puts them first.
+  // So ascending puts errors last and descending (the sort negates) puts them first.
   const QA_RESULTS: (number | string)[] = [60, 50, 70, 56, '#ERROR', 64, 54, 80, 58];
   const SORTED_NUMBERS = [50, 54, 56, 58, 60, 64, 70, 80];
   const INPUT_ORDERS: number[][] = [
@@ -326,6 +326,6 @@ describe('createSortingFns is a consistent order on mixed values', () => {
 
   const builtIn = (key: string) =>
     (
-      tanstackSortingFns as Record<string, (a: Row<unknown>, b: Row<unknown>, id: string) => number>
+      builtInSortingFns as Record<string, (a: Row<unknown>, b: Row<unknown>, id: string) => number>
     )[key];
 });

@@ -1,10 +1,11 @@
 /**
  * GridForge's own table model types.
  *
- * They keep the shape of TanStack Table v8's types (same names, generics and members), so a column
- * written for TanStack Table is a valid GridForge column and code that reads `row.original`,
- * `row.getValue(id)`, `cell.getContext()` or a `SortingFn` reads the same here. Only the members
- * GridForge's engine provides are declared; see `engine.ts`.
+ * They keep the names and generics of TanStack Table v8's types, so a column object literal written
+ * for TanStack Table is a valid GridForge column (a value typed with TanStack's own `ColumnDef` type
+ * is not assignable, as before) and code that reads `row.original`, `row.getValue(id)`,
+ * `cell.getContext()` or a `SortingFn` reads the same here. Only the members GridForge's engine
+ * provides are declared; see `createTable.ts`.
  */
 /** Any row object. */
 export type RowData = unknown | object | any[];
@@ -60,6 +61,7 @@ export interface ColumnSort {
 }
 export type SortingState = ColumnSort[];
 export type ColumnOrderState = string[];
+export type ColumnPinningPosition = false | 'left' | 'right';
 export interface ColumnFilter {
   id: string;
   value: unknown;
@@ -199,6 +201,17 @@ export interface Column<TData extends RowData, TValue = unknown> {
   /** `size` (default 150) clamped to `minSize` (default 20) and `maxSize`. */
   getSize(): number;
   getIsVisible(): boolean;
+  /**
+   * Position among the visible leaf columns. GridForge keeps no pinning state on the table
+   * model, so `'left'` and `'right'` hold no columns and `'center'` (or no argument) holds all.
+   */
+  getIndex(position?: ColumnPinningPosition | 'center'): number;
+  getIsFirstColumn(position?: ColumnPinningPosition | 'center'): boolean;
+  getIsLastColumn(position?: ColumnPinningPosition | 'center'): boolean;
+  /** Sum of `getSize()` of the visible leaf columns before this one (see `getIndex`). */
+  getStart(position?: ColumnPinningPosition | 'center'): number;
+  /** Sum of `getSize()` of the visible leaf columns after this one (see `getIndex`). */
+  getAfter(position?: ColumnPinningPosition | 'center'): number;
   getCanGlobalFilter(): boolean;
   getCanSort(): boolean;
   getCanMultiSort(): boolean;
@@ -226,6 +239,12 @@ export interface Row<TData extends RowData> {
   renderValue<TValue>(columnId: string): TValue;
   getAllCells(): Cell<TData, unknown>[];
   getVisibleCells(): Cell<TData, unknown>[];
+  /** Rows are flat in GridForge: no parent, no sub-rows. */
+  getParentRow(): Row<TData> | undefined;
+  getParentRows(): Row<TData>[];
+  getLeafRows(): Row<TData>[];
+  /** `columnDef.getUniqueValues(original, index)` when set, else `[row.getValue(columnId)]`. */
+  getUniqueValues<TValue>(columnId: string): TValue[];
 }
 
 export interface Cell<TData extends RowData, TValue> {
@@ -252,6 +271,8 @@ export interface Header<TData extends RowData, TValue> {
   getLeafHeaders(): Header<TData, unknown>[];
   /** Sum of the leaf columns' `getSize()`. */
   getSize(): number;
+  /** Sum of `getSize()` of the headers before this one in its header group. */
+  getStart(position?: ColumnPinningPosition | 'center'): number;
 }
 
 export interface HeaderGroup<TData extends RowData> {
@@ -292,6 +313,12 @@ export interface Table<TData extends RowData> {
   getColumn(columnId: string): Column<TData, unknown> | undefined;
   getHeaderGroups(): HeaderGroup<TData>[];
   getFlatHeaders(): Header<TData, unknown>[];
+  /** Every header of the top header group with its sub-headers, each leaf after its children. */
+  getLeafHeaders(): Header<TData, unknown>[];
+  /** Sum of the top header group's `getSize()`. */
+  getTotalSize(): number;
+  /** Number of displayed rows (`getRowModel().rows.length`). */
+  getRowCount(): number;
   setSorting(updater: Updater<SortingState>): void;
   resetSorting(defaultState?: boolean): void;
   setGlobalFilter(updater: Updater<any>): void;

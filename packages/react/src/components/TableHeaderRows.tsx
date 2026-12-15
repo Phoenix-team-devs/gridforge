@@ -293,7 +293,7 @@ export function TableHeaderRows({
                 (resizeEnabled || autoSizeEnabled) && column
                   ? getResizeHandleProps(cid, column, colIndex)
                   : null;
-              // Single source of truth for column sortability: TanStack's `getCanSort()`
+              // Single source of truth for column sortability: the column's `getCanSort()`
               // reads `enableSorting` which `useGridColumns.tsx:285` sets based on the
               // master switch + per-column `sortable`. Avoids duplicating the predicate
               // across hook and header components.
