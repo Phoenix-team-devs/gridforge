@@ -439,7 +439,14 @@ export function UnifiedScrollLayout({
     {/* Synthetic vertical scrollbar — absolutely positioned at right edge of .gf-table-wrapper.
         Same pattern as the pinned path; inner div height sets scroll range. */}
     {/* Scrollable, so Chrome makes it a Tab stop; Tab belongs to the cells. */}
-    <div ref={syntheticVScrollRef} className="gf-pane-vscrollbar" tabIndex={-1}>
+    {/* Hidden from assistive tech, as on the pinned path (PaneLayout): a mouse-only duplicate
+        of the body's own scrolling inside the grid. */}
+    <div
+      ref={syntheticVScrollRef}
+      className="gf-pane-vscrollbar"
+      tabIndex={-1}
+      aria-hidden="true"
+    >
       <div style={{ height: scrollbarInnerHeight ?? 0, width: 1 }} />
     </div>
     {/* Synthetic horizontal scrollbar — absolutely positioned at bottom of .gf-table-wrapper.
@@ -448,6 +455,7 @@ export function UnifiedScrollLayout({
       ref={syntheticHScrollRef}
       className="gf-pane-hscrollbar"
       tabIndex={-1}
+      aria-hidden="true"
       style={{ left: 0, right: 0 }}
     >
       <div style={{ width: scrollbarInnerWidth ?? 0, height: 1 }} />

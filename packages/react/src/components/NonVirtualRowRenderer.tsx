@@ -14,6 +14,7 @@ import { GridBodyCell } from './GridBodyCell';
 import { GridErrorBoundary } from './GridErrorBoundary';
 import { RowErrorFallback } from './RowErrorFallback';
 import { getRowSelectLabel } from '../a11y/rowSelectLabel';
+import { paneRowAttrs, type PaneRowLink } from '../a11y/paneRows';
 import { normalizeClassResult } from '../utils/normalizeClassResult';
 
 /** Module-level so `GridBodyCell`'s memo comparator can compare it by reference. */
@@ -133,6 +134,11 @@ export interface NonVirtualRowRendererProps {
   getCellClass?: (row: any, column: GridColumn<any>, value: unknown) => string | string[] | null | undefined;
   /** The module's per-cell decoration, passed to every `GridBodyCell`. */
   decorateCell?: GridInteractionResult['decorateCell'];
+  /**
+   * On the pinned layout, links this pane's rows to the other panes' rows so a screen reader
+   * sees one row per logical row (a11y/paneRows). Absent on the unified path.
+   */
+  ariaRowLink?: PaneRowLink;
 }
 
 function NonVirtualRowRendererInner({
@@ -182,6 +188,7 @@ function NonVirtualRowRendererInner({
   getRowClass,
   getCellClass,
   decorateCell,
+  ariaRowLink,
 }: NonVirtualRowRendererProps): React.ReactElement | null {
   const columnIds = columnGroup.map((c, i) => getColumnId(c, i));
 
@@ -227,7 +234,7 @@ function NonVirtualRowRendererInner({
       onFocusCell, onCellFocus, onCellClick, onClearSelectionBeforeEdit, onStartEdit,
       getNextInteractionId, onRowMouseEnter, onRowMouseLeave, onCellPointerEnter, onCheckboxCellDragEnter,
       onCellPointerLeave, onRowError, registerRowElement, getRowClass, getCellClass,
-      decorateCell, useSlotPool,
+      decorateCell, useSlotPool, ariaRowLink,
       columnSlotAssignments, cumulativeColumnLefts, columnSlotCount,
       columnWindowStart, columnWindowEnd, pinnedColumnIndex,
       // The row box's height comes from the measured wrap heights; the
@@ -457,18 +464,21 @@ function NonVirtualRowRendererInner({
               ...config?.styles?.row,
             };
 
+        // One accessible row per logical row. On the pinned layout the owner pane's row is
+        // `role="row"` and owns the other panes' rows (`role="none"`, keyed by display row);
+        // see a11y/paneRows.
+        const rowAttrs = paneRowAttrs(ariaRowLink, `r${rowIndex}`);
+        const isAccessibleRow = rowAttrs.role === 'row';
         const builtRow = (
           <div
             key={`${side}-${row.id}`}
             ref={composedRowRef as React.RefCallback<HTMLDivElement>}
-            role={side === 'center' ? 'row' : 'presentation'}
-            // `aria-rowindex` only on center-pane rows (the only one with `role="row"`).
-            // Pinned-pane rows are `presentation` to avoid triple-row announcements; their
-            // cells reach AT via `aria-colindex` directly. 1-indexed per WAI-ARIA spec.
-            aria-rowindex={side === 'center' ? rowIndex + 1 : undefined}
+            {...rowAttrs}
+            // `aria-rowindex` and `aria-selected` only on the accessible row. 1-indexed per WAI-ARIA.
+            aria-rowindex={isAccessibleRow ? rowIndex + 1 : undefined}
             // `aria-selected` on the row when row selection is enabled.
             aria-selected={
-              side === 'center' && effectiveSelectionRow !== 'none'
+              isAccessibleRow && effectiveSelectionRow !== 'none'
                 ? engineCommands.isRowSelected(rowIndex)
                 : undefined
             }
@@ -846,5 +856,6 @@ export const NonVirtualRowRenderer = React.memo(
     prev.getRowClass === next.getRowClass &&
     prev.getCellClass === next.getCellClass &&
     // The module's per-cell decoration: one identity for the whole CF input set.
-    prev.decorateCell === next.decorateCell
+    prev.decorateCell === next.decorateCell &&
+    prev.ariaRowLink === next.ariaRowLink
 );

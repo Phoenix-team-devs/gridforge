@@ -82,7 +82,7 @@ describe('Grid column virtualization — Path 2 default-off regression', () => {
       />
     );
     // ARIA grid count.
-    const root = container.querySelector('.gf-container');
+    const root = container.querySelector('[role="grid"]');
     expect(root?.getAttribute('aria-colcount')).toBe('3');
     // 3 rendered headers (the 3 columns), no spacers.
     const columnHeaders = container.querySelectorAll(

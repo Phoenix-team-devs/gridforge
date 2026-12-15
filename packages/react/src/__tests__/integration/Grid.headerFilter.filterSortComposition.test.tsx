@@ -112,7 +112,7 @@ describe('Grid.headerFilter.filterSortComposition — filter applies before sort
     // Use the canonical body-cell selector — `[role="gridcell"]` with the
     // amount column — which uniquely identifies rendered body cells.
     const bodyCells = container.querySelectorAll(
-      '[role="gridcell"][data-column-id="amount"]'
+      '[role="gridcell"][data-row-index][data-column-id="amount"]'
     );
     const numbers: number[] = [];
     bodyCells.forEach((el) => {
@@ -180,7 +180,7 @@ describe('Grid.headerFilter.filterSortComposition — filter applies before sort
 
     // Sort still applies to the full row set (10 rows).
     const bodyCells = container.querySelectorAll(
-      '[role="gridcell"][data-column-id="amount"]'
+      '[role="gridcell"][data-row-index][data-column-id="amount"]'
     );
     const numbers: number[] = [];
     bodyCells.forEach((el) => {

@@ -21,6 +21,7 @@ import { PooledVirtualRowRenderer } from './PooledVirtualRowRenderer';
 import type { PooledRendererApi } from './PooledVirtualRowRenderer';
 import { NonVirtualRowRenderer } from './NonVirtualRowRenderer';
 import { useSharedPoolCoordinator } from '../hooks/useSharedPoolCoordinator';
+import { buildPaneRowLinks, type GridAriaAttributes } from '../a11y/paneRows';
 
 interface PinnedPaneLayoutProps {
   /** true → Path 1 (virtual + pinned); false → Path 4 (non-virtual + pinned). */
@@ -162,6 +163,11 @@ interface PinnedPaneLayoutProps {
   getCellClass?: (row: any, column: GridColumn<any>, value: unknown) => string | string[] | null | undefined;
   /** The module's per-cell decoration (`GridInteractionResult.decorateCell`), forwarded to every renderer. */
   decorateCell?: GridInteractionResult['decorateCell'];
+
+  /** `role="grid"` and its attributes, placed on the owner pane by PaneLayout (a11y/paneRows). */
+  gridAria: GridAriaAttributes;
+  /** Grid-unique prefix for the pane row ids that `aria-owns` points at. */
+  rowIdPrefix: string;
 }
 
 export function PinnedPaneLayout({
@@ -237,6 +243,8 @@ export function PinnedPaneLayout({
   getRowClass,
   getCellClass,
   decorateCell,
+  gridAria,
+  rowIdPrefix,
 }: PinnedPaneLayoutProps) {
   // Shared pool — single useVirtualRowPool invocation drives all three pane renderers below.
   // Always called (even when isVirtualized=false) for Rules-of-Hooks compliance; rowCount=0
@@ -268,6 +276,14 @@ export function PinnedPaneLayout({
       centreHeaderColumns.some(columnIsActivated) ||
       rightHeaderColumns.some(columnIsActivated),
     [leftHeaderColumns, centreHeaderColumns, rightHeaderColumns]
+  );
+  // One accessible row per logical row across the panes (a11y/paneRows). The pane presence
+  // test matches PaneLayout's (`totalWidth > 0`).
+  const hasLeftPane = pinnedGroupWidths.left.totalWidth > 0;
+  const hasRightPane = pinnedGroupWidths.right.totalWidth > 0;
+  const paneRowLinks = React.useMemo(
+    () => buildPaneRowLinks(rowIdPrefix, hasLeftPane, hasRightPane),
+    [rowIdPrefix, hasLeftPane, hasRightPane]
   );
   const sharedHeaderRowProps = {
     inlineFilterRowActive,
@@ -340,6 +356,7 @@ export function PinnedPaneLayout({
           titleRowHeight={titleRowHeight}
           headerContent={
             <TableHeaderRows
+              ariaRowLink={paneRowLinks?.left}
               columnGroup={pinnedColumnsResult.pinnedLeft.columns}
               computedWidths={pinnedGroupWidths.left.widths}
               pinMode="none"
@@ -373,6 +390,7 @@ export function PinnedPaneLayout({
         isVirtualized ? (
           <PooledVirtualRowRenderer
             side="left"
+            ariaRowLink={paneRowLinks?.left}
             columnGroup={pinnedColumnsResult.pinnedLeft.columns}
             sideWidths={pinnedGroupWidths.left.widths}
             sideTotalWidth={pinnedGroupWidths.left.totalWidth}
@@ -399,6 +417,7 @@ export function PinnedPaneLayout({
         ) : (
           <NonVirtualRowRenderer
             side="left"
+            ariaRowLink={paneRowLinks?.left}
             columnGroup={pinnedColumnsResult.pinnedLeft.columns}
             sideWidths={pinnedGroupWidths.left.widths}
             sideTotalWidth={pinnedGroupWidths.left.totalWidth}
@@ -424,6 +443,7 @@ export function PinnedPaneLayout({
           titleRowHeight={titleRowHeight}
           headerContent={
             <DivHeaderRows
+              ariaRowLink={paneRowLinks?.center}
               columnGroup={pinnedColumnsResult.scrollable.columns}
               computedWidths={pinnedGroupWidths.center.widths}
               // Column virtualization — CENTER pane header only, mirroring the center
@@ -459,6 +479,7 @@ export function PinnedPaneLayout({
         isVirtualized ? (
           <PooledVirtualRowRenderer
             side="center"
+            ariaRowLink={paneRowLinks?.center}
             columnGroup={pinnedColumnsResult.scrollable.columns}
             sideWidths={pinnedGroupWidths.center.widths}
             sideTotalWidth={pinnedGroupWidths.center.totalWidth}
@@ -500,6 +521,7 @@ export function PinnedPaneLayout({
         ) : (
           <NonVirtualRowRenderer
             side="center"
+            ariaRowLink={paneRowLinks?.center}
             columnGroup={pinnedColumnsResult.scrollable.columns}
             sideWidths={pinnedGroupWidths.center.widths}
             sideTotalWidth={pinnedGroupWidths.center.totalWidth}
@@ -542,6 +564,7 @@ export function PinnedPaneLayout({
           titleRowHeight={titleRowHeight}
           headerContent={
             <TableHeaderRows
+              ariaRowLink={paneRowLinks?.right}
               columnGroup={pinnedColumnsResult.pinnedRight.columns}
               computedWidths={pinnedGroupWidths.right.widths}
               pinMode="none"
@@ -575,6 +598,7 @@ export function PinnedPaneLayout({
         isVirtualized ? (
           <PooledVirtualRowRenderer
             side="right"
+            ariaRowLink={paneRowLinks?.right}
             columnGroup={pinnedColumnsResult.pinnedRight.columns}
             sideWidths={pinnedGroupWidths.right.widths}
             sideTotalWidth={pinnedGroupWidths.right.totalWidth}
@@ -601,6 +625,7 @@ export function PinnedPaneLayout({
         ) : (
           <NonVirtualRowRenderer
             side="right"
+            ariaRowLink={paneRowLinks?.right}
             columnGroup={pinnedColumnsResult.pinnedRight.columns}
             sideWidths={pinnedGroupWidths.right.widths}
             sideTotalWidth={pinnedGroupWidths.right.totalWidth}
@@ -621,6 +646,7 @@ export function PinnedPaneLayout({
       paneRowHeight={paneRowHeight}
       syntheticHScrollRef={syntheticHScrollRef}
       scrollbarInnerWidth={scrollbarInnerWidth}
+      gridAria={gridAria}
     />
   );
 }

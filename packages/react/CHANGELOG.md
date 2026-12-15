@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- With pinned columns, the grid's ARIA structure is valid and the accessibility tree exposes each row once, across the panes. Pinned cells used to sit in `role="presentation"` rows, outside any row, so accessibility checkers reported them and a screen reader could not move from a pinned cell along its row. Each logical row is now one `role="row"` that owns the other panes' parts with `aria-owns` ([#12](https://github.com/Phoenix-team-devs/gridforge/issues/12)).
+
+### Changed
+
+- `role="grid"` and its `aria-*` attributes (including the `config.accessibility.label` name) moved from `.gf-container` to `.gf-table-wrapper`, or, with pinned columns, to the first pane (`.gf-pane-left`, else `.gf-pane-center`). The live regions and the status bar are no longer inside the grid. The `data-*` attributes stay on `.gf-container`. Code that selects `[role="grid"]` to read the `data-*` attributes should select `.gf-container`.
+- Pinned-pane rows other than the first pane's are `role="none"`, and the inline filter row's cells are `role="gridcell"`. The synthetic scroll bars are `aria-hidden`. With pinned columns, DOM queries scoped to `[role="grid"]` (for example Testing Library's `within(getByRole('grid'))`) see only the first pane's rows and cells, since DOM queries do not follow `aria-owns`; query cells from `.gf-container` instead.
+
 ## [0.9.3] - 2026-12-13
 
 ### Fixed
