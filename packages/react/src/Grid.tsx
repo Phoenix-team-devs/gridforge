@@ -1978,11 +1978,21 @@ const GridForgeInner = forwardRef<GridRef, GridForgeProps>(
     // independently of the body and on every render path — a wrapped header clips the same
     // way whether or not rows are virtualized. This covers the header
     // as well as the row.
+    //
+    // An explicit `config.virtualization.headerHeight` wins over growth: the header is then
+    // exactly that tall on every path and wrapped text beyond it is clipped. Without it the
+    // header starts at the theme height and grows to its tallest wrapped label. "Explicit" is
+    // the engine's rule (`resolveVirtualHeightPx`): a finite number; anything else falls back to
+    // the theme, so `effectiveVirtualizationConfig.headerHeight` (always filled) cannot tell.
+    const explicitHeaderHeight = config?.virtualization?.headerHeight;
+    const hasExplicitHeaderHeight =
+      typeof explicitHeaderHeight === 'number' && Number.isFinite(explicitHeaderHeight);
     const headerAutoHeightActive = useMemo(
       () =>
-        config?.textOverflow?.header === 'wrap' ||
-        resolvedColumns.some((c) => c.meta?.textOverflow?.header === 'wrap'),
-      [config?.textOverflow?.header, resolvedColumns]
+        !hasExplicitHeaderHeight &&
+        (config?.textOverflow?.header === 'wrap' ||
+          resolvedColumns.some((c) => c.meta?.textOverflow?.header === 'wrap')),
+      [hasExplicitHeaderHeight, config?.textOverflow?.header, resolvedColumns]
     );
 
     // Column width is the other input to wrapping, and it changes without the container
@@ -3321,8 +3331,20 @@ const GridForgeInner = forwardRef<GridRef, GridForgeProps>(
           : undefined;
     /* Explicit pixel height for the scrollable section so Safari resolves height and overflow works */
     const scrollSectionHeightPx = containerHeight != null && containerHeight > 0 ? containerHeight : undefined;
+    const hasExactHeaderHeight = hasExplicitHeaderHeight && explicitHeaderHeight >= 0;
     const containerStyle = {
       position: style?.position ?? 'relative',
+      // An explicit header height is also the header cells' floor (base.css `.gf-header-cell`),
+      // so a value below the theme height does not leave the cells hanging over row 0, and the
+      // title row clips a cell its padding keeps taller (base.css `.gf-header-title-row`). Always
+      // written (`initial` = unset, so the CSS fallback applies): custom properties inherit,
+      // and a grid nested in this one's cells must not take this grid's values.
+      ['--gf-header-cell-min-height' as string]: hasExactHeaderHeight
+        ? `${explicitHeaderHeight}px`
+        : 'initial',
+      ['--gf-header-title-row-overflow' as string]: hasExactHeaderHeight ? 'clip' : 'initial',
+      // The clip would cut the keyboard focus ring drawn outside a header cell: draw it inside.
+      ['--gf-header-cell-focus-offset' as string]: hasExactHeaderHeight ? '-2px' : 'initial',
       ...config?.styles?.container,
       ...style,
       ...(scrollSectionHeightPx != null && {

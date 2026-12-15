@@ -687,6 +687,7 @@ export function DivHeaderRows({
           <React.Fragment key={headerGroup.id}>
             <div
               ref={headerRowRefCallback}
+              className="gf-header-title-row"
               role="row"
               style={{
                 // Shared-pool layout: row is the positioning context for

@@ -262,6 +262,8 @@ export interface VirtualizationConfig {
   enabled?: boolean;
   rowVirtualizationThreshold?: number;
   rowHeight?: number;
+  /** Exact header height in px. Omit it to use the theme height, which a wrapped header
+   * (`textOverflow.header: 'wrap'`) grows past to fit its text; an explicit value does not grow. */
   headerHeight?: number;
   initialRect?: { width?: number; height?: number };
   rowCount?: number;
