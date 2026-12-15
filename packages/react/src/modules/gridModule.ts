@@ -1,5 +1,5 @@
 import type { ComponentType, CSSProperties, MouseEvent, ReactNode, RefObject } from 'react';
-import type { Row, SortingState } from '@tanstack/react-table';
+import type { Row, SortingState } from '@gridforge/react-core';
 import type {
   CellPosition,
   FilterExpression,

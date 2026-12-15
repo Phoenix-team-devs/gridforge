@@ -18,7 +18,7 @@
  * parent does not render `<StatusBar>` at all.
  */
 import React from 'react';
-import type { Row } from '@tanstack/react-table';
+import type { Row } from '@gridforge/react-core';
 import type { RangeSelection, StatusBarConfig, GridColumn } from '@gridforge/react-core';
 import type { AnnounceOptions } from '../../a11y/useGridStatus';
 import { RowCountIndicator } from './indicators/RowCountIndicator';
