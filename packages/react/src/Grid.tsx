@@ -40,8 +40,8 @@ import { cloneTree, resolveColumnAxis } from './features/headerFilter';
 import { hasOrAcrossColumns } from './features/headerFilter/orAcrossColumns';
 import { QuickFilterBar } from './features/quickFilter/QuickFilterBar';
 import {
-  tanstackSortingStateToModel,
-  modelToTanstackSortingState,
+  sortingStateToModel,
+  modelToSortingState,
   sortModelsEqual,
 } from './features/sorting/sortingAdapters';
 import {
@@ -59,8 +59,7 @@ import {
   reconcilePinDelta,
   type ConsumerPane,
 } from './features/columnReorder/pinDelta';
-import type { ColumnOrderState } from '@tanstack/react-table';
-import type { Row } from '@gridforge/react-core';
+import type { ColumnOrderState } from '@gridforge/react-core/table/types';
 import { DEFAULT_HEADER_HEIGHT } from '@gridforge/core';
 import { ClipboardManager } from './features/clipboard/ClipboardManager';
 import { ExportManager } from './features/export/ExportManager';
@@ -1609,11 +1608,11 @@ const GridForgeInner = forwardRef<GridRef, GridForgeProps>(
     // no-op transitions (same-shape models). Independent of the SR announcement
     // effect above (which keeps its existing "last entry" behavior).
     const prevSortingModelRef = useRef<SortModelEntry[]>(
-      tanstackSortingStateToModel(sorting)
+      sortingStateToModel(sorting)
     );
     const onSortChangedMountedRef = useRef(false);
     useEffect(() => {
-      const newModel = tanstackSortingStateToModel(sorting);
+      const newModel = sortingStateToModel(sorting);
       const prevModel = prevSortingModelRef.current;
       if (!onSortChangedMountedRef.current) {
         onSortChangedMountedRef.current = true;
@@ -2606,8 +2605,7 @@ const GridForgeInner = forwardRef<GridRef, GridForgeProps>(
         cvCumulativeColumnLefts,
         cvVisualColumns,
         displayRowCount,
-        // TanStack's rows still run the grid until its own engine is wired in.
-        displayRows: table.getRowModel().rows as unknown as readonly Row<any>[],
+        displayRows: table.getRowModel().rows,
         autoHeightActive,
         getWrappedRowHeight,
         effectiveHeaderHeight,
@@ -2798,12 +2796,12 @@ const GridForgeInner = forwardRef<GridRef, GridForgeProps>(
         setSortModel: (model: SortModelEntry[] | null | undefined) => {
           if (model == null) return;
           if (!Array.isArray(model)) return;
-          const next = modelToTanstackSortingState(model, sortableIdsRef.current);
+          const next = modelToSortingState(model, sortableIdsRef.current);
           setSortingRef.current(next);
         },
         getSortModel: (): SortModelEntry[] => {
           const state = tableRef.current.getState().sorting;
-          return tanstackSortingStateToModel(state);
+          return sortingStateToModel(state);
         },
         setColumnOrder: (order: string[] | null | undefined) => {
           // When `config.columnReorder.enabled === false`, the call is a
@@ -3647,7 +3645,7 @@ const GridForgeInner = forwardRef<GridRef, GridForgeProps>(
             }
             sortColumnCount={sorting.length}
             columns={resolvedColumns}
-            aggregationRows={table.getRowModel().rows as unknown as readonly Row<any>[]}
+            aggregationRows={table.getRowModel().rows}
             defaultLocale={config?.formatting?.defaultLocale}
             announce={announce}
           />

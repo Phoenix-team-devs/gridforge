@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
-import type { Table } from '@tanstack/react-table';
-import { flexRender } from '@tanstack/react-table';
+import type { Table } from '@gridforge/react-core';
+import { flexRender } from '@gridforge/react-core/table/flexRender';
 import type {
   GridColumn,
   GridEngineCommands,

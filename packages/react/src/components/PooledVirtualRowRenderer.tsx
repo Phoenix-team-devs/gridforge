@@ -1,5 +1,5 @@
 import React, { useRef, useLayoutEffect, useEffect, useCallback, useState } from 'react';
-import type { Table } from '@tanstack/react-table';
+import type { Table } from '@gridforge/react-core';
 import { getRowCellById } from './lazyCellLookup';
 import type {
   GridColumn,

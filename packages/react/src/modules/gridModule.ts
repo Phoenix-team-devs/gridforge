@@ -58,7 +58,7 @@ export interface GridModuleContext {
   selection: { cell: string; row: string };
   /**
    * The current filter tree, as stored (a model the grid refused, from the API, the header UI or
-   * TanStack's `table.setGlobalFilter`, never reaches it). The Pro module's licence gate reads it.
+   * the table's `setGlobalFilter`, never reaches it). The Pro module's licence gate reads it.
    */
   filterModel: FilterExpression;
   announce: (message: string, options?: AnnounceOptions) => void;
