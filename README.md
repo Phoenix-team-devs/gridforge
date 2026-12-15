@@ -1,5 +1,7 @@
 # GridForge
 
+[![npm version](https://img.shields.io/npm/v/@gridforge/react)](https://www.npmjs.com/package/@gridforge/react) [![npm downloads](https://img.shields.io/npm/dm/@gridforge/react)](https://www.npmjs.com/package/@gridforge/react) [![licence](https://img.shields.io/npm/l/@gridforge/react)](LICENSE) [![CI](https://github.com/Phoenix-team-devs/gridforge/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Phoenix-team-devs/gridforge/actions/workflows/ci.yml)
+
 A React data grid with Excel-like editing, keyboard navigation and its own row and column
 virtualization. The **Community** packages are free, MIT-licensed, and free in production.
 
@@ -61,7 +63,7 @@ The build writes `packages/react/dist`.
 
 ## Issues
 
-The issue tracker opens once `@gridforge/react` and `@gridforge/react-pro` are both published.
+Found a bug or have an idea? [Open an issue](https://github.com/Phoenix-team-devs/gridforge/issues). See [CONTRIBUTING.md](CONTRIBUTING.md) for how to send a change.
 
 ## Licence
 
