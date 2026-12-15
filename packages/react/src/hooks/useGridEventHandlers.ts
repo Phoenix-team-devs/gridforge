@@ -155,13 +155,20 @@ export function useGridEventHandlers({
         return;
       }
       const target = e.target as HTMLElement;
-      const earlyReturnInsideEditor = !!(
-        editingCell &&
-        editingCell.rowIndex === rowIndex &&
-        editingCell.columnId === columnId &&
-        target.closest('input, textarea, [contenteditable], .react-datepicker-wrapper')
-      );
+      const inEditingCell =
+        !!editingCell && editingCell.rowIndex === rowIndex && editingCell.columnId === columnId;
+      const earlyReturnInsideEditor =
+        inEditingCell &&
+        !!target.closest('input, textarea, [contenteditable], .react-datepicker-wrapper');
       if (earlyReturnInsideEditor) return;
+      // A press on the editing cell outside its control (the space around a checkbox) would
+      // focus the cell element itself: the editor stays open but no longer has the keyboard.
+      if (inEditingCell) {
+        const focusable = target.closest(
+          'input, textarea, select, button, a[href], [contenteditable], [tabindex]'
+        );
+        if (focusable?.classList.contains('gf-cell')) e.preventDefault();
+      }
       cellMouseDownBehavior(
         rowIndex,
         columnId,
