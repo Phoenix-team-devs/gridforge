@@ -7,19 +7,22 @@ import {
   type MutableRefObject,
   type SetStateAction,
 } from 'react';
+import type {
+  GridColumn,
+  FilterExpression,
+  ColumnFilterContext,
+  SortingState,
+  Table,
+  RowModel,
+  ColumnDef,
+} from '@gridforge/react-core';
+import type { ColumnFiltersState, ColumnOrderState } from '@gridforge/react-core/table/types';
 import {
-  useReactTable,
-  getCoreRowModel,
+  createTable,
   getSortedRowModel,
-  getFilteredRowModel,
-  type SortingState,
-  type ColumnFiltersState,
-  type ColumnOrderState,
-  type Table,
-  type RowModel,
-  type ColumnDef,
-} from '@tanstack/react-table';
-import type { GridColumn, FilterExpression, ColumnFilterContext } from '@gridforge/react-core';
+  type EngineTable,
+  type TableOptions,
+} from '@gridforge/react-core/table/createTable';
 import {
   evaluateFilterExpression,
   getColumnId,
@@ -34,9 +37,7 @@ import {
 import { hasOrAcrossColumns } from '../features/headerFilter/orAcrossColumns';
 import { getGridModule } from '../modules/gridModule';
 
-const CORE_ROW_MODEL = getCoreRowModel();
 const SORTED_ROW_MODEL = getSortedRowModel();
-const FILTERED_ROW_MODEL = getFilteredRowModel();
 
 /**
  * STALE-SORT semantics, the sort counterpart of the
@@ -78,7 +79,7 @@ function staleSortedRowModel(keyRef: MutableRefObject<SortSnapshotKey>) {
         lastOut = model;
         return model;
       }
-      // The order is the snapshot's, so TanStack's sort (and every formula it
+      // The order is the snapshot's, so the sort (and every formula it
       // evaluates) is skipped; only the unsorted rows are read.
       const model = table.getPreSortedRowModel();
       if (model === lastModel && lastOut) return lastOut;
@@ -91,14 +92,9 @@ function staleSortedRowModel(keyRef: MutableRefObject<SortSnapshotKey>) {
   };
 }
 
-// TanStack's DEFAULT `getColumnCanGlobalFilter` decides per column
-// from the FIRST core row's value (`typeof value === 'string' || 'number'`).
-// When a cut/edit clears raw row 0 to all-null, ZERO columns stay globally
-// filterable and `getFilteredRowModel` silently skips the global filter — the
-// whole `FilterExpression` tree AND the quick filter stop applying while the
-// filter model and input text survive. Our `globalFilterFn` evaluates the tree
-// against the whole row regardless of column, so filterability must not depend
-// on data values.
+// Every column with an accessor can take the global filter, whatever its values: `globalFilterFn`
+// evaluates the tree against the whole row, so filterability must not depend on data (a cut that
+// empties row 0 must not switch the filter off).
 const COLUMN_CAN_GLOBAL_FILTER = () => true;
 
 interface UseGridTableOptions {
@@ -110,7 +106,7 @@ interface UseGridTableOptions {
    * Column-order state owned by the parent (Grid.tsx). Hoisted out of this
    * hook so the renderer pipeline can apply `columnOrder` to
    * `columnsWithSelection` BEFORE pinned-pane partitioning runs. Reconciliation against id-set drift lives at the parent too,
-   * so this hook just forwards the state into TanStack.
+   * so this hook just forwards the state into the table.
    */
   columnOrder: ColumnOrderState;
   setColumnOrder: Dispatch<SetStateAction<ColumnOrderState>>;
@@ -141,7 +137,7 @@ interface UseGridTableOptions {
    * The query CONTENT is never merged into the `globalFilter` slot (which holds
    * the `FilterExpression` tree ONLY) — this value is used purely to mint a
    * FRESH `globalFilter` top-level reference whenever the query changes, so
-   * TanStack's `getFilteredRowModel` memo (keyed on the `globalFilter` value)
+   * the filtered row model's memo (keyed on the `globalFilter` value)
    * recomputes the narrowed row model. The matcher itself reads the live query
    * via `quickFilterPredicateRef`. Defaults to `''` (no quick filter).
    */
@@ -229,7 +225,8 @@ export function useGridTable({
   getSortValue,
 }: UseGridTableOptions): UseGridTableResult {
   const [sorting, setSorting] = useState<SortingState>([]);
-  const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
+  // Per-column filters are not used (the filter tree drives filtering); kept empty for the result.
+  const [columnFilters] = useState<ColumnFiltersState>([]);
 
   // Per-column filter context map — feeds `evaluateFilterExpression` so
   // date-axis operators (`startsWithOp`, `equalsOp`) can read each column's
@@ -249,7 +246,7 @@ export function useGridTable({
     return map;
   }, [enhancedColumns, formattingDefaultLocale]);
 
-  // Ref-backed handoff for `filterExpressionGlobalFilterFn` — TanStack only
+  // Ref-backed handoff for `filterExpressionGlobalFilterFn` — the table only
   // re-invokes the global filter fn when `filterValue` changes, but the
   // function itself reads the current map per call. Storing the map in a
   // ref keeps the closure stable while still threading the live map.
@@ -290,7 +287,7 @@ export function useGridTable({
           ? (updater as (p: FilterExpression) => unknown)(prev)
           : updater;
       // `table.setGlobalFilter` takes any value (a string is the
-      // usual TanStack argument) and `table.resetGlobalFilter()` sends `undefined`. `null` /
+      // argument most callers pass) and `table.resetGlobalFilter()` sends `undefined`. `null` /
       // `undefined` clear the filters; a value that is not a filter tree keeps the previous one.
       // A fresh object: the model is handed to `onFilterChanged`, the shared constant must not be.
       if (raw == null) return { type: 'and', children: [] };
@@ -314,12 +311,12 @@ export function useGridTable({
     });
   }, []);
 
-  // Effective `globalFilter` value handed to TanStack. The CONTENT is always
+  // Effective `globalFilter` value handed to the table. The CONTENT is always
   // the column-filter `FilterExpression` tree (the quick-filter query is NEVER
   // merged in — `globalFilterFn` reads the tree from `filterValue` exactly as
   // before). When a quick-filter query is active we hand a SHALLOW CLONE so the
-  // reference differs whenever the query changes, invalidating TanStack's
-  // `getFilteredRowModel` memo (keyed on the `globalFilter` value) and forcing
+  // reference differs whenever the query changes, invalidating the
+  // filtered row model's memo (keyed on the `globalFilter` value) and forcing
   // the narrowed row model to recompute. An empty query passes `filterModel`
   // through unchanged (identical reference) — exact zero-overhead reduction to
   // today's column-filter-only path.
@@ -352,7 +349,7 @@ export function useGridTable({
     const quickFilterPredicate = quickFilterPredicateRefHandle.current?.current ?? null;
     const treeActive = isFilterActive(effectiveGlobalFilter);
     if (!treeActive && quickFilterPredicate == null) return null;
-    // Column id → accessor key, mirroring TanStack's `row.getValue` resolution
+    // Column id → accessor key, mirroring `row.getValue`'s resolution
     // (`useGridColumns.tsx` always emits `accessorKey`, never `accessorFn`).
     const accessorKeyById = new Map<string, string>();
     for (let i = 0; i < enhancedColumns.length; i++) {
@@ -405,8 +402,8 @@ export function useGridTable({
   }
   const sortedRowModel = useMemo(() => staleSortedRowModel(sortSnapshotKeyRef), []);
 
-  // Stable closure consumed by TanStack's `globalFilterFn` — a pure membership
-  // check against the snapshot. TanStack re-invokes it when the `globalFilter`
+  // Stable closure used as the table's `globalFilterFn` — a pure membership
+  // check against the snapshot. The table re-invokes it when the `globalFilter`
   // value changes (same render that re-mints the snapshot). `row.index` is the
   // RAW index (core row model order == `dataProxy` order).
   const filterExpressionGlobalFilterFn = useCallback(
@@ -419,14 +416,10 @@ export function useGridTable({
 
   const sortingFns = useMemo(() => createSortingFns(getSortValue), [getSortValue]);
 
-  const table = useReactTable({
+  const options: TableOptions<any> = {
     data: dataProxy,
-    // GridColumn.sortingFn admits 'gridforgeBoolean', which GridForge registers through the
-    // `sortingFns` option below rather than by augmenting TanStack's SortingFns.
     columns: enhancedColumns as ColumnDef<any, any>[],
-    getCoreRowModel: CORE_ROW_MODEL,
     getSortedRowModel: sortedRowModel,
-    getFilteredRowModel: FILTERED_ROW_MODEL,
     // Always allow multi-sort at the engine level so programmatic `setSortModel`
     // can apply multi-entry models even when `config.sorting.multiColumn === false`.
     // The `multiColumn === false` flag gates the gesture path inside the header
@@ -435,12 +428,16 @@ export function useGridTable({
     sortingFns,
     state: { sorting, columnFilters, columnOrder, globalFilter: effectiveGlobalFilter },
     onSortingChange: setSorting,
-    onColumnFiltersChange: setColumnFilters,
     onColumnOrderChange: setColumnOrder,
     onGlobalFilterChange,
-    globalFilterFn: filterExpressionGlobalFilterFn as any,
+    globalFilterFn: filterExpressionGlobalFilterFn,
     getColumnCanGlobalFilter: COLUMN_CAN_GLOBAL_FILTER,
-  });
+    renderFallbackValue: null,
+  };
+  // One table for the grid's life; its options (and so its state) are replaced on every render,
+  // and its memos decide what is rebuilt.
+  const [table] = useState<EngineTable<any>>(() => createTable(options));
+  table.setOptions(options);
 
   const displayRowCount = table.getRowModel().rows.length;
 
@@ -449,7 +446,7 @@ export function useGridTable({
   // translates to RAW space (the consumer's `rows[rowIndex]` array position,
   // identity-stable across filter/sort) at the engine/consumer boundary.
   //
-  // Memo dependency is `table.getRowModel().rows` — TanStack returns a stable
+  // Memo dependency is `table.getRowModel().rows` — the table returns a stable
   // array reference within the same row model, so the maps rebuild ONLY on
   // filter/sort/grouping/data mutation (NOT per render). This is the
   // three-pane render-loop constraint: any reference-unstable dep

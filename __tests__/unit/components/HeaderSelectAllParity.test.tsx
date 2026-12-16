@@ -18,11 +18,11 @@
  * component level instead: both components are rendered with IDENTICAL props
  * and must produce the same checkbox state and the same command calls.
  */
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, fireEvent, cleanup } from '@testing-library/react';
-import { useReactTable, getCoreRowModel } from '@tanstack/react-table';
 import type { GridColumn, GridEngineCommands } from '@gridforge/react-core';
+import { createTable } from '@gridforge/react-core/table/createTable';
 import { DivHeaderRows } from '../../../packages/react/src/components/DivHeaderRows';
 import { TableHeaderRows } from '../../../packages/react/src/components/TableHeaderRows';
 
@@ -74,15 +74,16 @@ interface HarnessProps {
 }
 
 function Harness({ variant, displayRowCount, selectedVisibleCount, commands }: HarnessProps) {
-  const table = useReactTable({
-    data,
-    columns: columnGroup.map((c) => ({
-      id: c.id,
-      accessorKey: (c as any).accessorKey,
-      header: c.header as any,
-    })) as any,
-    getCoreRowModel: getCoreRowModel(),
-  });
+  const [table] = useState(() =>
+    createTable({
+      data,
+      columns: columnGroup.map((c) => ({
+        id: c.id,
+        accessorKey: (c as any).accessorKey,
+        header: c.header as any,
+      })) as any,
+    })
+  );
   const checkboxRowAnchorRef = useRef<number | null>(null);
   const shiftCheckboxRowRangeActiveRef = useRef(false);
   const shared = {

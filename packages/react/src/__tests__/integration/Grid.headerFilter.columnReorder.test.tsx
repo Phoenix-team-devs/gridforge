@@ -7,7 +7,7 @@
  *
  * Leaf
  * `columnId`s are stable across reorders; the tree is held in React state
- * (TanStack's `globalFilter`) and is unaffected by column reorder/pin.
+ * (the table model's `globalFilter`) and is unaffected by column reorder/pin.
  */
 import { describe, it, expect, afterEach } from 'vitest';
 import React from 'react';

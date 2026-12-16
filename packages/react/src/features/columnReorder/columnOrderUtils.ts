@@ -13,7 +13,7 @@ export const ROW_SELECTION_CHECKBOX_COLUMN_ID = '__gf_row_select__';
  * positions. When `columnOrder` is empty, returns a shallow copy of the
  * natural array.
  *
- * Used by the renderer pipeline (Grid.tsx) to apply TanStack
+ * Used by the renderer pipeline (Grid.tsx) to apply the table model's
  * `state.columnOrder` to `columnsWithSelection` BEFORE pinned-pane
  * partitioning.
  */

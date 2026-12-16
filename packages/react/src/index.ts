@@ -52,6 +52,25 @@ export type {
   GridTextOverflowConfig,
 } from '@gridforge/react-core';
 
+// The table model types a renderer, handler or comparator receives (TanStack Table's shape).
+export type {
+  ColumnDef,
+  Row,
+  Cell,
+  Column,
+  Header,
+  HeaderGroup,
+  Table,
+  CellContext,
+  HeaderContext,
+  RowModel,
+  SortingFn,
+  BuiltInSortingFn,
+  SortingState,
+  ColumnSort,
+  AccessorFn,
+} from '@gridforge/react-core';
+
 export { useGridContext } from '@gridforge/react-core';
 export { useGridPremiumEngine } from './engine/useGridPremiumEngine';
 export { useGridEditing, useGridSelection, useGridNavigation, useGridColumns, useVirtualization } from '@gridforge/react-core';

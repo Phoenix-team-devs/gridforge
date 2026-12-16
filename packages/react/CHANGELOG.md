@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** `@tanstack/react-table` is no longer a peer dependency. The grid has its own table model, and its types keep TanStack Table v8's names (`ColumnDef`, `Row`, `Column`, `Header`, `Table`, `SortingFn`, `SortingState` and others), exported from `@gridforge/react`. Sorting, filtering, column order and header groups work as before. You can remove `@tanstack/react-table` from your app unless your own code imports it.
+- **Breaking:** the `row`, `column`, `header` and `table` objects a custom renderer receives now have only what the grid uses: ids, values, `original`, sizes, header groups, sorting, the global filter, column order, and a few helpers such as `row.getLeafRows()`, `column.getIndex()` and `table.getRowCount()`. TanStack's row selection, expansion, grouping, pinning, sizing, visibility, pagination, faceting and column filter methods are gone. They did not change what the grid shows. Calling one now fails to type-check and throws.
+- Instead of those methods, read pinning from the `pinned` field of your own column definitions, widths from `column.getSize()`, and filters from `ref.getFilterModel()`. Row selection has no public read API yet.
+- Column keys the grid never used (`enableHiding`, `enablePinning`, `filterFn` and similar) are still accepted and ignored.
+
 ### Fixed
 
 - With pinned columns, the grid's ARIA structure is valid and the accessibility tree exposes each row once, across the panes. Pinned cells used to sit in `role="presentation"` rows, outside any row, so accessibility checkers reported them and a screen reader could not move from a pinned cell along its row. Each logical row is now one `role="row"` that owns the other panes' parts with `aria-owns` ([#12](https://github.com/Phoenix-team-devs/gridforge/issues/12)).

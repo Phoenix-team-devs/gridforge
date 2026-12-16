@@ -6,8 +6,8 @@
  *   "Grid.headerFilter.filterSortComposition — filter applies before sort"
  *
  * Filter applies
- * first, sort applies to the post-filter row set (TanStack pipeline default
- * `getFilteredRowModel` → `getSortedRowModel`). Both filter and sort co-exist
+ * first, sort applies to the post-filter row set (the table model's
+ * `getFilteredRowModel`, then `getSortedRowModel`). Both filter and sort co-exist
  * cleanly — applying both produces a row set that is BOTH filtered AND sorted.
  */
 import { describe, it, expect, afterEach } from 'vitest';
