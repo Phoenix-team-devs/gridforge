@@ -554,7 +554,7 @@ GridForge follows the [WAI-ARIA Authoring Practices "Data Grid" pattern](https:/
 
 ### ARIA grid pattern (currently shipped)
 
-The grid element exposes (it is `.gf-table-wrapper`, the element that holds the header and body rows; with pinned columns it is the first pane, see below). The live regions, the status bar and the quick-filter bar sit next to it inside `.gf-container`, outside the grid, because a grid may contain only rows:
+The grid element exposes (it is `.gf-unified-scroll`, the scroll container that holds the header and body rows; with pinned columns it is the first pane, see below). The live regions, the status bar, the quick-filter bar and the synthetic scroll bars sit next to it inside `.gf-container`, outside the grid, because a grid may contain only rows:
 
 - `role="grid"` — root grid semantic.
 - `aria-label` — the grid's accessible name, from `config.accessibility.label` (for example `{ accessibility: { label: 'Orders' } }`). Absent when not set. WAI-ARIA 1.2 lists an accessible name as required for the `grid` role.
@@ -568,7 +568,7 @@ Each rendered row carries:
 - `aria-rowindex={n+1}` (1-indexed per WAI-ARIA spec).
 - `aria-selected` reflecting `isRowSelected` when `selection.row` is enabled (`single` or `multi`).
 
-**Pinned columns: one row per logical row.** With pinned columns a row is drawn in up to three panes (left, center, right). Only the first pane's part (left if a column is pinned left, else center) is the `role="row"`, and it is also the pane that carries `role="grid"`. That row lists the other panes' parts of the same row in `aria-owns`; those parts are `role="none"` with an `id` and no `aria-rowindex` / `aria-selected`. So the accessibility tree exposes one row with the cells of all panes (left, then center, then right), and each row is counted once. Header rows and the inline filter row follow the same rule. The synthetic scroll bars are `aria-hidden` (mouse-only; the keyboard scrolls by moving the active cell).
+**Pinned columns: one row per logical row.** With pinned columns a row is drawn in up to three panes (left, center, right). Only the first pane's part (left if a column is pinned left, else center) is the `role="row"`, and it is also the pane that carries `role="grid"`. That row lists the other panes' parts of the same row in `aria-owns`; those parts are `role="none"` with an `id` and no `aria-rowindex` / `aria-selected`. So the accessibility tree exposes one row with the cells of all panes (left, then center, then right), and each row is counted once. Header rows and the inline filter row follow the same rule.
 
 Each body cell exposes, on its focusable `.gf-cell` element (the element that takes DOM focus, so a screen reader reads the focused cell as a cell with its value rather than a generic group (VoiceOver on macOS Chrome, 2026-12-01; the column name and position are not spoken on keyboard focus today); built-in cells, custom `renderCell` cells and the row-checkbox cell alike):
 

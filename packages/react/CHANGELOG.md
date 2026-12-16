@@ -14,8 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- `role="grid"` and its `aria-*` attributes (including the `config.accessibility.label` name) moved from `.gf-container` to `.gf-table-wrapper`, or, with pinned columns, to the first pane (`.gf-pane-left`, else `.gf-pane-center`). The live regions and the status bar are no longer inside the grid. The `data-*` attributes stay on `.gf-container`. Code that selects `[role="grid"]` to read the `data-*` attributes should select `.gf-container`.
-- Pinned-pane rows other than the first pane's are `role="none"`, and the inline filter row's cells are `role="gridcell"`. Without pinned columns the synthetic scroll bars are `aria-hidden`. With pinned columns, DOM queries scoped to `[role="grid"]` (for example Testing Library's `within(getByRole('grid'))`) see only the first pane's rows and cells, since DOM queries do not follow `aria-owns`; query cells from `.gf-container` instead.
+- `role="grid"` and its `aria-*` attributes (including the `config.accessibility.label` name) moved from `.gf-container` to the scroll container `.gf-unified-scroll`, or, with pinned columns, to the first pane (`.gf-pane-left`, else `.gf-pane-center`). The live regions, the status bar, the quick-filter bar and the synthetic scroll bars are no longer inside the grid. The `data-*` attributes stay on `.gf-container`. Code that selects `[role="grid"]` to read the `data-*` attributes should select `.gf-container`.
+- Pinned-pane rows other than the first pane's are `role="none"`, and the inline filter row's cells are `role="gridcell"`. With pinned columns, DOM queries scoped to `[role="grid"]` (for example Testing Library's `within(getByRole('grid'))`) see only the first pane's rows and cells, since DOM queries do not follow `aria-owns`; query cells from `.gf-container` instead.
 
 ## [0.9.3] - 2026-12-13
 

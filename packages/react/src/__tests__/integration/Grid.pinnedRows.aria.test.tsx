@@ -5,7 +5,7 @@
  * exposes exactly one `row` per logical row: the first pane's row (left, else centre) owns the
  * other panes' parts through `aria-owns`, and those parts are `role="none"`. The `role="grid"`
  * element holds only rows and rowgroups: the live regions, the status bar and the synthetic
- * scroll bars are outside it or hidden from assistive tech.
+ * scroll bars are outside it.
  */
 import { describe, it, expect, afterEach } from 'vitest';
 import React from 'react';
@@ -65,13 +65,12 @@ function accessibleRowOf(cell: Element, root: ParentNode): Element | null {
 }
 
 /**
- * A synthetic scroll bar is not a Tab stop. With pinned columns it is outside the grid element and
- * not `aria-hidden` (a click focuses it, and a focused element cannot be hidden); without pinned
- * columns it is inside the grid element, which may hold only rows, so it is `aria-hidden`.
+ * A synthetic scroll bar is not a Tab stop and sits outside the grid element on every layout. A click
+ * focuses it (an open editor blurs and saves), so it is not `aria-hidden`: a focused element cannot be.
  */
-function expectHiddenScrollbar(sb: Element, insideGrid = false): void {
-  if (insideGrid) expect(sb.getAttribute('aria-hidden')).toBe('true');
-  else expect(sb.getAttribute('aria-hidden')).toBeNull();
+function expectScrollbarOutsideGrid(sb: Element): void {
+  expect(sb.getAttribute('aria-hidden')).toBeNull();
+  expect(sb.closest('[role="grid"]')).toBeNull();
   expect(sb.getAttribute('tabindex')).toBe('-1');
 }
 
@@ -151,10 +150,10 @@ function expectOneRowPerLogicalRow(container: HTMLElement): void {
     }
   }
 
-  // Synthetic scroll bars are hidden from assistive tech.
+  // Synthetic scroll bars sit outside the grid element.
   const scrollbars = container.querySelectorAll('.gf-pane-vscrollbar, .gf-pane-hscrollbar');
   expect(scrollbars.length).toBeGreaterThan(0);
-  for (const sb of scrollbars) expectHiddenScrollbar(sb);
+  for (const sb of scrollbars) expectScrollbarOutsideGrid(sb);
 
   // Every column header is a `columnheader`, the row-checkbox header included.
   expect(container.querySelectorAll('[role="columnheader"]')).toHaveLength(5);
@@ -231,17 +230,18 @@ describe('pinned panes: one accessible row per logical row', () => {
   });
 
   for (const [pathName, base] of Object.entries({ virtual: V, 'non-virtual': {} })) {
-    it(`${pathName}, no pinned columns: the table wrapper is the grid, every row a row`, () => {
+    it(`${pathName}, no pinned columns: the scroll container is the grid, every row a row`, () => {
       const { container } = renderGrid(base as GridConfig);
       const grid = container.querySelector('[role="grid"]');
-      expect(grid?.classList.contains('gf-table-wrapper')).toBe(true);
+      expect(grid?.classList.contains('gf-unified-scroll')).toBe(true);
       expect(container.querySelector('.gf-container')?.hasAttribute('role')).toBe(false);
       expect(container.querySelectorAll('[role="none"], [aria-owns]')).toHaveLength(0);
       for (const cell of container.querySelectorAll('[role="gridcell"][data-row-index]')) {
         expect(cell.closest('[role="row"]')).not.toBeNull();
       }
       const scrollbars = container.querySelectorAll('.gf-pane-vscrollbar, .gf-pane-hscrollbar');
-      for (const sb of scrollbars) expectHiddenScrollbar(sb, true);
+      expect(scrollbars.length).toBeGreaterThan(0);
+      for (const sb of scrollbars) expectScrollbarOutsideGrid(sb);
     });
   }
   for (const [pathName, base] of Object.entries({ virtual: V, 'non-virtual': {} })) {

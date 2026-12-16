@@ -3440,12 +3440,11 @@ const GridForgeInner = forwardRef<GridRef, GridForgeProps>(
         )}
         <div
           className="gf-table-wrapper"
-          // The grid role sits on the element that holds the header and body rows, not on
-          // `.gf-container`: a grid may own only rows and rowgroups, and the live regions, the
-          // status bar and the quick-filter bar are siblings of this wrapper, outside the grid.
-          // With pinned columns it goes on the pane whose rows own the other panes' rows
-          // (PaneLayout, a11y/paneRows).
-          {...(threePaneLayout ? undefined : gridAria)}
+          // The grid role sits on the element that holds the header and body rows: the scroll
+          // container (UnifiedScrollLayout) or, with pinned columns, the pane whose rows own the
+          // other panes' rows (PaneLayout, a11y/paneRows). A grid may own only rows and rowgroups,
+          // so the live regions, the status bar, the quick-filter bar and the synthetic scroll
+          // bars stay outside it.
         >
           <ColumnWindowBoundary options={columnWindowOptions} apiRef={columnWindowApiRef}>
           {(columnWindow) => threePaneLayout && pinnedGroupWidths != null ? (
@@ -3577,6 +3576,7 @@ const GridForgeInner = forwardRef<GridRef, GridForgeProps>(
               scrollableRefCallback={unifiedScrollableRefCallback}
               unifiedHeaderRef={unifiedHeaderRef}
               unifiedScrollStyle={unifiedScrollStyle}
+              gridAria={gridAria}
               syntheticVScrollRef={syntheticVScrollRef}
               syntheticHScrollRef={syntheticHScrollRef}
               scrollbarInnerHeight={

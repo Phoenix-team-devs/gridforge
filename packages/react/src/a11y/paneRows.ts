@@ -67,5 +67,5 @@ export function buildPaneRowLinks(
   return { left: link('left'), center: link('center'), right: link('right') };
 }
 
-/** `role="grid"` and its attributes; on `.gf-table-wrapper`, or on the owner pane when pinned. */
+/** `role="grid"` and its attributes; on the scroll container `.gf-unified-scroll`, or on the owner pane when pinned. */
 export type GridAriaAttributes = React.AriaAttributes & { role: 'grid' };
