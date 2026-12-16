@@ -8,6 +8,27 @@ import type {
   InitializeOpts,
 } from './editorSessions';
 
+/**
+ * A click on another cell commits the engine edit buffer, not the editor's own state, so the editor writes one of
+ * these tokens there when the user toggles. A token never equals a cell's own text and does not depend on how
+ * `checkedValue` / `uncheckedValue` stringify (objects, `''`), so an untouched editor leaves the buffer alone.
+ */
+const CHECKED_TOKEN = '\u0000gf-checkbox-checked';
+const UNCHECKED_TOKEN = '\u0000gf-checkbox-unchecked';
+
+export const checkboxBufferToken = (checked: boolean): string =>
+  checked ? CHECKED_TOKEN : UNCHECKED_TOKEN;
+
+/** The configured value a buffer token stands for, or `null` when the buffer is not a token (not toggled). */
+export function checkboxValueFromBuffer(
+  buffer: string | undefined,
+  config: CheckboxEditorConfig
+): { value: unknown } | null {
+  if (buffer === CHECKED_TOKEN) return { value: config.checkedValue };
+  if (buffer === UNCHECKED_TOKEN) return { value: config.uncheckedValue };
+  return null;
+}
+
 export interface BooleanEditorProps {
   /** Added to / merged over the editor's root (`renderDefaultEditor`). */
   className?: string;
@@ -19,6 +40,8 @@ export interface BooleanEditorProps {
    */
   checkboxConfig: CheckboxEditorConfig;
   isEditing: boolean;
+  /** Engine edit buffer, kept in step so a click on another cell commits the toggle. */
+  setEditValue: (value: string) => void;
   onValueChange: (v: any) => void;
   onLiveValidateValue?: (v: any) => void;
   onCommitAndNavigate?: (direction: 'up' | 'down' | 'left' | 'right') => void;
@@ -48,6 +71,7 @@ export const BooleanEditor = forwardRef<EditorHandle, BooleanEditorProps>(
       value,
       checkboxConfig,
       isEditing,
+      setEditValue,
       onValueChange,
       onLiveValidateValue,
       onCommitAndNavigate,
@@ -82,12 +106,15 @@ export const BooleanEditor = forwardRef<EditorHandle, BooleanEditorProps>(
     useImperativeHandle(
       ref,
       () => ({
-        initialize({ value: v }: InitializeOpts) {
+        initialize({ value: v, editValue }: InitializeOpts) {
           // Initial checked state uses strict-equality
           // matching against `checkedValue` (not the legacy classifier). Tristate raw-text
           // fallback is unused here since the editor only opens for cells with
           // recognized checked/unchecked values.
-          const initialChecked = isChecked(v, checkboxConfigRef.current);
+          // A remount during the session (virtualised row) shows the toggle the buffer still holds.
+          const initialChecked =
+            editValue === CHECKED_TOKEN ||
+            (editValue !== UNCHECKED_TOKEN && isChecked(v, checkboxConfigRef.current));
           setBoolChecked(initialChecked);
           boolCheckedRef.current = initialChecked;
         },
@@ -193,6 +220,7 @@ export const BooleanEditor = forwardRef<EditorHandle, BooleanEditorProps>(
             const next = ev.target.checked;
             setBoolChecked(next);
             boolCheckedRef.current = next;
+            setEditValue(checkboxBufferToken(next));
             onLiveValidateValue?.(writtenValueForChecked(next));
           }}
           onKeyDown={handleBooleanKeyDown}

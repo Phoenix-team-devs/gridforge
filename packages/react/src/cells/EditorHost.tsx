@@ -636,6 +636,7 @@ export const EditorHost = memo<EditableCellProps>(
           value={value}
           checkboxConfig={checkboxConfig}
           isEditing={isEditing}
+          setEditValue={setEditValue}
           onValueChange={onValueChange}
           onLiveValidateValue={liveValidate}
           onCommitAndNavigate={onCommitAndNavigate}
