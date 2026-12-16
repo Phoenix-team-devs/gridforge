@@ -118,13 +118,16 @@ interface RenderOpts {
   pinned: boolean;
   count?: number;
   virtualization?: Record<string, unknown>;
+  /** `config.layout.rowHeight`; default 32. */
+  rowHeight?: number;
   quickFilter?: boolean;
 }
 
 async function renderGrid({
   pinned,
   count = 1000,
-  virtualization = { enabled: true, rowHeight: 32 },
+  virtualization = { enabled: true },
+  rowHeight = 32,
   quickFilter = false,
 }: RenderOpts) {
   const columns: GridColumn<Row>[] = [
@@ -159,6 +162,7 @@ async function renderGrid({
       onCellChange={vi.fn()}
       config={{
         virtualization,
+        layout: { rowHeight },
         headerFilter: { layout: 'inline' },
         ...(quickFilter ? { quickFilter: { enabled: true } } : {}),
       }}
@@ -182,9 +186,7 @@ async function filterName(ref: React.RefObject<GridRef | null>, value: string) {
   act(() => {
     api(ref).setFilterModel({
       type: 'and',
-      children: [
-        { type: 'filter', columnId: 'name', operator: 'contains', value } as FilterLeaf,
-      ],
+      children: [{ type: 'filter', columnId: 'name', operator: 'contains', value } as FilterLeaf],
     });
   });
   await settle();
@@ -375,7 +377,7 @@ describe('virtual scroll height follows the filtered row count', () => {
     try {
       const { container, ref } = await renderGrid({
         pinned: false,
-        virtualization: { enabled: true, rowHeight: 32, rowCount: 1000 },
+        virtualization: { enabled: true, rowCount: 1000 },
       });
       await filterName(ref, 'User 99');
       expect(spacerHeights(container)).toEqual(['32000px']);
@@ -392,7 +394,7 @@ describe('virtual scroll height follows the filtered row count', () => {
         const { container, ref, unmount } = await renderGrid({
           pinned,
           count: 40,
-          virtualization: { rowHeight: 32 },
+          virtualization: {},
         });
         await filterName(ref, 'User 1');
         const path = pinned ? 'Path 4' : 'Path 3';

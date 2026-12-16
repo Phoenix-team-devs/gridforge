@@ -6,7 +6,7 @@ import { render, cleanup, act } from '@testing-library/react';
 import { GridForge } from '@gridforge/react';
 import type { GridColumn, GridConfig } from '@gridforge/react';
 
-// A wrapped header grows to its text, unless `config.virtualization.headerHeight` is set: an
+// A wrapped header grows to its text, unless `config.layout.headerHeight` is set: an
 // explicit value is the exact header height, on all four render paths and in every pane.
 
 type Row = { id: number; name: string };
@@ -50,7 +50,7 @@ function titleRowHeight(container: HTMLElement, columnId: string): number {
   return parseFloat(cell.closest<HTMLElement>('[role="row"]')!.style.height);
 }
 
-describe('explicit virtualization.headerHeight against a wrapped header', () => {
+describe('explicit layout.headerHeight against a wrapped header', () => {
   let original: PropertyDescriptor | undefined;
 
   beforeEach(() => {
@@ -87,7 +87,10 @@ describe('explicit virtualization.headerHeight against a wrapped header', () => 
   afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
+    // jsdom defines `scrollHeight` on `Element.prototype`, so there is usually no own descriptor here:
+    // remove the stub instead of leaving it on `HTMLElement.prototype`.
     if (original) Object.defineProperty(HTMLElement.prototype, 'scrollHeight', original);
+    else delete (HTMLElement.prototype as { scrollHeight?: number }).scrollHeight;
   });
 
   async function mount(cols: GridColumn<Row>[], config: GridConfig<Row>) {
@@ -107,7 +110,8 @@ describe('explicit virtualization.headerHeight against a wrapped header', () => 
 
   const wrapConfig = (virtual: boolean, headerHeight?: number): GridConfig<Row> => ({
     textOverflow: { header: 'wrap' },
-    virtualization: { enabled: virtual, ...(headerHeight === undefined ? {} : { headerHeight }) },
+    virtualization: { enabled: virtual },
+    ...(headerHeight === undefined ? {} : { layout: { headerHeight } }),
   });
 
   // Every pane's title row: the pinned panes must agree with the centre.
@@ -144,7 +148,7 @@ describe('explicit virtualization.headerHeight against a wrapped header', () => 
     const grown = await mount(cols, {});
     expect(titleRowHeight(grown, 'name')).toBe(60);
     cleanup();
-    const fixed = await mount(cols, { virtualization: { headerHeight: 30 } });
+    const fixed = await mount(cols, { virtualization: {}, layout: { headerHeight: 30 } });
     expect(titleRowHeight(fixed, 'name')).toBe(30);
   });
 
@@ -153,7 +157,7 @@ describe('explicit virtualization.headerHeight against a wrapped header', () => 
   // over row 0 (with and without wrap).
   it.each([
     { name: 'wrap', config: wrapConfig(false, 30) },
-    { name: 'no wrap', config: { virtualization: { headerHeight: 30 } } },
+    { name: 'no wrap', config: { virtualization: {}, layout: { headerHeight: 30 } } },
   ])("$name: an explicit headerHeight is also the header cells' floor", async ({ config }) => {
     const c = await mount(columns(true), config);
     const grid = c.querySelector<HTMLElement>('.gf-container')!;

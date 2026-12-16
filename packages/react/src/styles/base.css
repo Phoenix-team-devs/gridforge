@@ -91,7 +91,7 @@
 .gf-unified-header {
   background: var(--gf-header-background, #f8fafc);
   /* box-shadow instead of border-bottom: border-bottom adds 1px to offsetHeight, making
-     the actual header height > config.virtualization.headerHeight (default 40). TanStack
+     the actual header height > config.layout.headerHeight (default 40). TanStack
      uses paddingStart = headerHeight to position rows; an extra pixel from border-bottom
      causes row 0 to appear 1px behind the header when scrolled to the top. box-shadow
      achieves the same visual separator without contributing to the element's height.
@@ -1054,7 +1054,7 @@ td.gf-table-cell {
    * Table cells ignore `min-height`; in the pinned `<table>` header the title row is a flex box
    * with the exact `titleRowHeight` (below), so it does not size to its cells. Both
    * paths receive the measured `titleRowHeight` in wrap mode unless `headerHeight` is
-   * explicit. This is what the clip note above anticipated. An explicit `config.virtualization.headerHeight` sets
+   * explicit. This is what the clip note above anticipated. An explicit `config.layout.headerHeight` sets
    * `--gf-header-cell-min-height` on the container (`initial` otherwise, so nested grids do not inherit it), so a value below the theme height lowers the
    * floor too and the cells stay inside the title row instead of hanging over row 0. */
   min-height: var(--gf-header-cell-min-height, var(--gf-header-height, 40px));

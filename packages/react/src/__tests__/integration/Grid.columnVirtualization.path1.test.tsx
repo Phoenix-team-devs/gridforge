@@ -185,7 +185,7 @@ describe('Grid column virtualization — Path 1 (virtual rows, pinned columns)',
           getCellValue={getCellValue(rows)}
           onCellChange={() => {}}
           config={{
-            virtualization: { enabled: true, rowHeight: 32 },
+            virtualization: { enabled: true }, layout: { rowHeight: 32 },
             pinnedColumns: { left: ['c0', 'c1'], right: ['c62', 'c63'] },
             columnVirtualization: { enabled: true, overscan: 2, activationColumnCount: 50 },
           }}
@@ -284,7 +284,7 @@ describe('Grid column virtualization — Path 1 (virtual rows, pinned columns)',
           getCellValue={getCellValue(rows)}
           onCellChange={() => {}}
           config={{
-            virtualization: { enabled: true, rowHeight: 32 },
+            virtualization: { enabled: true }, layout: { rowHeight: 32 },
             pinnedColumns: { left: ['c0', 'c1'], right: ['c62', 'c63'] },
             columnVirtualization: { enabled: true, overscan: 2, activationColumnCount: 50 },
           }}
@@ -404,7 +404,7 @@ describe('Grid column virtualization — Path 1 (virtual rows, pinned columns)',
           getCellValue={getCellValue(rows)}
           onCellChange={() => {}}
           config={{
-            virtualization: { enabled: true, rowHeight: 32 },
+            virtualization: { enabled: true }, layout: { rowHeight: 32 },
             pinnedColumns: { left: ['c0', 'c1'], right: ['c62', 'c63'] },
             columnVirtualization: { enabled: true, overscan: 2, activationColumnCount: 50 },
             editing: { enabled: true, activation: ['double-click'] },
@@ -522,7 +522,7 @@ describe('Grid column virtualization — Path 1 (virtual rows, pinned columns)',
         getCellValue={getCellValue(rows)}
         onCellChange={() => {}}
         config={{
-          virtualization: { enabled: true, rowHeight: 32 },
+          virtualization: { enabled: true }, layout: { rowHeight: 32 },
           pinnedColumns: { left: ['c0', 'c1'], right: ['c62', 'c63'] },
           columnVirtualization: { enabled: false },
         }}
@@ -591,7 +591,7 @@ describe('Grid column virtualization — Path 1 (virtual rows, pinned columns)',
           getCellValue={getCellValue(rows)}
           onCellChange={() => {}}
           config={{
-            virtualization: { enabled: true, rowHeight: 32 },
+            virtualization: { enabled: true }, layout: { rowHeight: 32 },
             pinnedColumns: { left: ['c0', 'c1'], right: ['c62', 'c63'] },
             columnVirtualization: { enabled: true, overscan: 2, activationColumnCount: 50 },
           }}
@@ -666,7 +666,7 @@ describe('Grid column virtualization — Path 1 (virtual rows, pinned columns)',
           getCellValue={getCellValue(rows)}
           onCellChange={() => {}}
           config={{
-            virtualization: { enabled: true, rowHeight: 32 },
+            virtualization: { enabled: true }, layout: { rowHeight: 32 },
             pinnedColumns: { left: ['c0'], right: ['c41'] },
           }}
           style={{ width: 1500, height: 400 }}

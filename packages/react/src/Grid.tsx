@@ -1979,12 +1979,12 @@ const GridForgeInner = forwardRef<GridRef, GridForgeProps>(
     // way whether or not rows are virtualized. This covers the header
     // as well as the row.
     //
-    // An explicit `config.virtualization.headerHeight` wins over growth: the header is then
+    // An explicit `config.layout.headerHeight` wins over growth: the header is then
     // exactly that tall on every path and wrapped text beyond it is clipped. Without it the
     // header starts at the theme height and grows to its tallest wrapped label. "Explicit" is
     // the engine's rule (`resolveVirtualHeightPx`): a finite number; anything else falls back to
     // the theme, so `effectiveVirtualizationConfig.headerHeight` (always filled) cannot tell.
-    const explicitHeaderHeight = config?.virtualization?.headerHeight;
+    const explicitHeaderHeight = config?.layout?.headerHeight;
     const hasExplicitHeaderHeight =
       typeof explicitHeaderHeight === 'number' && Number.isFinite(explicitHeaderHeight);
     const headerAutoHeightActive = useMemo(

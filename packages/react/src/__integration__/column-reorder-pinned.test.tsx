@@ -352,8 +352,8 @@ function gridElement5(o: Render5Options, onColumnOrderChanged = vi.fn()) {
       renderCell={o.renderCell}
       config={{
         columnReorder: { enabled: true },
-        virtualization:
-          o.path === 1 ? { enabled: true, rowHeight: 40, overscan: 2 } : { enabled: false },
+        virtualization: o.path === 1 ? { enabled: true, overscan: 2 } : { enabled: false },
+        ...(o.path === 1 ? { layout: { rowHeight: 40 } } : {}),
         ...(o.pinnedColumns ? { pinnedColumns: o.pinnedColumns } : {}),
       }}
       style={{ width: 800, height: 300 }}

@@ -205,9 +205,9 @@ config={{
   virtualization: {
     // enabled: omitted -> automatic (recommended)
     rowVirtualizationThreshold: 200,  // raise the auto-on point
-    rowHeight: 40,
     overscan: 5,
   },
+  layout: { rowHeight: 40 },  // row height applies with or without virtualization
 }}
 ```
 
@@ -746,8 +746,6 @@ config?: {
   virtualization?: {
     enabled?: boolean;                     // OMIT to let the grid decide (see below); an explicit value always wins
     rowVirtualizationThreshold?: number;   // default 50 — auto-enable when rowCount exceeds this
-    rowHeight?: number;
-    headerHeight?: number;                 // OMIT to let a wrapped header grow to its text; an explicit value is the exact header height (wrapped text beyond it is clipped)
     overscan?: number;                     // default 10; rows rendered above and below the visible rows; 0 = none (rows can briefly show the previous row's text while scrolling)
   };
   columnVirtualization?: {
@@ -758,6 +756,8 @@ config?: {
   layout?: {
     mode?: 'fit-content' | 'fill-last-column' | 'fill-all-columns' | 'fill-specific-column';
     fillColumnId?: string;  // when mode is 'fill-specific-column'
+    rowHeight?: number;     // px, every render path; OMIT to use the theme / density row height
+    headerHeight?: number;  // px, every render path; OMIT to let a wrapped header grow to its text; an explicit value is the exact header height (wrapped text beyond it is clipped)
   };
   columnResize?: {
     enabled?: boolean;   // default true; gates drag-resize and Alt+Left/Right keyboard step
@@ -1126,7 +1126,7 @@ These two cells show a value whose first non-space character is `=` (unevaluated
 - **Grid default:** `config.textOverflow?: { header?: 'truncate' | 'wrap'; cell?: 'truncate' | 'wrap' }` — omitted keys default to **`truncate`**.
 - **Per-column override:** `column.meta.textOverflow` with the same shape; **per-axis** values override `config.textOverflow` for that column.
 
-**Custom `renderCell`**, **custom `renderHeader`** and **`header` as a function** (TanStack header renderer) follow the same setting as built-in text: with `truncate` they stay on one line with an ellipsis, with `wrap` they wrap and the row or header grows to fit (rows above the virtualization threshold do not grow yet). An explicit `config.virtualization.headerHeight` is the exact header height instead: the header does not grow past it. The ellipsis applies to inline content such as text or a `<span>`; content in its own flex or inline-block box is clipped at the edge instead.
+**Custom `renderCell`**, **custom `renderHeader`** and **`header` as a function** (TanStack header renderer) follow the same setting as built-in text: with `truncate` they stay on one line with an ellipsis, with `wrap` they wrap and the row or header grows to fit (rows above the virtualization threshold do not grow yet). An explicit `config.layout.headerHeight` is the exact header height instead: the header does not grow past it. The ellipsis applies to inline content such as text or a `<span>`; content in its own flex or inline-block box is clipped at the edge instead.
 
 ## Sorting (Basic)
 

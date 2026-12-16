@@ -32,7 +32,7 @@ function focusedSet(container: HTMLElement): string[] {
 }
 
 const config = {
-  virtualization: { enabled: true, rowHeight: 40 },
+  virtualization: { enabled: true }, layout: { rowHeight: 40 },
   selection: { cell: 'multi' as const },
   contextMenu: { enabled: false },
   columnReorder: { enabled: true },

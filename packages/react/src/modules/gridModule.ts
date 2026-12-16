@@ -142,9 +142,9 @@ export interface GridInteractionContext {
   getWrappedRowHeight: (rowIndex: number) => number | undefined;
   /** Header height as laid out (measured, or the title row's own height). */
   effectiveHeaderHeight: number;
-  /** Configured row height (`config.virtualization.rowHeight`). */
+  /** Configured row height (`config.layout.rowHeight`). */
   rowHeight: number | undefined;
-  /** Configured header height (`config.virtualization.headerHeight`). */
+  /** Configured header height (`config.layout.headerHeight`). */
   headerHeight: number | undefined;
   /** Measured height of the unified header; 0 when not measured. */
   unifiedHeaderHeight: number;

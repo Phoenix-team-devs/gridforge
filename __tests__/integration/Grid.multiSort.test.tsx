@@ -762,7 +762,7 @@ describe('Grid multi-column sorting', () => {
           onCellChange={() => {}}
           config={{
             pinnedColumns: { left: ['name'] },
-            virtualization: { enabled: false, rowHeight: 32 },
+            virtualization: { enabled: false }, layout: { rowHeight: 32 },
           }}
           style={{ height: 180 }}
         />
@@ -801,7 +801,7 @@ describe('Grid multi-column sorting', () => {
           onSortChanged={onSortChanged}
           config={{
             pinnedColumns: { left: ['id'] },
-            virtualization: { enabled: false, rowHeight: 32 },
+            virtualization: { enabled: false }, layout: { rowHeight: 32 },
           }}
           style={{ height: 180 }}
         />

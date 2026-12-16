@@ -88,7 +88,7 @@ function Harness({ columnCount }: { columnCount: number }) {
       getCellValue={(rowIndex, columnId) => (rows[rowIndex] as Record<string, unknown>)[columnId]}
       onCellChange={() => {}}
       config={{
-        virtualization: { enabled: true, rowHeight: 40 },
+        virtualization: { enabled: true }, layout: { rowHeight: 40 },
         pinning: { enabled: true } as any,
       }}
     />

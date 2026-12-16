@@ -9,11 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- With `textOverflow.header: 'wrap'` (or a column's `meta.textOverflow.header: 'wrap'`), an explicit `config.virtualization.headerHeight` is now the exact header height on every render path, and wrapped header text beyond it is clipped. Before, the header still grew past it to fit its text. Without `headerHeight` nothing changes: the header grows to its tallest wrapped label. To keep the growing header, remove `headerHeight`.
+- **Breaking:** `rowHeight` and `headerHeight` moved from `config.virtualization` to `config.layout`, since they size rows and the header on every render path, with or without virtualization. The old keys are no longer read. Replace `config.virtualization.rowHeight` / `headerHeight` with `config.layout.rowHeight` / `headerHeight`.
+- With `textOverflow.header: 'wrap'` (or a column's `meta.textOverflow.header: 'wrap'`), an explicit `config.layout.headerHeight` is now the exact header height on every render path, and wrapped header text beyond it is clipped. Before, the header still grew past it to fit its text. Without `headerHeight` nothing changes: the header grows to its tallest wrapped label. To keep the growing header, remove `headerHeight`.
 
 ### Fixed
 
-- A `config.virtualization.headerHeight` below the theme's header height no longer leaves the header cells at the theme height, hanging over the first row: the header cells now take the explicit height too, with or without `textOverflow.header: 'wrap'`: with an explicit `headerHeight` the header row clips its cells vertically (so a value smaller than their padding stays inside the header) and the header focus ring is drawn inside the cell.
+- A `config.layout.headerHeight` below the theme's header height no longer lets the header cells overlap the first row. The header cells now take that height, and the header focus ring is drawn inside the cell.
 - Toggling the built-in checkbox editor and then clicking another cell now saves the toggle, like a text edit. It used to restore the old value. Enter, Tab, Escape and a click outside the grid are unchanged.
 
 ## [0.9.3] - 2026-12-13

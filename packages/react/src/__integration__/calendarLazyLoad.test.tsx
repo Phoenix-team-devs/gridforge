@@ -398,7 +398,7 @@ function renderGrid(opts: { virtual: boolean; pinned: boolean }) {
         editing: { enabled: true, mode: 'inline', activation: ['double-click', 'enter', 'typing'] },
         formatting: { defaultLocale: 'en-US' },
         headerFilter: { enabled: true, layout: 'inline' },
-        virtualization: { enabled: opts.virtual, rowHeight: 32, overscan: 2 },
+        virtualization: { enabled: opts.virtual, overscan: 2 }, layout: { rowHeight: 32 },
         ...(opts.pinned ? { pinnedColumns: { left: ['name'] } } : {}),
       }}
     />
