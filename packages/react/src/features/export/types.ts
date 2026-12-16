@@ -205,7 +205,10 @@ export interface ExportContext<TData = any, TRow = any> {
   /** Grid configuration */
   config?: GridConfig<TData>;
 
-  /** Optional: filtered row indices (for future filtering support) */
+  /**
+   * Row indices to export, in export order. The grid passes the rows it shows: what is left
+   * after filtering, in the displayed (sorted) order. Absent, every row is exported in data order.
+   */
   filteredRowIndices?: number[];
 
   /**

@@ -836,7 +836,7 @@ Use a ref to control the grid imperatively:
 | `redo()` | Redo the most recently undone mutation. Returns `true` if a mutation was redone; `false` on empty redo stack or when `config.undoRedo.enabled === false`. Never throws. |
 | `canUndo()` | Pure read of undo-stack non-emptiness. Returns `false` when `config.undoRedo.enabled === false`. No side effects. Useful for enabling/disabling consumer-side undo buttons. |
 | `canRedo()` | Pure read of redo-stack non-emptiness. Returns `false` when `config.undoRedo.enabled === false`. No side effects. |
-| `export(options)` | Export grid data. CSV (Basic); Excel/PDF require Pro license. |
+| `export(options)` | Export the rows the grid shows, in displayed order. CSV (Basic); Excel/PDF require Pro license. |
 
 Cells are marked as “changed” when their value is committed and differs from the previous value (e.g. after edit or paste). Use `clearChangedCells` or `removeChangedCell` to reset dirty state (e.g. after saving).
 
@@ -851,6 +851,9 @@ const gridRef = useRef<GridRef>(null);
 // ...
 await gridRef.current?.export({ format: 'csv' });
 ```
+
+The file holds the rows the grid shows: rows hidden by a filter are left out, and rows are written in
+the order they are displayed after sorting. With no sort and no filter, every row is written in data order.
 
 CSV export is built in and needs no opt-in. Excel (`.xlsx`) and PDF export are Pro features (see the
 [Pro README](../react-pro/README.md#export-excel-and-pdf-pro)). Without `@gridforge/react-pro`,

@@ -3005,6 +3005,9 @@ const GridForgeInner = forwardRef<GridRef, GridForgeProps>(
           rowCount,
           rows,
           config,
+          // The rows the grid shows, in the order it shows them (after filter and sort).
+          // Read only by export; the cast keeps the public `ExportContext` type unchanged.
+          filteredRowIndices: displayToRaw as number[],
           formulasEnabled,
         }) as (options: unknown) => Promise<unknown>,
       }),
@@ -3015,6 +3018,7 @@ const GridForgeInner = forwardRef<GridRef, GridForgeProps>(
         enhancedColumns,
         rowCount,
         rows,
+        displayToRaw,
         config,
         formulasEnabled,
       ]

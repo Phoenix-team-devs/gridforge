@@ -61,7 +61,7 @@ export class ExportManager {
       options.onProgress?.({
         phase: 'collecting',
         percent: 0,
-        totalRows: context.rowCount,
+        totalRows: context.filteredRowIndices?.length ?? context.rowCount,
       });
 
       const data = await collectExportData(context, options);
