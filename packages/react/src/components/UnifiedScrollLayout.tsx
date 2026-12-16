@@ -439,8 +439,9 @@ export function UnifiedScrollLayout({
     {/* Synthetic vertical scrollbar — absolutely positioned at right edge of .gf-table-wrapper.
         Same pattern as the pinned path; inner div height sets scroll range. */}
     {/* Scrollable, so Chrome makes it a Tab stop; Tab belongs to the cells. */}
-    {/* Hidden from assistive tech, as on the pinned path (PaneLayout): a mouse-only duplicate
-        of the body's own scrolling inside the grid. */}
+    {/* Hidden from assistive tech: unlike the pinned path, these bars sit inside the grid element,
+        which may hold only rows. Known: a click focuses it, and Chrome then logs that it blocked
+        aria-hidden on a focused element. */}
     <div
       ref={syntheticVScrollRef}
       className="gf-pane-vscrollbar"

@@ -146,14 +146,13 @@ export function PaneLayout({
 
       {/* Synthetic full-height vertical scrollbar — sits at the table's right edge so the
           scroll track spans the full table height. Inner div height sets the scroll range. */}
-      {/* Scrollable, so Chrome makes it a Tab stop; Tab belongs to the cells. A mouse-only
-          duplicate of the panes' own scrolling, so it is hidden from assistive tech. A click
-          still focuses it (tabIndex -1, not a Tab stop) so an open editor blurs and saves. */}
+      {/* Scrollable, so Chrome makes it a Tab stop; Tab belongs to the cells. A click
+          focuses it (tabIndex -1, not a Tab stop) so an open editor blurs and saves; so it must
+          not be aria-hidden (a focused element cannot be hidden). */}
       <div
         ref={syntheticVScrollRef}
         className="gf-pane-vscrollbar"
         tabIndex={-1}
-        aria-hidden="true"
       >
         <div style={{ height: scrollbarInnerHeight, width: 1 }} />
       </div>
@@ -165,7 +164,6 @@ export function PaneLayout({
       ref={syntheticHScrollRef}
       className="gf-pane-hscrollbar"
       tabIndex={-1}
-      aria-hidden="true"
       style={{
         left: leftTotalWidth,
         right: rightTotalWidth,

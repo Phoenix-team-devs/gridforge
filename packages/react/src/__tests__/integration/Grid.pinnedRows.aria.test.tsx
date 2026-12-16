@@ -64,9 +64,14 @@ function accessibleRowOf(cell: Element, root: ParentNode): Element | null {
   return owners.length === 1 ? owners[0]! : null;
 }
 
-/** A synthetic scroll bar is hidden from assistive tech and is not a Tab stop. */
-function expectHiddenScrollbar(sb: Element): void {
-  expect(sb.getAttribute('aria-hidden')).toBe('true');
+/**
+ * A synthetic scroll bar is not a Tab stop. With pinned columns it is outside the grid element and
+ * not `aria-hidden` (a click focuses it, and a focused element cannot be hidden); without pinned
+ * columns it is inside the grid element, which may hold only rows, so it is `aria-hidden`.
+ */
+function expectHiddenScrollbar(sb: Element, insideGrid = false): void {
+  if (insideGrid) expect(sb.getAttribute('aria-hidden')).toBe('true');
+  else expect(sb.getAttribute('aria-hidden')).toBeNull();
   expect(sb.getAttribute('tabindex')).toBe('-1');
 }
 
@@ -236,7 +241,7 @@ describe('pinned panes: one accessible row per logical row', () => {
         expect(cell.closest('[role="row"]')).not.toBeNull();
       }
       const scrollbars = container.querySelectorAll('.gf-pane-vscrollbar, .gf-pane-hscrollbar');
-      for (const sb of scrollbars) expectHiddenScrollbar(sb);
+      for (const sb of scrollbars) expectHiddenScrollbar(sb, true);
     });
   }
   for (const [pathName, base] of Object.entries({ virtual: V, 'non-virtual': {} })) {
