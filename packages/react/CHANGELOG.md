@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- Clicking inside a cell that is being edited, but outside its editor's control (for example beside a `boolean` checkbox), no longer moves focus from the editor to the cell. Previously, double-clicking a `boolean` cell that was already being edited left Space unable to toggle the checkbox.
+- Clicking inside a cell that is being edited, but outside its editor's control (for example beside a `boolean` checkbox), no longer moves focus from the editor to the cell. Previously, double-clicking a `boolean` cell that was already being edited left Space unable to toggle the checkbox. Such a click also no longer selects the cell as a one-cell range, which drew a thin extra ring around the open editor.
 - Toggling the built-in checkbox editor and then clicking another cell now saves the toggle, like a text edit. It used to restore the old value. Enter, Tab, Escape and a click outside the grid are unchanged.
 
 ## [0.9.3] - 2026-12-13

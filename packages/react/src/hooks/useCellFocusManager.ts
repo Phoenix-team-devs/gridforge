@@ -330,7 +330,8 @@ export function useCellFocusManager({
         // click of a double-click schedules this frame, then the double-click opens the editor
         // and the editor takes focus: leave focus in that editor. An editor that took no focus
         // (nothing focusable in it) still gets the cell, so focus never falls to the page body.
-        const nowEditing = engineStateRef.current.editingCell;
+        // A cancelled edit is not editing here either (see the guard at the top).
+        const nowEditing = opts?.editCancelled ? null : engineStateRef.current.editingCell;
         const active = typeof document !== 'undefined' ? document.activeElement : null;
         if (
           nowEditing?.rowIndex === rowIndex &&

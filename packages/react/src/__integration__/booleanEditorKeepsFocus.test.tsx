@@ -86,6 +86,21 @@ describe('boolean editor keeps focus on a second double-click', () => {
     button.remove();
   });
 
+  it('a press beside the checkbox keeps its default when the editor does not have focus', async () => {
+    const { container } = renderGrid();
+    act(() => doubleClick(cellAt(container, 1, 'active')));
+    await flushTimers();
+    const cb = checkboxIn(container, 1);
+    expect(cb).not.toBeNull();
+    // An editor that holds no focus (a blur would close this one, so the focus is faked): the
+    // press may focus the cell, so the keyboard does not stay outside the grid.
+    vi.spyOn(document, 'activeElement', 'get').mockReturnValue(document.body);
+    const editorRoot = container.querySelector(
+      '[data-row-index="1"][data-column-id="active"] .gf-cell-boolean-editor'
+    ) as HTMLElement;
+    expect(fireEvent.mouseDown(editorRoot, { detail: 1 })).toBe(true);
+  });
+
   // A press can close the editor, so each case starts from a freshly opened one.
   it.each([
     ['another column of the editing row', 1, 'id'],

@@ -163,11 +163,21 @@ export function useGridEventHandlers({
       if (earlyReturnInsideEditor) return;
       // A press on the editing cell outside its control (the space around a checkbox) would
       // focus the cell element itself: the editor stays open but no longer has the keyboard.
+      // Like a press on the control, it starts no cell gesture: the one-cell range a press
+      // schedules would be drawn around the open editor as a second, thin ring.
       if (inEditingCell) {
         const focusable = target.closest(
-          'input, textarea, select, button, a[href], [contenteditable], [tabindex]'
+          'input, textarea, select, button, a[href], area[href], summary, iframe, audio[controls], video[controls], [contenteditable], [tabindex]'
         );
-        if (focusable?.classList.contains('gf-cell')) e.preventDefault();
+        // Only keep focus where it is when the editor already has it; an editor that took no
+        // focus lets the press focus the cell, so the keyboard never stays outside the grid.
+        if (
+          focusable?.classList.contains('gf-cell') &&
+          focusable.contains(document.activeElement)
+        ) {
+          e.preventDefault();
+        }
+        return;
       }
       cellMouseDownBehavior(
         rowIndex,

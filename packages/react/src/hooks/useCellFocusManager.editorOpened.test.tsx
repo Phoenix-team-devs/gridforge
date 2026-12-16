@@ -55,7 +55,18 @@ function setup() {
     frames.shift()!(0);
     return input;
   };
-  return { cell, scheduleThenEdit };
+  /** Escape on the open editor of cell 0:a: the restore call says the edit is cancelled while
+   * the engine state still names the cell, and its input still has focus. */
+  const cancelThenRestore = () => {
+    editingCell = { rowIndex: 0, columnId: 'a' };
+    rerender();
+    const input = cell(0, 'a').querySelector('input')!;
+    input.focus();
+    result.current.focusCellDom(0, 'a', { editCancelled: true });
+    expect(frames.length).toBe(1);
+    frames.shift()!(0);
+  };
+  return { cell, scheduleThenEdit, cancelThenRestore };
 }
 
 describe('focusCellDom frame and an editor opened before it runs', () => {
@@ -80,6 +91,12 @@ describe('focusCellDom frame and an editor opened before it runs', () => {
   it('still focuses the cell when the same column of another row is editing', () => {
     const { cell, scheduleThenEdit } = setup();
     scheduleThenEdit({ rowIndex: 1, columnId: 'a' }, 'target');
+    expect(document.activeElement).toBe(cell(0, 'a'));
+  });
+
+  it('focuses the cell after a cancelled edit, though the engine still names it as editing', () => {
+    const { cell, cancelThenRestore } = setup();
+    cancelThenRestore();
     expect(document.activeElement).toBe(cell(0, 'a'));
   });
 });
