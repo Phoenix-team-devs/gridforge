@@ -8,12 +8,12 @@
  *   - Promoted drag uses `setPointerCapture()` + document-level `pointermove`/
  *     `pointerup`/`pointercancel`/`keydown` listeners.
  *   - On `pointerup` past the source column's drop position, the hook computes a
- *     new column-id sequence and calls the `commit` callback (TanStack
+ *     new column-id sequence and calls the `commit` callback (the table model's
  *     `setColumnOrder`). On ESC / `pointercancel` / no-movement, the drop is a
  *     no-op (no commit, no callback emission).
  *
  * The hook owns ephemeral drag state (drag-state ref + a single `tick` `useState`
- * to drive overlay/indicator re-renders during pointermove). TanStack
+ * to drive overlay/indicator re-renders during pointermove). The table model's
  * `state.columnOrder` is NOT mutated mid-drag — the `columnOrderKey`
  * selection-clear effect at `Grid.tsx:658-673` only fires on commit.
  *

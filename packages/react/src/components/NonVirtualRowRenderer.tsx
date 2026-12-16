@@ -1,5 +1,5 @@
 import React from 'react';
-import type { Table } from '@tanstack/react-table';
+import type { Table } from '@gridforge/react-core';
 import { getRowCellById } from './lazyCellLookup';
 import type {
   GridColumn,
@@ -403,7 +403,7 @@ function NonVirtualRowRendererInner({
 
         // `rowIndex` (and `data-row-index`) emitted by both renderers is the
         // DISPLAY position (`[0, displayRowCount)`), aligning
-        // NonVirtualRowRenderer with PooledVirtualRowRenderer. TanStack's
+        // NonVirtualRowRenderer with PooledVirtualRowRenderer. The table model's
         // `row.index` (RAW data position) is preserved verbatim for row
         // identity / key generation purposes — only the `rowIndex` propagated
         // to event handlers and the `data-row-index` attribute switch.

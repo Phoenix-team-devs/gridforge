@@ -227,7 +227,7 @@ export interface UseGridEngineOptions<TData = any> {
    *
    * Passed as a getter (not a value) so navigation callbacks are not
    * recreated on every filter/sort gesture — the value is read at call time.
-   * When absent (test fixtures without a TanStack table), navigation falls
+   * When absent (test fixtures without a table), navigation falls
    * back to the RAW `rowCount` — correct under no-filter/no-sort.
    */
   getDisplayRowCount?: () => number;
@@ -243,7 +243,7 @@ export interface UseGridEngineOptions<TData = any> {
    *
    * Passed as a function (not a map) so the selection callbacks stay
    * referentially stable across filter/sort gestures. When absent (test fixtures
-   * with no TanStack table) translation degenerates to the identity, which is
+   * with no table) translation degenerates to the identity, which is
    * correct under no-filter/no-sort.
    */
   displayRowIndexToRawStrict?: (displayIdx: number) => number;
