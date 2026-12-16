@@ -18,6 +18,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Why: the removed methods read TanStack's internal state, which the grid never used, so they did not reflect the grid's own selection, pinning or column widths (`column.toggleVisibility(false)` hid the header but left the column's cells in the body).
   - Instead: read pinning from the `pinned` field of your own `GridColumn` definitions (match them with `props.header.column.id` in `renderHeader`), widths from `column.getSize()` or `header.getSize()` (the width before a fill layout stretches the last column), and filters from `ref.getFilterModel()` with `onFilterChanged`. Row selection has no public read API yet.
 
+### Fixed
+
+- Toggling the built-in checkbox editor and then clicking another cell now saves the toggle, like a text edit. It used to restore the old value. Enter, Tab, Escape and a click outside the grid are unchanged.
+
 ## [0.9.3] - 2026-12-13
 
 ### Fixed

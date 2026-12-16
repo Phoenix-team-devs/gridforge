@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import type React from 'react';
-import { parseNumber } from '@gridforge/core';
+import { parseNumber, resolveColumnEditor } from '@gridforge/core';
+import { checkboxValueFromBuffer } from '../cells/BooleanEditor';
 import {
   valuesEqual,
   getColumnId,
@@ -359,6 +360,13 @@ export function useEditCallbacks({
         const committed = commitEdit(rawIndex, columnId, rowRef);
         lastCommitFailedRef.current = !committed;
         return committed;
+      }
+      // A toggled built-in checkbox commits its configured value as it is. The column
+      // parser would turn the buffer string into a boolean and lose `'Y'` / `1` style values.
+      const editor = resolveColumnEditor((column as any)?.meta);
+      if (editor.type === 'checkbox') {
+        const toggled = checkboxValueFromBuffer(rawEditValue, editor);
+        if (toggled) return commitCellWithChangedTracking(rowIndex, columnId, toggled.value);
       }
       const formatType = (column as any)?.meta?.format?.type as string | undefined;
       // datetime always uses Apply/Cancel; date/time only when their commit mode is
