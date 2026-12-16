@@ -101,7 +101,7 @@ export default defineConfig({
     },
     cssCodeSplit: false,
     rollupOptions: {
-      external: ['react', 'react-dom', 'react/jsx-runtime', '@tanstack/react-table'],
+      external: ['react', 'react-dom', 'react/jsx-runtime'],
       output: {
         // Every emitted chunk is a Client Component, so a Next.js App Router
         // Server Component can import the package. A banner, not a directive in `src/index.ts`: the

@@ -40,8 +40,8 @@ import { cloneTree, resolveColumnAxis } from './features/headerFilter';
 import { hasOrAcrossColumns } from './features/headerFilter/orAcrossColumns';
 import { QuickFilterBar } from './features/quickFilter/QuickFilterBar';
 import {
-  tanstackSortingStateToModel,
-  modelToTanstackSortingState,
+  sortingStateToModel,
+  modelToSortingState,
   sortModelsEqual,
 } from './features/sorting/sortingAdapters';
 import {
@@ -59,7 +59,7 @@ import {
   reconcilePinDelta,
   type ConsumerPane,
 } from './features/columnReorder/pinDelta';
-import type { ColumnOrderState } from '@tanstack/react-table';
+import type { ColumnOrderState } from '@gridforge/react-core/table/types';
 import { DEFAULT_HEADER_HEIGHT } from '@gridforge/core';
 import { ClipboardManager } from './features/clipboard/ClipboardManager';
 import { ExportManager } from './features/export/ExportManager';
@@ -359,11 +359,11 @@ const GridForgeInner = forwardRef<GridRef, GridForgeProps>(
 
     // Column-order state hoisted from `useGridTable`
     // (the renderer pipeline must *consume* `state.columnOrder` BEFORE
-    // pinned-pane partitioning, not just write it into TanStack). Hoisting
+    // pinned-pane partitioning, not just write it into the table model). Hoisting
     // the state here makes it available upstream of `useGridPremiumEngine`
     // so the engine sees the reordered column array. The same state is
-    // passed into `useGridTable` below, keeping TanStack in sync.
-    // Empty array means "fall back to natural array order" (TanStack
+    // passed into `useGridTable` below, keeping the table model in sync.
+    // Empty array means "fall back to natural array order" (the table model's
     // treats this as unset).
     const [columnOrder, setColumnOrder] = useState<ColumnOrderState>([]);
 
@@ -517,7 +517,7 @@ const GridForgeInner = forwardRef<GridRef, GridForgeProps>(
 
     // Reconciliation: when the natural column id set drifts (column added,
     // removed, or renamed), filter the stored order to known ids and append
-    // any new ids in their natural array-order positions. Keeps TanStack
+    // any new ids in their natural array-order positions. Keeps the table model's
     // `state.columnOrder` consistent with the live column set. Reads the
     // latest stored order via a ref so this effect can run on every
     // `columnsWithSelectionNatural` change without depending on
@@ -575,7 +575,7 @@ const GridForgeInner = forwardRef<GridRef, GridForgeProps>(
     );
 
     // Filter tree state lives here, above the module hook; the Pro module reads it for its licence
-    // gate. The API and the header UI write through `commitFilterTree`; `useGridTable` applies it. Its TanStack `onGlobalFilterChange` (reachable through
+    // gate. The API and the header UI write through `commitFilterTree`; `useGridTable` applies it. Its table-model `onGlobalFilterChange` (reachable through
     // `cell.getContext().table` in renderCell) runs the same OR-across-columns check.
     const [filterModel, setFilterModel] = useState<FilterExpression>(EMPTY_FILTER_MODEL);
     // Turning `config.headerFilter.enabled` off clears a non-empty stored filter model,
@@ -1422,7 +1422,7 @@ const GridForgeInner = forwardRef<GridRef, GridForgeProps>(
       interactionIdRef,
       editStartMode,
       getVisualColIdx: (id: string) => globalColumnIndexById.get(id) ?? 0,
-      // useGridColumns' cell function reads TanStack `row.index`
+      // useGridColumns' cell function reads the table model's `row.index`
       // (RAW); thread the canonical RAW → DISPLAY map so its engine-canonical
       // sites (isFocused / isInRange / onCellFocus / onStartEdit / onValueChange)
       // see DISPLAY values. The hook keeps RAW only for the consumer-facing
@@ -1608,11 +1608,11 @@ const GridForgeInner = forwardRef<GridRef, GridForgeProps>(
     // no-op transitions (same-shape models). Independent of the SR announcement
     // effect above (which keeps its existing "last entry" behavior).
     const prevSortingModelRef = useRef<SortModelEntry[]>(
-      tanstackSortingStateToModel(sorting)
+      sortingStateToModel(sorting)
     );
     const onSortChangedMountedRef = useRef(false);
     useEffect(() => {
-      const newModel = tanstackSortingStateToModel(sorting);
+      const newModel = sortingStateToModel(sorting);
       const prevModel = prevSortingModelRef.current;
       if (!onSortChangedMountedRef.current) {
         onSortChangedMountedRef.current = true;
@@ -1650,7 +1650,7 @@ const GridForgeInner = forwardRef<GridRef, GridForgeProps>(
     }, [unifiedNavColumnIds, onColumnOrderChanged]);
 
     // Derive per-column SR announcements from the
-    // `FilterExpression` tree rather than TanStack's `columnFilters` array
+    // `FilterExpression` tree rather than the table model's `columnFilters` array
     // (which is now always empty — the tree drives `globalFilter`). The
     // effect walks the tree, builds a map of `columnId → first leaf`, and
     // diffs against the previous map. Multi-leaf-per-column trees announce
@@ -1757,7 +1757,7 @@ const GridForgeInner = forwardRef<GridRef, GridForgeProps>(
     // stale pixel positions.
     //
     // Mirrors the `columnOrderKey` clear above (around line 950) — same pattern,
-    // different trigger. Uses reference equality on `sorting` (TanStack's
+    // different trigger. Uses reference equality on `sorting` (the table model's
     // controlled-state array is stable when content is unchanged) and
     // `isFilterExpressionEqual` for the filter tree (mirrors the
     // `onFilterChanged` callback pattern just above). Primes `null` refs on
@@ -2281,7 +2281,7 @@ const GridForgeInner = forwardRef<GridRef, GridForgeProps>(
     setSortingRef.current = setSorting;
     const setColumnOrderRef = useRef(setColumnOrder);
     setColumnOrderRef.current = setColumnOrder;
-    // The door for the API below and the header UI (`useGridTable`'s TanStack
+    // The door for the API below and the header UI (`useGridTable`'s table-model
     // `onGlobalFilterChange` runs the same check, see the `filterModel` state comment).
     // Without a module that accepts it (`GridModule.acceptsOrAcrossColumns`, `@gridforge/react-pro`)
     // a model that combines different columns with OR is refused: no state write, so rows,
@@ -2403,7 +2403,7 @@ const GridForgeInner = forwardRef<GridRef, GridForgeProps>(
     // Drag-reorder hook. Wires the pointer-event state machine onto the header
     // cells via `getDragHandleProps(columnId)`. Mid-drag state is held in the
     // hook; on `pointerup` it calls our `commit` callback which writes through
-    // to TanStack `state.columnOrder` via `setColumnOrderRef`.
+    // to the table model's `state.columnOrder` via `setColumnOrderRef`.
     const getPaneRootForReorder = useCallback(
       (pane: DragPane): HTMLElement | null => {
         if (pane === 'left') return leftPaneRef.current ?? leftHeaderRef.current;
@@ -2806,12 +2806,12 @@ const GridForgeInner = forwardRef<GridRef, GridForgeProps>(
         setSortModel: (model: SortModelEntry[] | null | undefined) => {
           if (model == null) return;
           if (!Array.isArray(model)) return;
-          const next = modelToTanstackSortingState(model, sortableIdsRef.current);
+          const next = modelToSortingState(model, sortableIdsRef.current);
           setSortingRef.current(next);
         },
         getSortModel: (): SortModelEntry[] => {
           const state = tableRef.current.getState().sorting;
-          return tanstackSortingStateToModel(state);
+          return sortingStateToModel(state);
         },
         setColumnOrder: (order: string[] | null | undefined) => {
           // When `config.columnReorder.enabled === false`, the call is a

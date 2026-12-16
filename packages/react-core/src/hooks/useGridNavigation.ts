@@ -12,7 +12,7 @@ interface UseGridNavigationOptions<TData = any> {
    * it equals the consumer's RAW `rows.length`.
    *
    * Accepts either a numeric value (legacy / test-fixture callers without a
-   * TanStack row-model) or a getter — the getter is read on each navigation
+   * table row model) or a getter — the getter is read on each navigation
    * gesture and is the production path from `useGridTable.displayRowCount`.
    * The getter form avoids re-creating navigation callbacks every render
    * when `displayRowCount` changes (filter/sort) — values are read at call

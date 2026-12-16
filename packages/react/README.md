@@ -76,10 +76,10 @@ npm install @gridforge/react
 ## Peer dependencies
 
 ```bash
-npm install react react-dom @tanstack/react-table
+npm install react react-dom
 ```
 
-GridForge declares `react` `^18.0.0 || ^19.0.0`, `react-dom` `^18.0.0 || ^19.0.0`, and `@tanstack/react-table` `^8.20.0` as peer dependencies. Row virtualization is built in — no separate `@tanstack/react-virtual` install is required.
+GridForge declares `react` `^18.0.0 || ^19.0.0` and `react-dom` `^18.0.0 || ^19.0.0` as peer dependencies. The table model (columns, rows, cells, sorting) and row virtualization are built in, so no TanStack package is required.
 
 The date picker and positioning libraries this package uses (`react-datepicker`, `@floating-ui/react` and what they pull in) are bundled into `dist`, so you install nothing for them. Their licence texts are in [`THIRD-PARTY-NOTICES.md`](./THIRD-PARTY-NOTICES.md), which ships with the package.
 
@@ -646,7 +646,13 @@ The announcement strings are English-only today; `config.messages?: Partial<Grid
 
 ### Column definition (GridColumn)
 
-Each column is a `GridColumn<TData>` (extends TanStack `ColumnDef`). Commonly used properties:
+Each column is a `GridColumn<TData>` (extends `ColumnDef`, which keeps TanStack Table's `ColumnDef` names and fields). The table types are exported from the package, so you can type your own renderers and comparators without TanStack:
+
+```ts
+import type { GridColumn, Row, SortingFn } from '@gridforge/react';
+```
+
+Commonly used properties:
 
 | Property | Type | Description |
 |----------|------|-------------|
@@ -656,7 +662,7 @@ Each column is a `GridColumn<TData>` (extends TanStack `ColumnDef`). Commonly us
 | `meta` | `CellTypeMeta` | `format`, `formatPreset`, etc. (see Formatting) |
 | `pinned` | `'left' \| 'right'` | Pin column left or right (see pinned columns; Community (Basic) tier) |
 | `sortable` | `boolean` | Per-column sort opt-out (Basic). Default `true` — columns are sortable when `config.sorting.enabled !== false`. Set `sortable: false` to exclude a specific column (e.g., action columns). |
-| `sortingFn` | `SortingFn<TData> \| BuiltInSortingFn \| 'gridforgeBoolean'` | Per-column comparator override. Accepts a TanStack `SortingFn`, a TanStack built-in key (`'alphanumeric'`, `'basic'`, `'datetime'`, `'text'`, `'textCaseSensitive'`, `'alphanumericCaseSensitive'`), or the GridForge custom key `'gridforgeBoolean'`. When unset, the comparator is auto-resolved from `meta.format.type`. GridForge refines two keys so numbers sort by value: `'alphanumeric'` and `'alphanumericCaseSensitive'` compare two numbers by value (`0.25 < 0.5`, `-10 < -5`); every string, numeric-looking ones included (`'1.10'`, `'0.25'`), sorts as in TanStack, and a negative number sorts after text that starts with a letter, like every other number. |
+| `sortingFn` | `SortingFn<TData> \| BuiltInSortingFn \| 'gridforgeBoolean'` | Per-column comparator override. Accepts a `SortingFn` (TanStack Table's signature), a built-in key (`'alphanumeric'`, `'basic'`, `'datetime'`, `'text'`, `'textCaseSensitive'`, `'alphanumericCaseSensitive'`), or the GridForge custom key `'gridforgeBoolean'`. When unset, the comparator is auto-resolved from `meta.format.type`. GridForge refines two keys so numbers sort by value: `'alphanumeric'` and `'alphanumericCaseSensitive'` compare two numbers by value (`0.25 < 0.5`, `-10 < -5`); every string, numeric-looking ones included (`'1.10'`, `'0.25'`), sorts as the built-in comparator does, and a negative number sorts after text that starts with a letter, like every other number. |
 | `reorderable` | `boolean` | Per-column reorder opt-out (Basic). Default `true` — once `config.columnReorder.enabled` is on, all columns participate. Set `reorderable: false` to block drag and `Ctrl+Shift+Left`/`Right` keyboard moves for this column; the column is still accepted in programmatic `setColumnOrder` payloads (matches `sortable` / `resizable` precedent). The system column `__gf_row_select__` is non-reorderable independent of this flag. |
 | `headerFilter` | `boolean` | Activate the header filter for this column. Default `false`. Operator set, default operator, and value-input control are inferred from `meta.format.type`; pair with `column.filter?: ColumnFilterConfig` to override the default operator, restrict the operator dropdown, or change case-sensitivity per column. See "Header filter" below. |
 | `filter` | `ColumnFilterConfig` | Per-column refinement of header-filter behavior. Optional. Fields: `defaultOperator?: FilterOperator`, `allowOperators?: readonly FilterOperator[]`, `defaultCaseSensitive?: boolean`, `commitMode?: 'live' \| 'blur'`. Setting `column.filter` without `column.headerFilter: true` still counts as opt-in. `commitMode` needs `@gridforge/react-pro`; without it the grid-level value applies and a development message is logged. With the package, `commitMode` fires the license gate. |
@@ -1126,7 +1132,7 @@ These two cells show a value whose first non-space character is `=` (unevaluated
 - **Grid default:** `config.textOverflow?: { header?: 'truncate' | 'wrap'; cell?: 'truncate' | 'wrap' }` — omitted keys default to **`truncate`**.
 - **Per-column override:** `column.meta.textOverflow` with the same shape; **per-axis** values override `config.textOverflow` for that column.
 
-**Custom `renderCell`**, **custom `renderHeader`** and **`header` as a function** (TanStack header renderer) follow the same setting as built-in text: with `truncate` they stay on one line with an ellipsis, with `wrap` they wrap and the row or header grows to fit (rows above the virtualization threshold do not grow yet). An explicit `config.layout.headerHeight` is the exact header height instead: the header does not grow past it. The ellipsis applies to inline content such as text or a `<span>`; content in its own flex or inline-block box is clipped at the edge instead.
+**Custom `renderCell`**, **custom `renderHeader`** and **`header` as a function** (a header renderer) follow the same setting as built-in text: with `truncate` they stay on one line with an ellipsis, with `wrap` they wrap and the row or header grows to fit (rows above the virtualization threshold do not grow yet). An explicit `config.layout.headerHeight` is the exact header height instead: the header does not grow past it. The ellipsis applies to inline content such as text or a `<span>`; content in its own flex or inline-block box is clipped at the edge instead.
 
 ## Sorting (Basic)
 
@@ -1171,12 +1177,12 @@ A plain header click cycles `none → asc → desc → none`. Only one column pa
 
 Each sortable column resolves its comparator from `meta.format.type` by default:
 
-- `string` (or unset) → TanStack `'alphanumeric'`
-- `number` / `currency` / `percent` → TanStack `'basic'`
-- `date` / `datetime` / `time` → TanStack `'datetime'`
-- `boolean` → GridForge `'gridforgeBoolean'` (orders `false < true`, with `null` / `undefined` last for deterministic anchoring)
+- `string` (or unset): built-in `'alphanumeric'`
+- `number` / `currency` / `percent`: built-in `'basic'`
+- `date` / `datetime` / `time`: built-in `'datetime'`
+- `boolean`: GridForge `'gridforgeBoolean'` (orders `false < true`, with `null` / `undefined` last for deterministic anchoring)
 
-Override the default with **`column.sortingFn`**, which accepts either a TanStack `SortingFn<TData>` function, a TanStack built-in key (`'alphanumeric'`, `'basic'`, `'datetime'`, `'text'`, `'textCaseSensitive'`, `'alphanumericCaseSensitive'`), or the GridForge custom key `'gridforgeBoolean'`.
+Override the default with **`column.sortingFn`**, which accepts either a `SortingFn<TData>` function, a built-in key (`'alphanumeric'`, `'basic'`, `'datetime'`, `'text'`, `'textCaseSensitive'`, `'alphanumericCaseSensitive'`), or the GridForge custom key `'gridforgeBoolean'`.
 
 ```tsx
 const columns: GridColumn<Row>[] = [
@@ -1614,7 +1620,7 @@ Per-column matchers (`column.quickFilterMatcher`), configurable debounce (`confi
 
 ## Header filter
 
-GridForge ships a typed-operator header filter with a `FilterExpression` tree model, two interchangeable UI surfaces (popover and inline floating-filter row), a programmatic API for reading and writing the filter model, and a public operator registry that lets consumers register custom operators. The filter pipeline composes as **filter → sort** (TanStack default); aggregations and the status-bar row-count recompute against the post-filter row set.
+GridForge ships a typed-operator header filter with a `FilterExpression` tree model, two interchangeable UI surfaces (popover and inline floating-filter row), a programmatic API for reading and writing the filter model, and a public operator registry that lets consumers register custom operators. The filter pipeline composes as **filter → sort**; aggregations and the status-bar row-count recompute against the post-filter row set.
 
 ```tsx
 import { GridForge } from '@gridforge/react';
@@ -1822,7 +1828,7 @@ Companion readers:
 
 ### Filter pipeline composition
 
-The filter runs **before** sort (TanStack's default `getFilteredRowModel → getSortedRowModel` order; matches Excel / ag-Grid / SQL `WHERE … ORDER BY` mental model). When row grouping ships, the order will be **filter → group → sort within groups**. Aggregations (see "Aggregation (Pro)" above) consume `table.getRowModel().rows` — the post-filter row set — so values recompute when the filter changes; sort does not change the row set and aggregation values are unchanged.
+The filter runs **before** sort (matches Excel, ag-Grid and SQL, where `WHERE` runs before `ORDER BY`). When row grouping ships, the order will be **filter → group → sort within groups**. Aggregations (see "Aggregation (Pro)" above) consume `table.getRowModel().rows` — the post-filter row set — so values recompute when the filter changes; sort does not change the row set and aggregation values are unchanged.
 
 ### Status bar integration
 

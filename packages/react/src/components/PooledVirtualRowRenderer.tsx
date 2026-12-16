@@ -1,5 +1,5 @@
 import React, { useRef, useLayoutEffect, useEffect, useCallback, useState } from 'react';
-import type { Table } from '@tanstack/react-table';
+import type { Table } from '@gridforge/react-core';
 import { getRowCellById } from './lazyCellLookup';
 import type {
   GridColumn,
@@ -80,9 +80,9 @@ export interface PooledVirtualRowRendererProps {
    * Snapshot of `table.getRowModel().rows` captured at PARENT render time.
    * Required so the React.memo comparator can detect sort/filter changes — a comparison
    * against `prev.table.getRowModel().rows === next.table.getRowModel().rows` always
-   * returns true because `table` is a stable reference (TanStack reuses the object), so
+   * returns true because `table` is a stable reference (the table model reuses the object), so
    * both calls read the SAME current state. Snapshotting at parent render captures the
-   * row reference AT THAT MOMENT, which TanStack swaps on sort/filter state changes.
+   * row reference AT THAT MOMENT, which the table model swaps on sort/filter state changes.
    */
   rowsSnapshot: ReturnType<Table<any>['getRowModel']>['rows'];
   globalColumnIndexById: Map<string, number>;
@@ -677,9 +677,9 @@ function PooledVirtualRowRendererInner({
   headerHeightRef.current = headerHeight;
 
   // Row count in a ref — never stale inside the scroll/mousemove handlers and
-  // avoids putting `table` in the useEffect dep array. (TanStack Table creates
-  // a new `table` reference on every parent render; adding it as a dep would
-  // tear down and re-register all event listeners on every render.)
+  // avoids putting `table` in the useEffect dep array. (The row model changes on every sort, filter or data change;
+  // keying the effect on it would tear down and re-register all event
+  // listeners each time.)
   const rowCountRef = useRef(table.getRowModel().rows.length);
   rowCountRef.current = table.getRowModel().rows.length;
 

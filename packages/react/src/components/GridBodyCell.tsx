@@ -4,8 +4,8 @@
  * duplicating getCellRenderFlags, handlers, and flexRender logic.
  */
 import React, { useMemo } from 'react';
-import { flexRender } from '@tanstack/react-table';
-import type { Cell } from '@tanstack/react-table';
+import { flexRender } from '@gridforge/react-core/table/flexRender';
+import type { Cell } from '@gridforge/react-core';
 import { getCellRenderFlags } from '@gridforge/react-core';
 import type {
   GridEngineState,

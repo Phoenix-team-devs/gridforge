@@ -1,12 +1,11 @@
-import { sortingFns as builtInSortingFns } from '@tanstack/react-table';
-import type { Row, SortingFn, SortingState } from '@tanstack/react-table';
-import type { SortDirection, SortModelEntry } from '@gridforge/react-core';
+import type { Row, SortingFn, SortingState, SortDirection, SortModelEntry } from '@gridforge/react-core';
+import { sortingFns as builtInSortingFns } from '@gridforge/react-core/table/sortingFns';
 
 /**
- * Convert TanStack's internal `SortingState` to GridForge's public sort model.
+ * Convert the table's `SortingState` to GridForge's public sort model.
  * The two shapes share priority order; this is a pure mapping.
  */
-export function tanstackSortingStateToModel(state: SortingState): SortModelEntry[] {
+export function sortingStateToModel(state: SortingState): SortModelEntry[] {
   return state.map((s) => ({
     columnId: s.id,
     direction: s.desc ? 'desc' : 'asc',
@@ -14,10 +13,10 @@ export function tanstackSortingStateToModel(state: SortingState): SortModelEntry
 }
 
 /**
- * Convert a GridForge sort model into TanStack `SortingState`. Filters entries
+ * Convert a GridForge sort model into the table's `SortingState`. Filters entries
  * with unknown column ids and entries whose direction is not `'asc'` / `'desc'`.
  */
-export function modelToTanstackSortingState(
+export function modelToSortingState(
   model: SortModelEntry[],
   sortableIds: Set<string>
 ): SortingState {
@@ -49,7 +48,7 @@ export function sortModelsEqual(a: SortModelEntry[], b: SortModelEntry[]): boole
 /**
  * GridForge's custom boolean comparator. Order: `false < true`, with `null` /
  * `undefined` last for deterministic sort. Registered under the key
- * `'gridforgeBoolean'` on `useReactTable`'s `sortingFns` option.
+ * `'gridforgeBoolean'` on the table's `sortingFns` option.
  */
 export const gridforgeBooleanSortingFn: SortingFn<unknown> = (
   rowA: Row<unknown>,
@@ -74,7 +73,7 @@ export const gridforgeBooleanSortingFn: SortingFn<unknown> = (
 
 /**
  * `alphanumeric`: only a finite JavaScript number (a plain value or a formula result) counts as a
- * number. Every string, including `'0.25'` or `'1.10'`, stays text and keeps TanStack's order.
+ * number. Every string, including `'0.25'` or `'1.10'`, stays text and keeps the built-in order.
  */
 function finiteNumber(v: unknown): number | undefined {
   return Number.isFinite(v) ? (v as number) : undefined; // no coercion: strings are not finite
@@ -87,10 +86,10 @@ const reSplitAlphaNumeric = /([0-9]+)/gm;
 /**
  * `alphanumeric` (and its case-sensitive twin) with numbers compared by value: a
  * finite number (`finiteNumber`) is one numeric chunk, so decimals and negatives sort in numeric
- * order. Any pair of non-numbers (every string, `null`, a Date) is TanStack's comparator unchanged.
- * A number against a string compares that one chunk with the string's chunks the way TanStack
+ * order. Any pair of non-numbers (every string, `null`, a Date) is the built-in comparator unchanged.
+ * A number against a string compares that one chunk with the string's chunks the way the built-in
  * compares chunks (a text chunk before a number chunk, then the shorter first), so the order stays
- * transitive on mixed columns; for a non-negative integer below 1e21 this is TanStack's own result.
+ * transitive on mixed columns; for a non-negative integer below 1e21 this is the built-in's own result.
  */
 function alphanumericByValue(
   key: 'alphanumeric' | 'alphanumericCaseSensitive'
@@ -105,7 +104,7 @@ function alphanumericByValue(
     const sign = a !== undefined ? 1 : -1;
     const n = (a ?? b) as number;
     const raw = a !== undefined ? vb : va;
-    // TanStack's `toString`: a non-finite number, null, a Date etc. are ''. Case does not
+    // The built-in `toString`: a non-finite number, null, a Date etc. are ''. Case does not
     // matter here: only the first chunk is read, and only whether it is digits.
     const text = typeof raw === 'string' ? raw : '';
     const chunks = text.split(reSplitAlphaNumeric).filter(Boolean);
@@ -118,7 +117,7 @@ function alphanumericByValue(
   };
 }
 
-/** Built-in `sortingFns` extension passed to `useReactTable`. */
+/** Built-in `sortingFns` extension passed to the table. */
 export const GRIDFORGE_SORTING_FNS: Record<string, SortingFn<unknown>> = {
   alphanumeric: alphanumericByValue('alphanumeric'),
   alphanumericCaseSensitive: alphanumericByValue('alphanumericCaseSensitive'),
@@ -159,22 +158,22 @@ export type GetSortValue = (
 const isText = (v: unknown): boolean => typeof v === 'string' && Number.isNaN(Number(v));
 
 /**
- * The `sortingFns` map for `useReactTable`. Without `getSortValue` it is
- * `GRIDFORGE_SORTING_FNS` itself. With it, every TanStack built-in key and
+ * The `sortingFns` map for the table. Without `getSortValue` it is
+ * `GRIDFORGE_SORTING_FNS` itself. With it, every built-in key and
  * `gridforgeBoolean` compare `getSortValue(row.index, columnId, storedValue)`
  * instead of the stored value (a formula cell sorts by its result).
  *
  * - Only comparator KEYS go through this map. A function `column.sortingFn` is
- *   called by TanStack directly and keeps seeing the stored value, and the key
+ *   called by the table directly and keeps seeing the stored value, and the key
  *   `'auto'` resolves through `getAutoSortingFn()` to the built-ins without
- *   reading this map (`RowSorting.js` `getSortingFn`), so it is not wrapped.
+ *   reading this map (`column.getSortingFn`), so it is not wrapped.
  * - `getSortValue` results are expected to be numbers or strings. A change that
  *   adds Date or boolean results must add its own `datetime` / `gridforgeBoolean`
  *   sort test.
  * - Only a stored string starting with `=` (after leading spaces) goes through
  *   `getSortValue`, the same pre-check as `evaluateCellAtRaw`; any other cell is
  *   compared as stored, with no lookup or allocation (performance review).
- * - Cache: one proxy row per row object AND column. TanStack copies the rows once
+ * - Cache: one proxy row per row object AND column. The sort copies the rows once
  *   per sort pass, so the cache lives for one pass and a new pass re-reads.
  *   Keying by row alone would hand a multi-sort's second key the first key's
  *   value.
