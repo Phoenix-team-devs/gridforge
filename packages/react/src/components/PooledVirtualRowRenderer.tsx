@@ -1395,6 +1395,7 @@ function PooledVirtualRowRendererInner({
                 return (
                   <div
                     key={`${slotIndex}-${columnId}`}
+                    role="none"
                     className={
                       'gf-virtualized-cell gf-table-cell' + (inRange ? ' gf-cell-host-in-range' : '')
                     }
@@ -1601,6 +1602,8 @@ function PooledVirtualRowRendererInner({
                     <div
                       key={`cell-slot-${s}`}
                       data-slot-index={s}
+                      // Layout-only slot, `role="none"`: a generic node here stops VoiceOver moving down a column.
+                      role="none"
                       style={{
                         position: 'absolute',
                         top: 0,
@@ -1624,6 +1627,8 @@ function PooledVirtualRowRendererInner({
                   <div
                     key={`cell-slot-${s}`}
                     data-slot-index={s}
+                    // Layout-only slot, `role="none"`: a generic node here stops VoiceOver moving down a column.
+                    role="none"
                     style={{
                       position: 'absolute',
                       top: 0,

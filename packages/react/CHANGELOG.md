@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - With pinned columns, the grid's ARIA structure is valid and the accessibility tree exposes each row once, across the panes. Pinned cells used to sit in `role="presentation"` rows, outside any row, so accessibility checkers reported them and a screen reader could not move from a pinned cell along its row. Each logical row is now one `role="row"` that owns the other panes' parts with `aria-owns` ([#12](https://github.com/Phoenix-team-devs/gridforge/issues/12)).
+- Without pinned columns, VoiceOver (macOS Chrome) can move up and down a column (VO+Down / VO+Up). The layout wrappers between a row and its cells (the column slot and the outer cell wrapper) were generic elements, and VoiceOver stopped on them; they are now `role="none"` ([#12](https://github.com/Phoenix-team-devs/gridforge/issues/12)).
 - Toggling the built-in checkbox editor and then clicking another cell now saves the toggle, like a text edit. It used to restore the old value. Enter, Tab, Escape and a click outside the grid are unchanged.
 
 ### Changed

@@ -5,7 +5,8 @@
  * exposes exactly one `row` per logical row: the first pane's row (left, else centre) owns the
  * other panes' parts through `aria-owns`, and those parts are `role="none"`. The `role="grid"`
  * element holds only rows and rowgroups: the live regions, the status bar and the synthetic
- * scroll bars are outside it.
+ * scroll bars are outside it. Every element between a row and its cells has no role
+ * (`role="none"`): a generic wrapper there stops VoiceOver moving down a column.
  */
 import { describe, it, expect, afterEach } from 'vitest';
 import React from 'react';
@@ -53,7 +54,9 @@ const renderGrid = (config: GridConfig) =>
 
 /** The element whose accessibility-tree parent row a cell gets: its DOM row, or that row's owner. */
 function accessibleRowOf(cell: Element, root: ParentNode): Element | null {
-  const domRow = cell.closest('[role="row"], [role="none"], [role="presentation"]');
+  // An owned row part is `role="none"` with an id; the layout wrappers inside a row are `role="none"`
+  // without one.
+  const domRow = cell.closest('[role="row"], [role="none"][id], [role="presentation"]');
   if (domRow == null) return null;
   const role = domRow.getAttribute('role');
   if (role === 'row') return domRow;
@@ -72,6 +75,34 @@ function expectScrollbarOutsideGrid(sb: Element): void {
   expect(sb.getAttribute('aria-hidden')).toBeNull();
   expect(sb.closest('[role="grid"]')).toBeNull();
   expect(sb.getAttribute('tabindex')).toBe('-1');
+}
+
+/**
+ * Every cell's parent chain up to its DOM row (or the owned row part) is role-less: a layout wrapper
+ * (column slot, cell host) without `role="none"` is a generic node between the row and its cell, and
+ * VoiceOver then cannot move down a column.
+ */
+function expectCellsDirectlyInRows(container: HTMLElement): void {
+  const cells = container.querySelectorAll(
+    '[role="gridcell"], [role="columnheader"], [role="rowheader"]'
+  );
+  expect(cells.length).toBeGreaterThan(0);
+  const owned = new Set(
+    Array.from(container.querySelectorAll('[role="row"][aria-owns]')).flatMap((r) =>
+      r.getAttribute('aria-owns')!.split(' ')
+    )
+  );
+  for (const cell of cells) {
+    const between: string[] = [];
+    let el = cell.parentElement;
+    while (el != null && el.getAttribute('role') !== 'row' && !owned.has(el.id)) {
+      const role = el.getAttribute('role');
+      if (role !== 'none' && role !== 'presentation') between.push(el.className || el.tagName);
+      el = el.parentElement;
+    }
+    expect(el, 'cell outside any row').not.toBeNull();
+    expect(between, cell.getAttribute('data-column-id') ?? cell.textContent ?? '').toEqual([]);
+  }
 }
 
 /** One accessible row per logical row, checked over the whole grid. */
@@ -157,6 +188,8 @@ function expectOneRowPerLogicalRow(container: HTMLElement): void {
 
   // Every column header is a `columnheader`, the row-checkbox header included.
   expect(container.querySelectorAll('[role="columnheader"]')).toHaveLength(5);
+
+  expectCellsDirectlyInRows(container);
 }
 
 describe('pinned panes: one accessible row per logical row', () => {
@@ -235,7 +268,8 @@ describe('pinned panes: one accessible row per logical row', () => {
       const grid = container.querySelector('[role="grid"]');
       expect(grid?.classList.contains('gf-unified-scroll')).toBe(true);
       expect(container.querySelector('.gf-container')?.hasAttribute('role')).toBe(false);
-      expect(container.querySelectorAll('[role="none"], [aria-owns]')).toHaveLength(0);
+      expect(container.querySelectorAll('[role="none"][id], [aria-owns]')).toHaveLength(0);
+      expectCellsDirectlyInRows(container);
       for (const cell of container.querySelectorAll('[role="gridcell"][data-row-index]')) {
         expect(cell.closest('[role="row"]')).not.toBeNull();
       }
@@ -275,5 +309,18 @@ describe('pinned panes: one accessible row per logical row', () => {
         expectOneRowPerLogicalRow(view.container);
       }
     });
+  }
+
+  for (const [pathName, base] of Object.entries({ virtual: V, 'non-virtual': {} })) {
+    for (const [pinName, pinnedColumns] of Object.entries({ none: undefined, both: PINS.both })) {
+      it(`${pathName}, column virtualization, pinned ${pinName}: cells sit directly in their rows`, () => {
+        const { container } = renderGrid({
+          ...base,
+          pinnedColumns,
+          columnVirtualization: { enabled: true, overscan: 0, activationColumnCount: 1 },
+        } as GridConfig);
+        expectCellsDirectlyInRows(container);
+      });
+    }
   }
 });

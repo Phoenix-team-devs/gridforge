@@ -528,6 +528,7 @@ function NonVirtualRowRendererInner({
                   return (
                     <div
                       key={cell.id}
+                      role="none"
                       className={'gf-table-cell' + (inRange ? ' gf-cell-host-in-range' : '')}
                       data-row-index={rowIndex}
                       data-column-id={columnId}
@@ -729,6 +730,8 @@ function NonVirtualRowRendererInner({
                     <div
                       key={`cell-slot-${s}`}
                       data-slot-index={s}
+                      // Layout-only slot, `role="none"`: a generic node here stops VoiceOver moving down a column.
+                      role="none"
                       style={{
                         position: 'absolute',
                         top: 0,
@@ -752,6 +755,8 @@ function NonVirtualRowRendererInner({
                   <div
                     key={`cell-slot-${s}`}
                     data-slot-index={s}
+                    // Layout-only slot, `role="none"`: a generic node here stops VoiceOver moving down a column.
+                    role="none"
                     style={{
                       position: 'absolute',
                       top: 0,
