@@ -943,10 +943,7 @@ export interface GridConfig<TData = any> {
    * proceeds AND a `'export.xlsx'` / `'export.pdf'` feature violation is recorded
    * on the grid context (uniform activation rule).
    */
-  export?: {
-    xlsx?: boolean;
-    pdf?: boolean;
-  };
+  export?: ExportConfig;
   /**
    * Pro-tier formulas opt-in.
    * Default: undefined (opt-out). Gates BOTH runtime evaluation AND the violation
@@ -1002,6 +999,37 @@ export type CellEditCancelHandler<TData = any> = (
   columnId: string,
   row: Row<TData>
 ) => void;
+
+/**
+ * Which rows an export writes. `'filteredAndSorted'` (default): the rows the grid shows, in the
+ * order it shows them. `'all'`: every row, in data order, filter and sort ignored.
+ */
+export type ExportedRows = 'filteredAndSorted' | 'all';
+
+/** Export settings that apply to one format; they override the `config.export` ones. */
+export interface ExportFormatConfig {
+  /** Which rows this format writes. Absent: `config.export.exportedRows`. */
+  exportedRows?: ExportedRows;
+}
+
+/** `config.export`. */
+export interface ExportConfig {
+  /** Opt-in for Excel export (Pro). Default false. */
+  xlsx?: boolean;
+  /** Opt-in for PDF export (Pro). Default false. */
+  pdf?: boolean;
+  /**
+   * Which rows every export writes (default `'filteredAndSorted'`). A per-format setting in
+   * `formats` overrides it, and the `exportedRows` option of one `export(...)` call overrides both.
+   */
+  exportedRows?: ExportedRows;
+  /** Per-format settings, keyed by the `format` names of `export(...)`. */
+  formats?: {
+    csv?: ExportFormatConfig;
+    excel?: ExportFormatConfig;
+    pdf?: ExportFormatConfig;
+  };
+}
 
 export type SelectionChangeHandler = (selection: RangeSelection | null) => void;
 

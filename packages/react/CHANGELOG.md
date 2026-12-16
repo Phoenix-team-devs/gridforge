@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `exportedRows: 'filteredAndSorted' | 'all'` chooses which rows an export writes: the rows the grid shows (default) or every row in data order. Set it for every format with `config.export.exportedRows`, for one format with `config.export.formats.{csv,excel,pdf}.exportedRows`, or for one call with `export({ exportedRows })`; the call wins over its format's setting, which wins over the general one. New types: `ExportConfig`, `ExportFormatConfig`, `ExportedRows`.
+
 ### Fixed
 
 - Export now writes the rows the grid shows, in the order they are shown: rows hidden by a filter are left out, and a sorted grid exports in its sorted order. It used to write every row in data order.

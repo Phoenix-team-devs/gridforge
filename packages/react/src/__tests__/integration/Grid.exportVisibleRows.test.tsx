@@ -6,7 +6,14 @@ import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import React from 'react';
 import { render, cleanup, act } from '@testing-library/react';
 import { GridForge } from '@gridforge/react';
-import type { FilterExpression, FilterLeaf, GridColumn, GridRef } from '@gridforge/react-core';
+import type {
+  ExportConfig,
+  ExportedRows,
+  FilterExpression,
+  FilterLeaf,
+  GridColumn,
+  GridRef,
+} from '@gridforge/react-core';
 
 interface Row {
   name: string;
@@ -33,7 +40,11 @@ const columns: GridColumn<Row>[] = [
 type TestRef = GridRef & {
   setSortModel: (m: { columnId: string; direction: 'asc' | 'desc' }[]) => void;
   setFilterModel: (t: FilterExpression) => void;
-  export: (o: { format: 'csv' }) => Promise<{ success: boolean; rowCount: number }>;
+  export: (o: {
+    format: 'csv';
+    exportedRows?: ExportedRows;
+    onProgress?: (p: { totalRows?: number }) => void;
+  }) => Promise<{ success: boolean; rowCount: number }>;
 };
 
 let blobs: Blob[] = [];
@@ -78,11 +89,12 @@ function shownNames(): string[] {
   );
 }
 
-async function renderGrid() {
+async function renderGrid(exportConfig?: ExportConfig) {
   const ref = React.createRef<GridRef | null>();
   ({ container } = render(
     <GridForge
       ref={ref}
+      config={exportConfig ? { export: exportConfig } : undefined}
       rows={rows}
       columns={columns}
       getCellValue={(r, c) => (rows[r] as unknown as Record<string, unknown>)?.[c]}
@@ -101,11 +113,11 @@ async function exportNames(grid: TestRef): Promise<string[]> {
   return names;
 }
 
-async function exportedNames(grid: TestRef): Promise<string[]> {
+async function exportedNames(grid: TestRef, exportedRows?: ExportedRows): Promise<string[]> {
   let result: { success: boolean; rowCount: number } | undefined;
   const before = blobs.length;
   await act(async () => {
-    result = await grid.export({ format: 'csv' });
+    result = await grid.export(exportedRows ? { format: 'csv', exportedRows } : { format: 'csv' });
   });
   if (result!.rowCount === 0) return [];
   // A new file was written; never read a previous export's blob.
@@ -193,5 +205,77 @@ describe('Grid export follows the displayed rows', () => {
     act(() => grid().setSortModel([]));
     await flush();
     expect(await exportNames(grid())).toEqual(['Ada', 'Grace', 'Alan']);
+  });
+});
+
+describe('exportedRows: which rows an export writes', () => {
+  const shown = ['Alan', 'Ada']; // amount > 15, sorted by amount ascending
+  const all = ['Ada', 'Grace', 'Alan']; // data order
+
+  async function filteredAndSortedGrid(exportConfig?: ExportConfig) {
+    const grid = await renderGrid(exportConfig);
+    act(() => grid().setSortModel([{ columnId: 'amount', direction: 'asc' }]));
+    act(() => grid().setFilterModel(amountAbove(15)));
+    await flush();
+    expect(shownNames()).toEqual(shown);
+    return grid;
+  }
+
+  it("config.export.exportedRows: 'all' exports every row in data order", async () => {
+    const grid = await filteredAndSortedGrid({ exportedRows: 'all' });
+    expect(await exportedNames(grid())).toEqual(all);
+  });
+
+  it("config.export.exportedRows: 'filteredAndSorted' exports the shown rows", async () => {
+    const grid = await filteredAndSortedGrid({ exportedRows: 'filteredAndSorted' });
+    expect(await exportedNames(grid())).toEqual(shown);
+  });
+
+  it('a per-format setting overrides config.export.exportedRows, both ways', async () => {
+    let grid = await filteredAndSortedGrid({
+      exportedRows: 'filteredAndSorted',
+      formats: { csv: { exportedRows: 'all' } },
+    });
+    expect(await exportedNames(grid())).toEqual(all);
+    cleanup();
+    grid = await filteredAndSortedGrid({
+      exportedRows: 'all',
+      formats: { csv: { exportedRows: 'filteredAndSorted' } },
+    });
+    expect(await exportedNames(grid())).toEqual(shown);
+  });
+
+  it("another format's setting does not change CSV", async () => {
+    const grid = await filteredAndSortedGrid({
+      formats: { excel: { exportedRows: 'all' }, pdf: { exportedRows: 'all' } },
+    });
+    expect(await exportedNames(grid())).toEqual(shown);
+  });
+
+  it('the export call overrides the per-format and the general setting, both ways', async () => {
+    let grid = await filteredAndSortedGrid({
+      exportedRows: 'filteredAndSorted',
+      formats: { csv: { exportedRows: 'filteredAndSorted' } },
+    });
+    expect(await exportedNames(grid(), 'all')).toEqual(all);
+    cleanup();
+    grid = await filteredAndSortedGrid({
+      exportedRows: 'all',
+      formats: { csv: { exportedRows: 'all' } },
+    });
+    expect(await exportedNames(grid(), 'filteredAndSorted')).toEqual(shown);
+  });
+
+  it("with 'all', the progress total is every row", async () => {
+    const grid = await filteredAndSortedGrid();
+    const totals: (number | undefined)[] = [];
+    await act(async () => {
+      await grid().export({
+        format: 'csv',
+        exportedRows: 'all',
+        onProgress: (p) => totals.push(p.totalRows),
+      });
+    });
+    expect(totals.filter((t) => t !== undefined)).toEqual([3, 3]);
   });
 });
