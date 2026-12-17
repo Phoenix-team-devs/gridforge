@@ -85,7 +85,7 @@ describe('pinned header rows (Path 4)', () => {
       const { left, center, right } = await renderF1(density);
 
       const centerTitle = center.querySelector(
-        '.gf-pane-header [role="row"]:not(.gf-floating-filter-row)'
+        '.gf-pane-header [role="none"][id]:not(.gf-floating-filter-row)'
       ) as HTMLElement;
       expect(centerTitle).toBeTruthy();
       expect(centerTitle.style.height).toBe(height);
@@ -96,7 +96,8 @@ describe('pinned header rows (Path 4)', () => {
         for (const tr of titleRows) {
           expect(tr.tagName).toBe('TR');
           expect(tr.classList.contains('gf-header-title-row')).toBe(true);
-          expect(tr.getAttribute('role')).toBe('row');
+          // The left pane's row is the accessible row; the right pane's part is owned by it.
+          expect(tr.getAttribute('role')).toBe(pane === left ? 'row' : 'none');
           expect(tr.style.height).toBe(height);
           expect(tr.style.height).toBe(centerTitle.style.height);
         }
@@ -105,14 +106,14 @@ describe('pinned header rows (Path 4)', () => {
   );
 
   it.each(['compact', 'standard', 'comfortable'] as const)(
-    'pinned filter row keeps its row role and the centre row keeps no inline height: %s',
+    'pinned filter rows keep the one-row structure and the centre row keeps no inline height: %s',
     async (density) => {
       const { left, center, right } = await renderF1(density);
 
       for (const pane of [left, right]) {
         const filterRow = pane.querySelector('tr.gf-floating-filter-row') as HTMLElement;
         expect(filterRow).toBeTruthy();
-        expect(filterRow.getAttribute('role')).toBe('row');
+        expect(filterRow.getAttribute('role')).toBe(pane === left ? 'row' : 'none');
       }
 
       const centerFilter = center.querySelector('.gf-floating-filter-row') as HTMLElement;

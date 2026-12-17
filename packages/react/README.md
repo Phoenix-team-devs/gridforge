@@ -555,7 +555,7 @@ GridForge follows the [WAI-ARIA Authoring Practices "Data Grid" pattern](https:/
 
 ### ARIA grid pattern (currently shipped)
 
-The grid container exposes:
+The grid element exposes (it is `.gf-unified-scroll`, the scroll container that holds the header and body rows; with pinned columns it is the first pane, see below). The live regions, the status bar, the quick-filter bar and the synthetic scroll bars sit next to it inside `.gf-container`, outside the grid, because a grid may contain only rows:
 
 - `role="grid"` — root grid semantic.
 - `aria-label` — the grid's accessible name, from `config.accessibility.label` (for example `{ accessibility: { label: 'Orders' } }`). Absent when not set. WAI-ARIA 1.2 lists an accessible name as required for the `grid` role.
@@ -563,17 +563,17 @@ The grid container exposes:
 - `aria-colcount` — total visible column count, including the row-checkbox column when row selection is active.
 - `aria-multiselectable="true"` when `selection.row === 'multi'` or `selection.cell === 'multi'`; absent otherwise. Without `@gridforge/react-pro` a `'multi'` cell setting behaves as `'single'`, so only `selection.row === 'multi'` sets it.
 
-Each rendered row in the **center pane** carries:
+Each rendered row carries:
 
 - `role="row"`.
 - `aria-rowindex={n+1}` (1-indexed per WAI-ARIA spec).
 - `aria-selected` reflecting `isRowSelected` when `selection.row` is enabled (`single` or `multi`).
 
-Pinned-pane rows use `role="presentation"` (and lack `aria-rowindex` / `aria-selected`) to avoid triple-row announcements across the three-pane layout. Cells in pinned panes still expose `role="gridcell"` and `aria-colindex` so screen readers can address them by column without going through a parent row.
+**Pinned columns: one row per logical row.** With pinned columns a row is drawn in up to three panes (left, center, right). Only the first pane's part (left if a column is pinned left, else center) is the `role="row"`, and it is also the pane that carries `role="grid"`. That row lists the other panes' parts of the same row in `aria-owns`; those parts are `role="none"` with an `id` and no `aria-rowindex` / `aria-selected`. So the accessibility tree exposes one row with the cells of all panes (left, then center, then right), and each row is counted once. Header rows and the inline filter row follow the same rule.
 
 Each body cell exposes, on its focusable `.gf-cell` element (the element that takes DOM focus, so a screen reader reads the focused cell as a cell with its value rather than a generic group (VoiceOver on macOS Chrome, 2026-12-01; the column name and position are not spoken on keyboard focus today); built-in cells, custom `renderCell` cells and the row-checkbox cell alike):
 
-- `role="gridcell"` — standardized across virtualized + non-virtualized render paths. The outer cell wrapper has no role.
+- `role="gridcell"` — standardized across virtualized + non-virtualized render paths. The outer cell wrapper and the column slot around it are `role="none"`, so each cell sits directly in its row in the accessibility tree (VoiceOver on macOS Chrome can move up and down a column, with or without pinned columns).
 - `aria-colindex={visualIndex+1}` (1-indexed; reflects post-pinning visual order including the row-checkbox column when active).
 - `aria-selected` reflecting `isFocused || isInRange` when `selection.cell` is enabled (`single` or `multi`); absent when `selection.cell === 'none'`. The row-checkbox cell is the exception: it renders no `aria-selected` until it has held focus, then `"true"` while focused and `"false"` after; it never reflects a range. On the pooled virtual path (row virtualization) `aria-selected` on a focused cell can read `true`, `false` or be absent after the row pool moves.
 
@@ -1392,9 +1392,9 @@ When an inline edit is in progress and the edited column would be scrolled outsi
 
 ARIA grid invariants are preserved across enabled / disabled / threshold-not-met states:
 
-- `role="grid"` on the container; `role="row"` on each rendered row; `role="columnheader"` on header cells; `role="gridcell"` on body cells.
+- `role="grid"` on the grid element; `role="row"` on each rendered row (with pinned columns, on the first pane's part of the row); `role="columnheader"` on header cells; `role="gridcell"` on body cells.
 - `aria-colindex` on each rendered cell is **1-indexed against the full visible-column sequence**, not against the rendered window.
-- `aria-colcount` on the container is the **total column count**, not the rendered count. Cells outside the window are absent from the DOM but counted by `aria-colcount`.
+- `aria-colcount` on the grid element is the **total column count**, not the rendered count. Cells outside the window are absent from the DOM but counted by `aria-colcount`.
 - `aria-rowindex`, `aria-rowcount`, `aria-sort`, `aria-selected` are unaffected.
 
 Spacer `<div>` elements carry no `role`, no `aria-*`, no `data-row-index`, no `data-column-id`, and `pointer-events: none` — they are width-occupiers only and invisible to assistive tech.

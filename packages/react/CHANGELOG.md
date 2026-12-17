@@ -9,7 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- With pinned columns, screen readers now read each row once, across the left, middle and right parts, and accessibility checkers no longer report errors on the grid ([#12](https://github.com/Phoenix-team-devs/gridforge/issues/12)).
 - Shift+Tab on the first cell of the first row now moves focus to the grid's header controls instead of leaving the grid.
+- VoiceOver (macOS Chrome) can now move up and down a column ([#12](https://github.com/Phoenix-team-devs/gridforge/issues/12)).
+
+### Changed
+
+- The `role="grid"` attribute and its `aria-*` attributes (including the `config.accessibility.label` name) moved from `.gf-container` to the scroll area inside it, or to the first pinned pane. The `data-*` attributes stay on `.gf-container`. If your code selects `[role="grid"]` to read them, select `.gf-container` instead.
+- With pinned columns, a query scoped to `[role="grid"]` (for example Testing Library's `within(getByRole('grid'))`) only finds the first pane's rows and cells. Query from `.gf-container` instead.
 
 ## [0.10.0] - 2026-12-16
 

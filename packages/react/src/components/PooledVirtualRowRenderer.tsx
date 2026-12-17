@@ -20,6 +20,7 @@ import {
 } from './focusPairsCache';
 import { RowErrorFallback } from './RowErrorFallback';
 import { getRowSelectLabel } from '../a11y/rowSelectLabel';
+import { paneRowAttrs, type PaneRowLink } from '../a11y/paneRows';
 import { normalizeClassResult } from '../utils/normalizeClassResult';
 
 /**
@@ -204,6 +205,11 @@ export interface PooledVirtualRowRendererProps {
   getCellClass?: (row: any, column: GridColumn<any>, value: unknown) => string | string[] | null | undefined;
   /** The module's per-cell decoration, passed to every `GridBodyCell`. */
   decorateCell?: GridInteractionResult['decorateCell'];
+  /**
+   * On the pinned layout, links this pane's rows to the other panes' rows so a screen reader
+   * sees one row per logical row (a11y/paneRows). Absent on the unified path.
+   */
+  ariaRowLink?: PaneRowLink;
 }
 
 function PooledVirtualRowRendererInner({
@@ -264,6 +270,7 @@ function PooledVirtualRowRendererInner({
   getRowClass,
   getCellClass,
   decorateCell,
+  ariaRowLink,
 }: PooledVirtualRowRendererProps): React.ReactElement | null {
   const isSharedPool = externalSlotAssignments != null;
 
@@ -505,6 +512,7 @@ function PooledVirtualRowRendererInner({
       getRowClass,
       getCellClass,
       decorateCell,
+      ariaRowLink,
     ]
   );
   const slotElementCacheRef = useRef<{
@@ -1310,18 +1318,22 @@ function PooledVirtualRowRendererInner({
         // inline callback here made React re-fire every slot's ref on every
         // slot-cache rebuild. See getComposedRowRef above.
         const composedRowRef = getComposedRowRef(slotIndex);
+        // One accessible row per logical row. On the pinned layout the owner pane's row is
+        // `role="row"` and owns the other panes' rows (`role="none"`, keyed by slot, which every
+        // pane shares, so nothing changes on scroll); see a11y/paneRows.
+        const rowAttrs = paneRowAttrs(ariaRowLink, `s${slotIndex}`);
+        const isAccessibleRow = rowAttrs.role === 'row';
 
         return (
           <div
             key={`${side}-slot-${slotIndex}`}
             ref={composedRowRef as React.RefCallback<HTMLDivElement>}
-            role={side === 'center' ? 'row' : 'presentation'}
-            // `aria-rowindex` only on center-pane rows (the only ones with `role="row"`);
-            // pinned panes are `presentation` to avoid triple-row announcements. 1-indexed per WAI-ARIA.
-            aria-rowindex={side === 'center' ? rowIndex + 1 : undefined}
+            {...rowAttrs}
+            // `aria-rowindex` and `aria-selected` only on the accessible row. 1-indexed per WAI-ARIA.
+            aria-rowindex={isAccessibleRow ? rowIndex + 1 : undefined}
             // `aria-selected` on the row when row selection is enabled.
             aria-selected={
-              side === 'center' && effectiveSelectionRow !== 'none'
+              isAccessibleRow && effectiveSelectionRow !== 'none'
                 ? engineCommands.isRowSelected(rowIndex)
                 : undefined
             }
@@ -1383,6 +1395,7 @@ function PooledVirtualRowRendererInner({
                 return (
                   <div
                     key={`${slotIndex}-${columnId}`}
+                    role="none"
                     className={
                       'gf-virtualized-cell gf-table-cell' + (inRange ? ' gf-cell-host-in-range' : '')
                     }
@@ -1589,6 +1602,8 @@ function PooledVirtualRowRendererInner({
                     <div
                       key={`cell-slot-${s}`}
                       data-slot-index={s}
+                      // Layout-only slot, `role="none"`: a generic node here stops VoiceOver moving down a column.
+                      role="none"
                       style={{
                         position: 'absolute',
                         top: 0,
@@ -1612,6 +1627,8 @@ function PooledVirtualRowRendererInner({
                   <div
                     key={`cell-slot-${s}`}
                     data-slot-index={s}
+                    // Layout-only slot, `role="none"`: a generic node here stops VoiceOver moving down a column.
+                    role="none"
                     style={{
                       position: 'absolute',
                       top: 0,
@@ -1723,5 +1740,6 @@ export const PooledVirtualRowRenderer = React.memo(
     prev.getRowClass === next.getRowClass &&
     prev.getCellClass === next.getCellClass &&
     // The module's per-cell decoration: one identity for the whole CF input set.
-    prev.decorateCell === next.decorateCell
+    prev.decorateCell === next.decorateCell &&
+    prev.ariaRowLink === next.ariaRowLink
 );

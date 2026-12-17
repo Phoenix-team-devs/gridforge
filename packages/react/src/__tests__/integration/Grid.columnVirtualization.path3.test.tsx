@@ -164,9 +164,9 @@ describe('Grid column virtualization — Path 3 (non-virtual rows, no pinned col
       // We are in the non-virtual body path: `.gf-non-virtual-body` wrapper exists.
       const nonVirtBody = container.querySelector('.gf-non-virtual-body');
       expect(nonVirtBody).toBeTruthy();
-      // aria-colcount on `.gf-container` must equal the FULL visible-column count (60),
+      // aria-colcount on the grid element must equal the FULL visible-column count (60),
       // NOT the rendered count. Verifies ARIA contract is preserved under column-virt.
-      const root = container.querySelector('.gf-container');
+      const root = container.querySelector('[role="grid"]');
       expect(root?.getAttribute('aria-colcount')).toBe('60');
       // The header should render only the windowed columns + overscan.
       // Expected: Math.ceil(900 / 150) + 2 * 2 = 10 cells (with ±2 tolerance for

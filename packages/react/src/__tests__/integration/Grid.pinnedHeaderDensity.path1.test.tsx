@@ -150,7 +150,7 @@ describe('pinned header rows (Path 1)', () => {
         expect(center.querySelector('[data-row-index="99"][role="gridcell"]')).toBeNull();
 
         const centerTitle = center.querySelector(
-          '.gf-pane-header [role="row"]:not(.gf-floating-filter-row)'
+          '.gf-pane-header [role="none"][id]:not(.gf-floating-filter-row)'
         ) as HTMLElement;
         expect(centerTitle).toBeTruthy();
         expect(centerTitle.style.height).toBe(height);
@@ -161,7 +161,8 @@ describe('pinned header rows (Path 1)', () => {
           for (const tr of titleRows) {
             expect(tr.tagName).toBe('TR');
             expect(tr.classList.contains('gf-header-title-row')).toBe(true);
-            expect(tr.getAttribute('role')).toBe('row');
+            // The left pane's row is the accessible row; the right pane's part is owned by it.
+            expect(tr.getAttribute('role')).toBe(pane === left ? 'row' : 'none');
             expect(tr.style.height).toBe(height);
             expect(tr.style.height).toBe(centerTitle.style.height);
           }
