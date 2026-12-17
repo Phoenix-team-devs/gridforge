@@ -87,7 +87,8 @@ import { useCellFocusManager } from './hooks/useCellFocusManager';
 import { usePaneScrollSync } from './hooks/usePaneScrollSync';
 import { useEditCallbacks } from './hooks/useEditCallbacks';
 import { useGridEventHandlers } from './hooks/useGridEventHandlers';
-import { headerTabStops, useKeyboardContext } from './hooks/useKeyboardContext';
+import { useKeyboardContext } from './hooks/useKeyboardContext';
+import { HEADER_TAB_STOP_SELECTOR, headerTabStops, isHeaderElement } from './utils/headerTabStops';
 import { isDataCellVisibleInScrollCenter } from './utils/gridScrollUtils';
 import { useGridStatus } from './a11y/useGridStatus';
 import { GridStatusRegion } from './a11y/GridStatusRegion';
@@ -3161,19 +3162,13 @@ const GridForgeInner = forwardRef<GridRef, GridForgeProps>(
         // header stop (propagation only, no `preventDefault()` — see there), and body
         // entry. Every other exit stays a bare `return`; most of all the `.gf-cell`
         // return above, which is how cell-to-cell Tab reaches the engine at all.
-        const TAB_STOPS =
-          'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
-        const isHeaderStop = (el: Element) =>
-          !el.closest('.gf-cell') &&
-          !el.closest('[data-row-index]') &&
-          el.closest('[data-column-id]') != null;
         // `tabIndex >= 0`: the browser skips tabindex="-1" controls (e.g. the date filter's
         // picker icon button), so the walk must too.
-        const stops = Array.from(container.querySelectorAll<HTMLElement>(TAB_STOPS)).filter(
+        const stops = Array.from(container.querySelectorAll<HTMLElement>(HEADER_TAB_STOP_SELECTOR)).filter(
           (el) => el.tabIndex >= 0
         );
 
-        if (isHeaderStop(target)) {
+        if (isHeaderElement(target)) {
           const headerStops = headerTabStops(container, unifiedNavColumnIds);
           const i = headerStops.indexOf(target as HTMLElement);
           if (i === -1) return;
