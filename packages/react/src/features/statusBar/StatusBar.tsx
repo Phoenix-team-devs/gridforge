@@ -18,7 +18,7 @@
  * parent does not render `<StatusBar>` at all.
  */
 import React from 'react';
-import type { Row } from '@tanstack/react-table';
+import type { Row } from '@gridforge/react-core';
 import type { RangeSelection, StatusBarConfig, GridColumn } from '@gridforge/react-core';
 import type { AnnounceOptions } from '../../a11y/useGridStatus';
 import { RowCountIndicator } from './indicators/RowCountIndicator';
@@ -49,7 +49,7 @@ export interface StatusBarProps<TData> {
   sortColumnCount: number;
   /** Resolved column array (post column-order — same shape Grid.tsx already uses). */
   columns: GridColumn<TData>[];
-  /** Filtered + sorted TanStack rows; consumed by aggregation panels per engine D.5. */
+  /** Filtered + sorted table rows; consumed by aggregation panels per engine D.5. */
   aggregationRows: readonly Row<TData>[];
   /** Locale for the column display formatter. */
   defaultLocale?: string;

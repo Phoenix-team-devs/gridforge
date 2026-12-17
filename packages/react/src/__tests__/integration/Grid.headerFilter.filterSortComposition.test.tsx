@@ -6,8 +6,8 @@
  *   "Grid.headerFilter.filterSortComposition — filter applies before sort"
  *
  * Filter applies
- * first, sort applies to the post-filter row set (TanStack pipeline default
- * `getFilteredRowModel` → `getSortedRowModel`). Both filter and sort co-exist
+ * first, sort applies to the post-filter row set (the table model's
+ * `getFilteredRowModel`, then `getSortedRowModel`). Both filter and sort co-exist
  * cleanly — applying both produces a row set that is BOTH filtered AND sorted.
  */
 import { describe, it, expect, afterEach } from 'vitest';
@@ -112,7 +112,7 @@ describe('Grid.headerFilter.filterSortComposition — filter applies before sort
     // Use the canonical body-cell selector — `[role="gridcell"]` with the
     // amount column — which uniquely identifies rendered body cells.
     const bodyCells = container.querySelectorAll(
-      '[role="gridcell"][data-column-id="amount"]'
+      '[role="gridcell"][data-row-index][data-column-id="amount"]'
     );
     const numbers: number[] = [];
     bodyCells.forEach((el) => {
@@ -180,7 +180,7 @@ describe('Grid.headerFilter.filterSortComposition — filter applies before sort
 
     // Sort still applies to the full row set (10 rows).
     const bodyCells = container.querySelectorAll(
-      '[role="gridcell"][data-column-id="amount"]'
+      '[role="gridcell"][data-row-index][data-column-id="amount"]'
     );
     const numbers: number[] = [];
     bodyCells.forEach((el) => {

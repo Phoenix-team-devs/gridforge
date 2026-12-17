@@ -9,7 +9,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- Clicking inside a cell that is being edited, but outside its editor's control (for example beside a `boolean` checkbox), no longer moves focus from the editor to the cell. Previously, double-clicking a `boolean` cell that was already being edited left Space unable to toggle the checkbox. Such a click also no longer selects the cell as a one-cell range, which drew a thin extra ring around the open editor.
+- With pinned columns, screen readers now read each row once, across the left, middle and right parts, and accessibility checkers no longer report errors on the grid ([#12](https://github.com/Phoenix-team-devs/gridforge/issues/12)).
+- VoiceOver (macOS Chrome) can now move up and down a column ([#12](https://github.com/Phoenix-team-devs/gridforge/issues/12)).
+- Clicking or double-clicking beside the checkbox of a `boolean` cell you are editing keeps the keyboard on the checkbox, so Space still toggles it. It also no longer draws a second, thin ring around the cell ([#20](https://github.com/Phoenix-team-devs/gridforge/issues/20)).
+
+### Changed
+
+- The `role="grid"` attribute and its `aria-*` attributes (including the `config.accessibility.label` name) moved from `.gf-container` to the scroll area inside it, or to the first pinned pane. The `data-*` attributes stay on `.gf-container`. If your code selects `[role="grid"]` to read them, select `.gf-container` instead.
+- With pinned columns, a query scoped to `[role="grid"]` (for example Testing Library's `within(getByRole('grid'))`) only finds the first pane's rows and cells. Query from `.gf-container` instead.
+
+## [0.10.0] - 2026-12-16
+
+### Changed
+
+- **Breaking:** `@tanstack/react-table` is no longer a peer dependency. The grid has its own table model, and its types keep TanStack Table v8's names (`ColumnDef`, `Row`, `Column`, `Header`, `Table`, `SortingFn`, `SortingState` and others), exported from `@gridforge/react`. Sorting, filtering, column order and header groups work as before. You can remove `@tanstack/react-table` from your app unless your own code imports it.
+- **Breaking:** the `row`, `column`, `header` and `table` objects a custom renderer receives now have only what the grid uses: ids, values, `original`, sizes, header groups, sorting, the global filter, column order, and a few helpers such as `row.getLeafRows()`, `column.getIndex()` and `table.getRowCount()`. TanStack's row selection, expansion, grouping, pinning, sizing, visibility, pagination, faceting and column filter methods are gone. They did not change what the grid shows. Calling one now fails to type-check and throws.
+- Instead of those methods, read pinning from the `pinned` field of your own column definitions, widths from `column.getSize()`, and filters from `ref.getFilterModel()`. Row selection has no public read API yet.
+- Column keys the grid never used (`enableHiding`, `enablePinning`, `filterFn` and similar) are still accepted and ignored.
+
+### Fixed
+
 - Toggling the built-in checkbox editor and then clicking another cell now saves the toggle, like a text edit. It used to restore the old value. Enter, Tab, Escape and a click outside the grid are unchanged.
 
 ## [0.9.3] - 2026-12-13

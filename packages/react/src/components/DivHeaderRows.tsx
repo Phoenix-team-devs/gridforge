@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
-import type { Table } from '@tanstack/react-table';
-import { flexRender } from '@tanstack/react-table';
+import type { Table } from '@gridforge/react-core';
+import { flexRender } from '@gridforge/react-core/table/flexRender';
 import type {
   GridColumn,
   GridEngineCommands,
@@ -18,6 +18,7 @@ import {
   findFirstLeafForColumn,
   columnIsActivated,
 } from '../features/headerFilter';
+import { paneRowAttrs, type PaneRowLink } from '../a11y/paneRows';
 
 interface DivHeaderRowsProps {
   columnGroup: GridColumn<any>[];
@@ -121,6 +122,11 @@ interface DivHeaderRowsProps {
    * activated column; replaces this pane's own check. Absent on the unified path.
    */
   inlineFilterRowActive?: boolean;
+  /**
+   * On the pinned layout, links this pane's header rows to the other panes' (one accessible
+   * header row per level, a11y/paneRows). Absent on the unified path.
+   */
+  ariaRowLink?: PaneRowLink;
 }
 
 export function DivHeaderRows({
@@ -159,6 +165,7 @@ export function DivHeaderRows({
   onFilterTreeChange,
   titleRowHeight = 40,
   inlineFilterRowActive,
+  ariaRowLink,
 }: DivHeaderRowsProps): React.ReactElement | null {
   const columnIds = getColumnIdsFromGroup(columnGroup);
   // Header-filter layout dispatch.
@@ -269,7 +276,7 @@ export function DivHeaderRows({
 
   return (
     <>
-      {table.getHeaderGroups().map((headerGroup) => {
+      {table.getHeaderGroups().map((headerGroup, groupIndex) => {
         const headerMap = new Map(headerGroup.headers.map((h) => [h.column.id, h]));
 
         const renderHeaderForId = (header: NonNullable<ReturnType<typeof headerMap.get>>) => {
@@ -332,7 +339,7 @@ export function DivHeaderRows({
               const resizeHandleProps =
                 // Position 2: render handle DOM when EITHER drag-resize or autosize is enabled.
                 (resizeEnabled || autoSizeEnabled) && column ? getResizeHandleProps(cid, column, colIndex) : null;
-              // Single source of truth for column sortability: TanStack's `getCanSort()`
+              // Single source of truth for column sortability: the column's `getCanSort()`
               // reads `enableSorting` which `useGridColumns.tsx:285` sets based on the
               // master switch + per-column `sortable`. Avoids duplicating the predicate
               // across hook and header components.
@@ -553,6 +560,8 @@ export function DivHeaderRows({
               <div
                 key={`header-slot-${s}`}
                 data-slot-index={s}
+                // Layout-only slot, `role="none"`: a generic node here stops VoiceOver moving down a column.
+                role="none"
                 style={{
                   position: 'absolute',
                   top: 0,
@@ -572,6 +581,8 @@ export function DivHeaderRows({
               <div
                 key={`header-slot-${s}`}
                 data-slot-index={s}
+                // Layout-only slot, `role="none"`: a generic node here stops VoiceOver moving down a column.
+                role="none"
                 style={{
                   position: 'absolute',
                   top: 0,
@@ -591,6 +602,8 @@ export function DivHeaderRows({
             <div
               key={`header-slot-${s}`}
               data-slot-index={s}
+              // Layout-only slot, `role="none"`: a generic node here stops VoiceOver moving down a column.
+              role="none"
               style={{
                 position: 'absolute',
                 top: 0,
@@ -620,6 +633,8 @@ export function DivHeaderRows({
                 <div
                   key={`flt-slot-${s}`}
                   data-slot-index={s}
+                  // Layout-only slot, `role="none"`: a generic node here stops VoiceOver moving down a column.
+                  role="none"
                   style={{
                     position: 'absolute',
                     top: 0,
@@ -643,6 +658,8 @@ export function DivHeaderRows({
                   key={`flt-slot-${s}`}
                   data-slot-index={s}
                   className="gf-floating-filter-cell"
+                  // A `row` must own cells.
+                  role="gridcell"
                   style={{
                     position: 'absolute',
                     top: 0,
@@ -659,6 +676,8 @@ export function DivHeaderRows({
                 key={`flt-slot-${s}`}
                 data-slot-index={s}
                 className="gf-floating-filter-cell"
+                // A `row` must own cells.
+                role="gridcell"
                 data-column-id={cid}
                 style={{
                   position: 'absolute',
@@ -687,7 +706,9 @@ export function DivHeaderRows({
           <React.Fragment key={headerGroup.id}>
             <div
               ref={headerRowRefCallback}
-              role="row"
+              // On the pinned layout only the owner pane's row is a `row`; it owns the other
+              // panes' rows (a11y/paneRows).
+              {...paneRowAttrs(ariaRowLink, `h${groupIndex}`)}
               style={{
                 // Shared-pool layout: row is the positioning context for
                 // absolute slot wrappers; full content width = horizontal
@@ -709,7 +730,7 @@ export function DivHeaderRows({
             {showInlineRow && (
               <div
                 className="gf-floating-filter-row"
-                role="row"
+                {...paneRowAttrs(ariaRowLink, `f${groupIndex}`)}
                 style={{
                   position: 'relative',
                   width: `${rowTotalWidth}px`,

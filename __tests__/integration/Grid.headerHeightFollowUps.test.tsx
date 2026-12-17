@@ -38,7 +38,7 @@ function titleRowHeight(container: HTMLElement, columnId: string): number {
   const cell = container.querySelector<HTMLElement>(
     `.gf-header-cell[data-column-id="${columnId}"]`
   )!;
-  return parseFloat(cell.closest<HTMLElement>('[role="row"]')!.style.height);
+  return parseFloat(cell.closest<HTMLElement>('[role="row"], [role="none"][id]')!.style.height);
 }
 
 describe('wrapped header measured again when its label box changes', () => {

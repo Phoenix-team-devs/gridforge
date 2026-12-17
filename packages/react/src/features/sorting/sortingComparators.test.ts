@@ -2,8 +2,9 @@
  * `alphanumeric` (numbers by value, strings as TanStack) and `runSortPass` (it hands one store per pass to `getSortValue`).
  */
 import { describe, it, expect, vi } from 'vitest';
-import { sortingFns as tanstack } from '@tanstack/react-table';
-import type { Row, SortingFn } from '@tanstack/react-table';
+// The built-in comparators, copied unchanged from TanStack Table v8.21.3: "as TanStack" below is their order.
+import { sortingFns as tanstack } from '@gridforge/react-core/table/sortingFns';
+import type { Row, SortingFn } from '@gridforge/react-core';
 import { createSortingFns, GRIDFORGE_SORTING_FNS, runSortPass } from './sortingAdapters';
 
 const row = (index: number, stored: unknown): Row<unknown> =>

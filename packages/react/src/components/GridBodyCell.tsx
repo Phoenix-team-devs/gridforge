@@ -4,8 +4,8 @@
  * duplicating getCellRenderFlags, handlers, and flexRender logic.
  */
 import React, { useMemo } from 'react';
-import { flexRender } from '@tanstack/react-table';
-import type { Cell } from '@tanstack/react-table';
+import { flexRender } from '@gridforge/react-core/table/flexRender';
+import type { Cell } from '@gridforge/react-core';
 import { getCellRenderFlags } from '@gridforge/react-core';
 import type {
   GridEngineState,
@@ -207,9 +207,12 @@ function GridBodyCellInner({
     if (cellFlags.canEdit) onStartEdit(rowIndex, columnId);
   };
 
-  // The wrapper carries no cell role (both renderers pass `as="div"`).
+  // The wrapper carries no cell role (both renderers pass `as="div"`). As a div it is
+  // `role="none"`: a generic element between the row and its cell stops VoiceOver
+  // moving down a column.
   return (
     <Component
+      role={Component === 'div' ? 'none' : undefined}
       data-row-index={rowIndex}
       // The wrapper's 0-based visual column for CSS (the first-column focus and
       // range left line), since `aria-colindex` now sits on the inner gridcell.

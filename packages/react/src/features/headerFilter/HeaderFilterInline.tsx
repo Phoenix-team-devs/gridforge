@@ -84,6 +84,8 @@ export function HeaderFilterInline(
         <div
           key={columnId}
           className="gf-floating-filter-cell"
+          // A `row` must own cells.
+          role="gridcell"
           data-column-id={columnId}
           style={{ width, minWidth: width, maxWidth: width }}
         >

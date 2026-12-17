@@ -7,7 +7,7 @@ public issue or pull request for a vulnerability.
 
 Include:
 
-- the package and version (for example `@gridforge/react` 0.9.3)
+- the package and version (for example `@gridforge/react` 0.10.0)
 - what you found and the impact you expect
 - steps or a small example that reproduces it
 

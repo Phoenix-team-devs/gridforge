@@ -90,7 +90,8 @@ function clampOverscan(overscan: number): number {
  * React bailouts. Slot order in the DOM is no longer visual order — that is
  * fine: slots are absolutely positioned by `translateY(rowIndex * rowHeight)`
  * and screen-reader order is carried by `aria-rowindex`, which was already the
- * contract (pinned panes render `role="presentation"`).
+ * contract (pinned panes' rows are owned by the first pane's row through
+ * `aria-owns`).
  */
 export function computeSlotAssignments(
   poolStart: number,
