@@ -168,6 +168,30 @@ function closestModal(el: Element): Element | null {
 }
 
 /**
+ * The header Tab stops of the grid in walk order: header row before filter row, then visual
+ * column. This is the order Tab walks them going in (`Grid.tsx`, found-074 / found-253), so
+ * Shift+Tab from the first body cell uses it too (found-hsn-325). `container.querySelectorAll`
+ * is in DOM order, which puts each pinned pane's body right after its own filter row.
+ */
+export function headerTabStops(container: HTMLElement, columnIds: string[]): HTMLElement[] {
+  const isHeaderStop = (el: Element) =>
+    !el.closest('.gf-cell') && !el.closest('[data-row-index]') && el.closest('[data-column-id]') != null;
+  const rank = (el: Element) =>
+    (el.closest('.gf-floating-filter-row') ? 1 : 0) * 1_000_000 +
+    columnIds.indexOf(el.closest('[data-column-id]')?.getAttribute('data-column-id') ?? '');
+  // `tabIndex >= 0`: the browser skips tabindex="-1" controls (e.g. the date filter's picker icon button).
+  return Array.from(
+    container.querySelectorAll<HTMLElement>(
+      'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    )
+  )
+    .filter((el) => el.tabIndex >= 0 && isHeaderStop(el))
+    .map((el, dom) => ({ el, dom, rank: rank(el) }))
+    .sort((a, b) => a.rank - b.rank || a.dom - b.dom)
+    .map((s) => s.el);
+}
+
+/**
  * Every cell is a Tab stop, so at the grid edge the browser's own Tab would land
  * on another cell. Moves focus to the page's next (or, with `shift`, previous) focusable
  * element outside `containerEl`. Returns `true` when the key must be kept: focus moved out,
@@ -184,8 +208,22 @@ function closestModal(el: Element): Element | null {
  * With nothing that way outside a dialog the key is kept only when the browser's next stop is
  * still a cell; this keeps today's behaviour.
  */
-export function focusOutsideGrid(containerEl: HTMLElement, shift: boolean): boolean {
+export function focusOutsideGrid(
+  containerEl: HTMLElement,
+  shift: boolean,
+  columnIds?: string[]
+): boolean {
   const doc = containerEl.ownerDocument;
+  // Backwards, the stops before the first body cell are the header controls: the mirror of
+  // forward Tab entering through them. Only when the grid has none does Shift+Tab leave the grid.
+  if (shift && columnIds) {
+    const stops = headerTabStops(containerEl, columnIds);
+    const last = stops[stops.length - 1];
+    if (last) {
+      last.focus();
+      if (doc.activeElement === last) return true;
+    }
+  }
   const dialog = closestModal(containerEl);
   const stops = Array.from((dialog ?? doc).querySelectorAll<HTMLElement>(TAB_STOP_SELECTOR)).filter(
     isTabStop
@@ -405,7 +443,7 @@ export function useKeyboardContext({
       // on another cell; move to the page's next focusable element outside the grid instead.
       focusOutsideGrid: (shift: boolean) => {
         const containerEl = containerRef?.current;
-        return containerEl ? focusOutsideGrid(containerEl, shift) : false;
+        return containerEl ? focusOutsideGrid(containerEl, shift, unifiedNavColumnIds) : false;
       },
       // Keyboard column
       // resize via `Alt+Left/Right` on the focused cell's column. Pointer-target

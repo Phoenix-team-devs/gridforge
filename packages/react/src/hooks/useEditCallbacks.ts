@@ -1041,7 +1041,7 @@ export function useEditCallbacks({
           direction !== 'down' &&
           tabExitsGrid &&
           containerEl != null &&
-          focusOutsideGrid(containerEl, direction === 'left') &&
+          focusOutsideGrid(containerEl, direction === 'left', unifiedNavColumnIds) &&
           containerEl.ownerDocument.activeElement !== from;
         // Where focus did not leave the grid (Enter at the edge, `tabExitsGrid:
         // false`, or nothing to go to), the editor input unmounts and would drop focus to the

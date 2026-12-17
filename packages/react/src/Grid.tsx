@@ -87,7 +87,7 @@ import { useCellFocusManager } from './hooks/useCellFocusManager';
 import { usePaneScrollSync } from './hooks/usePaneScrollSync';
 import { useEditCallbacks } from './hooks/useEditCallbacks';
 import { useGridEventHandlers } from './hooks/useGridEventHandlers';
-import { useKeyboardContext } from './hooks/useKeyboardContext';
+import { headerTabStops, useKeyboardContext } from './hooks/useKeyboardContext';
 import { isDataCellVisibleInScrollCenter } from './utils/gridScrollUtils';
 import { useGridStatus } from './a11y/useGridStatus';
 import { GridStatusRegion } from './a11y/GridStatusRegion';
@@ -3174,16 +3174,7 @@ const GridForgeInner = forwardRef<GridRef, GridForgeProps>(
         );
 
         if (isHeaderStop(target)) {
-          const rank = (el: Element) =>
-            (el.closest('.gf-floating-filter-row') ? 1 : 0) * 1_000_000 +
-            unifiedNavColumnIds.indexOf(
-              el.closest('[data-column-id]')?.getAttribute('data-column-id') ?? ''
-            );
-          const headerStops = stops
-            .filter(isHeaderStop)
-            .map((el, dom) => ({ el, dom, rank: rank(el) }))
-            .sort((a, b) => a.rank - b.rank || a.dom - b.dom)
-            .map((s) => s.el);
+          const headerStops = headerTabStops(container, unifiedNavColumnIds);
           const i = headerStops.indexOf(target as HTMLElement);
           if (i === -1) return;
           const neighbour = headerStops[i + (e.shiftKey ? -1 : 1)];

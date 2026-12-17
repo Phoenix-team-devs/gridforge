@@ -158,7 +158,8 @@ describe('a grid inside a modal dialog keeps Tab / Shift+Tab in the dialog', () 
           columns={columns}
           getCellValue={getCellValue(rows)}
           onCellChange={() => {}}
-          config={{ editing: { enabled: true, activation: ['enter'] } }}
+          // No sortable header, so no header Tab stop: Shift+Tab on the first cell goes to the page.
+          config={{ sorting: { enabled: false }, editing: { enabled: true, activation: ['enter'] } }}
         />
         {insideAfter && <button data-testid="in-after">in after</button>}
       </>
@@ -185,6 +186,28 @@ describe('a grid inside a modal dialog keeps Tab / Shift+Tab in the dialog', () 
     tab(cell);
     await flushFrames();
     expect(document.activeElement).toBe(utils.getByTestId('behind-after'));
+  });
+
+  it('with sortable headers, Shift+Tab on the first cell goes to the last header stop, not out of the dialog', async () => {
+    const rows = makeRows(3);
+    const utils = render(
+      <div role="dialog" aria-modal="true">
+        <button data-testid="in-before">in before</button>
+        <GridForge
+          rows={rows}
+          columns={columns}
+          getCellValue={getCellValue(rows)}
+          onCellChange={() => {}}
+        />
+      </div>
+    );
+    const cell = clickCell(utils.container, 0, 'id');
+    await flushFrames();
+    tab(cell, true);
+    await flushFrames();
+    expect(document.activeElement).toBe(
+      utils.container.querySelector('[role="columnheader"][data-column-id="value"]')
+    );
   });
 
   it('Shift+Tab on the first cell goes to the control before the grid inside the dialog', async () => {
@@ -406,6 +429,8 @@ describe('a deferred cell focus does not pull focus back after it left the grid'
           getCellValue={getCellValue(rows)}
           onCellChange={() => {}}
           config={{
+            // No sortable header, so no header Tab stop: Shift+Tab on the first cell goes to the page.
+            sorting: { enabled: false },
             virtualization: { enabled: true },
             editing: { enabled: true, activation: ['enter'] },
             ...extra,
