@@ -572,7 +572,7 @@ Each rendered row carries:
 
 Each body cell exposes, on its focusable `.gf-cell` element (the element that takes DOM focus, so a screen reader reads the focused cell as a cell with its value rather than a generic group (VoiceOver on macOS Chrome, 2026-12-01; the column name and position are not spoken on keyboard focus today); built-in cells, custom `renderCell` cells and the row-checkbox cell alike):
 
-- `role="gridcell"` — standardized across virtualized + non-virtualized render paths. The outer cell wrapper and the column slot around it are `role="none"`, so each cell sits directly in its row in the accessibility tree (without pinned columns, VoiceOver on macOS Chrome can move up and down a column).
+- `role="gridcell"` — standardized across virtualized + non-virtualized render paths. The outer cell wrapper and the column slot around it are `role="none"`, so each cell sits directly in its row in the accessibility tree (VoiceOver on macOS Chrome can move up and down a column, with or without pinned columns).
 - `aria-colindex={visualIndex+1}` (1-indexed; reflects post-pinning visual order including the row-checkbox column when active).
 - `aria-selected` reflecting `isFocused || isInRange` when `selection.cell` is enabled (`single` or `multi`); absent when `selection.cell === 'none'`. The row-checkbox cell is the exception: it renders no `aria-selected` until it has held focus, then `"true"` while focused and `"false"` after; it never reflects a range. On the pooled virtual path (row virtualization) `aria-selected` on a focused cell can read `true`, `false` or be absent after the row pool moves.
 
