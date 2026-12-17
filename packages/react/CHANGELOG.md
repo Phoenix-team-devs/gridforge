@@ -9,13 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- With pinned columns, the grid's ARIA structure is valid and the accessibility tree exposes each row once, across the panes. Pinned cells used to sit in `role="presentation"` rows, outside any row, so accessibility checkers reported them and a screen reader could not move from a pinned cell along its row. Each logical row is now one `role="row"` that owns the other panes' parts with `aria-owns` ([#12](https://github.com/Phoenix-team-devs/gridforge/issues/12)).
-- VoiceOver (macOS Chrome) can move up and down a column (VO+Down / VO+Up). The layout wrappers between a row and its cells (the column slot and the outer cell wrapper) were generic elements, and VoiceOver stopped on them; they are now `role="none"` ([#12](https://github.com/Phoenix-team-devs/gridforge/issues/12)).
+- With pinned columns, screen readers now read each row once, across the left, middle and right parts, and accessibility checkers no longer report errors on the grid ([#12](https://github.com/Phoenix-team-devs/gridforge/issues/12)).
+- VoiceOver (macOS Chrome) can now move up and down a column ([#12](https://github.com/Phoenix-team-devs/gridforge/issues/12)).
 
 ### Changed
 
-- `role="grid"` and its `aria-*` attributes (including the `config.accessibility.label` name) moved from `.gf-container` to the scroll container `.gf-unified-scroll`, or, with pinned columns, to the first pane (`.gf-pane-left`, else `.gf-pane-center`). The live regions, the status bar, the quick-filter bar and the synthetic scroll bars are no longer inside the grid. The `data-*` attributes stay on `.gf-container`. Code that selects `[role="grid"]` to read the `data-*` attributes should select `.gf-container`.
-- Pinned-pane rows other than the first pane's are `role="none"`, and the inline filter row's cells are `role="gridcell"`. With pinned columns, DOM queries scoped to `[role="grid"]` (for example Testing Library's `within(getByRole('grid'))`) see only the first pane's rows and cells, since DOM queries do not follow `aria-owns`; query cells from `.gf-container` instead.
+- The `role="grid"` attribute and its `aria-*` attributes (including the `config.accessibility.label` name) moved from `.gf-container` to the scroll area inside it, or to the first pinned pane. The `data-*` attributes stay on `.gf-container`. If your code selects `[role="grid"]` to read them, select `.gf-container` instead.
+- With pinned columns, a query scoped to `[role="grid"]` (for example Testing Library's `within(getByRole('grid'))`) only finds the first pane's rows and cells. Query from `.gf-container` instead.
 
 ## [0.10.0] - 2026-12-16
 
