@@ -139,10 +139,10 @@ export function useCellFocusManager({
   // nothing if it changed: a Tab that moved focus out of the grid (`tabExitsGrid`), or any other
   // move away, wins over a cell focus scheduled before it. One listener on the container, in the
   // capture phase so a widget in a cell that stops `focusout` propagation cannot hide the move.
-  // Only a move to an element OUTSIDE the grid, or to a header control, counts: focus that was already outside, e.g.
-  // `ref.focus()` from a toolbar or a dialog, fires no `focusout` here, so the cell still gets it
-  // (as on `dev`); an editor input that unmounts (Ctrl+Z, cancel) blurs to nowhere, which does not
-  // count either, so the cell takes focus back.
+  // Only a move to an element OUTSIDE the grid, or to a header control, counts: focus that was
+  // already outside, e.g. `ref.focus()` from a toolbar or a dialog, fires no `focusout` here, so
+  // the cell still gets it (as on `dev`); an editor input that unmounts (Ctrl+Z, cancel) blurs to
+  // nowhere, which does not count either, so the cell takes focus back.
   const focusExitCountRef = useRef(0);
   useEffect(() => {
     const root = containerRef.current;

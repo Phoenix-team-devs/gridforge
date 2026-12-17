@@ -192,8 +192,12 @@ export function focusOutsideGrid(
 ): boolean {
   const doc = containerEl.ownerDocument;
   // Backwards, the stops before the first body cell are the header controls: the mirror of
-  // forward Tab entering through them. Only when the grid has none does Shift+Tab leave the grid.
-  if (shift && columnIds) {
+  // forward Tab entering through them. Only from the first row: with `tabEdgeBehavior: 'stay'`
+  // the start of any other row also lands here, and those keep leaving the grid as before.
+  // Only when the grid has no header stop does Shift+Tab from the first row leave the grid.
+  const from = doc.activeElement;
+  const inFirstRow = from?.closest('[data-row-index]')?.getAttribute('data-row-index') === '0';
+  if (shift && columnIds && inFirstRow) {
     const stops = headerTabStops(containerEl, columnIds);
     const last = stops[stops.length - 1];
     if (last) {
@@ -223,7 +227,6 @@ export function focusOutsideGrid(
   if (dialog?.matches('[aria-modal="true"]')) return true;
   // Nothing on the page that way. If the browser's next stop is still a cell, keep
   // the key (the cell stays); otherwise let the browser take focus out of the page.
-  const from = doc.activeElement;
   if (!(from instanceof HTMLElement) || !containerEl.contains(from)) return false;
   const inner = stops.filter((el) => containerEl.contains(el));
   const i = inner.indexOf(from);

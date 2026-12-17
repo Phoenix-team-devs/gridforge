@@ -3164,9 +3164,9 @@ const GridForgeInner = forwardRef<GridRef, GridForgeProps>(
         // return above, which is how cell-to-cell Tab reaches the engine at all.
         // `tabIndex >= 0`: the browser skips tabindex="-1" controls (e.g. the date filter's
         // picker icon button), so the walk must too.
-        const stops = Array.from(container.querySelectorAll<HTMLElement>(HEADER_TAB_STOP_SELECTOR)).filter(
-          (el) => el.tabIndex >= 0
-        );
+        const stops = Array.from(
+          container.querySelectorAll<HTMLElement>(HEADER_TAB_STOP_SELECTOR)
+        ).filter((el) => el.tabIndex >= 0);
 
         if (isHeaderElement(target)) {
           const headerStops = headerTabStops(container, unifiedNavColumnIds);

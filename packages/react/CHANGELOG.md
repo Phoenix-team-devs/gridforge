@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- Shift+Tab on the first cell of the grid now moves focus to the grid's last header control (the filter row comes before the header row, the reverse of how Tab walks them in). It used to leave the grid and skip the header cells and filter inputs. A grid with no focusable header control still leaves the grid.
+- Shift+Tab on the first cell of the first row now moves focus to the grid's last header control (the filter row comes before the header row, the reverse of how Tab walks them in). It used to leave the grid and skip the header cells and filter inputs. A grid with no focusable header control still leaves the grid.
 
 ## [0.10.0] - 2026-12-16
 

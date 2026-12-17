@@ -4,7 +4,9 @@ export const HEADER_TAB_STOP_SELECTOR =
 
 /** An element in the header or filter row: in a column, but not in a body cell. */
 export const isHeaderElement = (el: Element): boolean =>
-  !el.closest('.gf-cell') && !el.closest('[data-row-index]') && el.closest('[data-column-id]') != null;
+  !el.closest('.gf-cell') &&
+  !el.closest('[data-row-index]') &&
+  el.closest('[data-column-id]') != null;
 
 /**
  * The header Tab stops of the grid in walk order: header row before filter row, then visual
