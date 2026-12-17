@@ -92,6 +92,7 @@ import { isDataCellVisibleInScrollCenter } from './utils/gridScrollUtils';
 import { useGridStatus } from './a11y/useGridStatus';
 import { GridStatusRegion } from './a11y/GridStatusRegion';
 import { gridMessages } from './a11y/gridMessages';
+import type { GridAriaAttributes } from './a11y/paneRows';
 import { GridErrorBoundary } from './components/GridErrorBoundary';
 import { ColumnWindowBoundary } from './components/ColumnWindowBoundary';
 import { GridErrorFallback } from './components/GridErrorFallback';
@@ -108,6 +109,16 @@ const NO_INTERACTIONS: GridInteractionResult = {};
  * The old unified-scroll path handles non-pinned virtualized and non-virtualized.
  */
 const THREE_PANE_ENABLED = true;
+
+// Per-instance suffix for the pinned panes' row ids (see `rowIdPrefix`). The counter lives on
+// `globalThis` so two copies of the library on one page never hand out the same number.
+const GRID_INSTANCE_COUNTER_KEY = Symbol.for('gridforge.gridInstanceCounter');
+const nextGridInstanceId = (): number => {
+  const g = globalThis as unknown as Record<symbol, number | undefined>;
+  return (g[GRID_INSTANCE_COUNTER_KEY] = (g[GRID_INSTANCE_COUNTER_KEY] ?? 0) + 1);
+};
+const noopSubscribe = () => () => {};
+const emptyServerSnapshot = () => '';
 
 /**
  * Prefix-sum of column left offsets, read from an explicit width map.
@@ -183,6 +194,19 @@ const GridForgeInner = forwardRef<GridRef, GridForgeProps>(
       );
     }
     const rowCount = typeof rows === 'number' ? rows : rows.length;
+    // Prefix for the pinned panes' row ids that `aria-owns` points at (a11y/paneRows). Letters
+    // and digits only: `useId`'s `:r1:` / `«r1»` break unquoted `[aria-owns~=id]` selectors. `useId`
+    // is unique only within one React root (separately hydrated roots repeat the same ids), so on
+    // the client each grid instance also appends its own counter. The server snapshot is empty, so
+    // server markup and the hydration render agree; React re-renders with the client value right
+    // after hydrating.
+    const rowIdInstanceRef = useRef<string | null>(null);
+    const rowIdInstance = React.useSyncExternalStore(
+      noopSubscribe,
+      () => (rowIdInstanceRef.current ??= `i${nextGridInstanceId()}`),
+      emptyServerSnapshot
+    );
+    const rowIdPrefix = `gfid${React.useId().replace(/[^a-zA-Z0-9]/g, '')}${rowIdInstance}`;
     // Every change the grid makes (edit, paste, cut, fill, undo) goes through here and
     // is recorded (RAW row, column, value written). `useGridTable` keeps the sorted order for the
     // next data change in which those cells hold the written values (applied now, later or in a
@@ -3340,30 +3364,32 @@ const GridForgeInner = forwardRef<GridRef, GridForgeProps>(
       height: scrollSectionHeightPx != null ? scrollSectionHeightPx : '100%',
       WebkitOverflowScrolling: 'auto',
     };
+    // ARIA grid pattern.
+    // `aria-rowcount` is the total logical row count (incl. virtualized rows that aren't
+    // currently in the DOM). `aria-colcount` includes the row-checkbox column when row
+    // selection is active — `unifiedNavColumnIds` already reflects the visual column
+    // sequence post-pinning, including any system column.
+    const gridAria: GridAriaAttributes = {
+      role: 'grid',
+      // The app names the grid; an empty, spaces-only or non-string value leaves the attribute off.
+      'aria-label':
+        typeof config?.accessibility?.label === 'string'
+          ? config.accessibility.label.trim() || undefined
+          : undefined,
+      'aria-rowcount': rowCount,
+      'aria-colcount': unifiedNavColumnIds.length,
+      'aria-multiselectable':
+        effectiveSelectionConfig.row === 'multi' || effectiveSelectionConfig.cell === 'multi'
+          ? true
+          : undefined,
+    };
+    const threePaneLayout =
+      THREE_PANE_ENABLED && unifiedLayout.hasPinned && pinnedGroupWidths != null;
     const gridTree = (
       <div
         ref={containerRef}
         className={containerClassName}
         style={containerStyle}
-        // ARIA grid pattern.
-        // `aria-rowcount` is the total logical row count (incl. virtualized rows that aren't
-        // currently in the DOM). `aria-colcount` includes the row-checkbox column when row
-        // selection is active — `unifiedNavColumnIds` already reflects the visual column
-        // sequence post-pinning, including any system column.
-        role="grid"
-        // The app names the grid; an empty, spaces-only or non-string value leaves the attribute off.
-        aria-label={
-          typeof config?.accessibility?.label === 'string'
-            ? config.accessibility.label.trim() || undefined
-            : undefined
-        }
-        aria-rowcount={rowCount}
-        aria-colcount={unifiedNavColumnIds.length}
-        aria-multiselectable={
-          effectiveSelectionConfig.row === 'multi' || effectiveSelectionConfig.cell === 'multi'
-            ? true
-            : undefined
-        }
         // Container-level interaction-state data attributes. CSS keys off these for global toggles + selection-
         // mode-scoped rules. `data-show-*` mirror `config.appearance` flags; the
         // selection / drag attributes mirror engine state. This attribute set is the public
@@ -3412,15 +3438,24 @@ const GridForgeInner = forwardRef<GridRef, GridForgeProps>(
             onCommit={setQuickFilterTextState}
           />
         )}
-        <div className="gf-table-wrapper">
+        <div
+          className="gf-table-wrapper"
+          // The grid role sits on the element that holds the header and body rows: the scroll
+          // container (UnifiedScrollLayout) or, with pinned columns, the pane whose rows own the
+          // other panes' rows (PaneLayout, a11y/paneRows). A grid may own only rows and rowgroups,
+          // so the live regions, the status bar, the quick-filter bar and the synthetic scroll
+          // bars stay outside it.
+        >
           <ColumnWindowBoundary options={columnWindowOptions} apiRef={columnWindowApiRef}>
-          {(columnWindow) => THREE_PANE_ENABLED && unifiedLayout.hasPinned && pinnedGroupWidths != null ? (
+          {(columnWindow) => threePaneLayout && pinnedGroupWidths != null ? (
             /* ═══ Paths 1 & 4: three-pane layout with pinned columns ════════════════════════
                Path 1 (isVirtualized=true): three PooledVirtualRowRenderer instances driven by
                  a shared useSharedPoolCoordinator (one pool window across left/center/right).
                Path 4 (isVirtualized=false): normal-flow body with NonVirtualRowRenderer.
                Scroll sync handled by handlePaneScroll / isScrollSyncingRef. */
             <PinnedPaneLayout
+              gridAria={gridAria}
+              rowIdPrefix={rowIdPrefix}
               isVirtualized={effectiveVirtualizationConfig.enabled}
               leftPaneRef={leftPaneRef}
               centerPaneRefCallback={centerPaneRefCallback}
@@ -3541,6 +3576,7 @@ const GridForgeInner = forwardRef<GridRef, GridForgeProps>(
               scrollableRefCallback={unifiedScrollableRefCallback}
               unifiedHeaderRef={unifiedHeaderRef}
               unifiedScrollStyle={unifiedScrollStyle}
+              gridAria={gridAria}
               syntheticVScrollRef={syntheticVScrollRef}
               syntheticHScrollRef={syntheticHScrollRef}
               scrollbarInnerHeight={
