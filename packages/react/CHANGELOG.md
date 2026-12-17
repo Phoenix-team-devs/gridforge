@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - With pinned columns, screen readers now read each row once, across the left, middle and right parts, and accessibility checkers no longer report errors on the grid ([#12](https://github.com/Phoenix-team-devs/gridforge/issues/12)).
 - VoiceOver (macOS Chrome) can now move up and down a column ([#12](https://github.com/Phoenix-team-devs/gridforge/issues/12)).
+- Clicking or double-clicking beside the checkbox of a `boolean` cell you are editing keeps the keyboard on the checkbox, so Space still toggles it. It also no longer draws a second, thin ring around the cell ([#20](https://github.com/Phoenix-team-devs/gridforge/issues/20)).
 
 ### Changed
 
