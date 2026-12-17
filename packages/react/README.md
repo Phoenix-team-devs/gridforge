@@ -842,7 +842,7 @@ Use a ref to control the grid imperatively:
 | `redo()` | Redo the most recently undone mutation. Returns `true` if a mutation was redone; `false` on empty redo stack or when `config.undoRedo.enabled === false`. Never throws. |
 | `canUndo()` | Pure read of undo-stack non-emptiness. Returns `false` when `config.undoRedo.enabled === false`. No side effects. Useful for enabling/disabling consumer-side undo buttons. |
 | `canRedo()` | Pure read of redo-stack non-emptiness. Returns `false` when `config.undoRedo.enabled === false`. No side effects. |
-| `export(options)` | Export grid data. CSV (Basic); Excel/PDF require Pro license. |
+| `export(options)` | Export the rows the grid shows, in displayed order (`exportedRows: 'all'` for every row in data order). CSV (Basic); Excel/PDF require Pro license. |
 
 Cells are marked as “changed” when their value is committed and differs from the previous value (e.g. after edit or paste). Use `clearChangedCells` or `removeChangedCell` to reset dirty state (e.g. after saving).
 
@@ -858,11 +858,33 @@ const gridRef = useRef<GridRef>(null);
 await gridRef.current?.export({ format: 'csv' });
 ```
 
+The file holds the rows the grid shows: rows hidden by a filter are left out, and rows are written in
+the order they are displayed after sorting. With no sort and no filter, every row is written in data order.
+
+To write every row in data order instead, set `exportedRows: 'all'` (the default is `'filteredAndSorted'`).
+It can be set at three levels; the most specific one wins:
+
+```tsx
+<GridForge
+  config={{
+    export: {
+      exportedRows: 'all', // every format
+      formats: { pdf: { exportedRows: 'filteredAndSorted' } }, // overrides it for PDF
+    },
+  }}
+/>
+
+// One call overrides both settings, for example from your own "Export shown rows" button:
+await gridRef.current?.export({ format: 'csv', exportedRows: 'filteredAndSorted' });
+```
+
+`config.export.formats` takes `csv`, `excel` and `pdf`, the same names as `format`.
+
 CSV export is built in and needs no opt-in. Excel (`.xlsx`) and PDF export are Pro features (see the
 [Pro README](../react-pro/README.md#export-excel-and-pdf-pro)). Without `@gridforge/react-pro`,
 `export({ format: 'excel' | 'pdf' })` resolves to `{ success: false, error: 'Excel export requires GridForge Pro' }` (or `PDF`).
 
-The export configuration types (`ExportFormat`, `ExportOptions`, `ExportProgress`, `ExportContext`, `ExportResult`, etc.) are exported from `@gridforge/react`. The concrete exporter classes (`ExportManager`, `CsvExporter`, `ExcelExporter`, `PdfExporter`) are intentionally **not** part of the public API — use the ref method instead. If you need a custom export pipeline that GridForge doesn't support, build it from raw row data outside the grid.
+The export configuration types (`ExportConfig`, `ExportFormatConfig`, `ExportedRows`, `ExportFormat`, `ExportOptions`, `ExportProgress`, `ExportContext`, `ExportResult`, etc.) are exported from `@gridforge/react`. The concrete exporter classes (`ExportManager`, `CsvExporter`, `ExcelExporter`, `PdfExporter`) are intentionally **not** part of the public API — use the ref method instead. If you need a custom export pipeline that GridForge doesn't support, build it from raw row data outside the grid.
 
 ## Formatting
 

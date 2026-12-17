@@ -14,8 +14,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Instead of those methods, read pinning from the `pinned` field of your own column definitions, widths from `column.getSize()`, and filters from `ref.getFilterModel()`. Row selection has no public read API yet.
 - Column keys the grid never used (`enableHiding`, `enablePinning`, `filterFn` and similar) are still accepted and ignored.
 
+### Added
+
+- `exportedRows: 'filteredAndSorted' | 'all'` chooses which rows an export writes: the rows the grid shows (default) or every row in data order. Set it for every format with `config.export.exportedRows`, for one format with `config.export.formats.{csv,excel,pdf}.exportedRows`, or for one call with `export({ exportedRows })`; the call wins over its format's setting, which wins over the general one. New types: `ExportConfig`, `ExportFormatConfig`, `ExportedRows`.
+
 ### Fixed
 
+- Export now writes the rows the grid shows, in the order they are shown: rows hidden by a filter are left out, and a sorted grid exports in its sorted order. It used to write every row in data order.
 - Toggling the built-in checkbox editor and then clicking another cell now saves the toggle, like a text edit. It used to restore the old value. Enter, Tab, Escape and a click outside the grid are unchanged.
 
 ## [0.9.3] - 2026-12-13

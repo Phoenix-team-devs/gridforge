@@ -1,4 +1,4 @@
-import type { GridColumn, GridConfig, GetCellValue } from '@gridforge/react-core';
+import type { GridColumn, GridConfig, GetCellValue, ExportedRows } from '@gridforge/react-core';
 import type { ColumnFormat } from '@gridforge/core';
 
 /**
@@ -43,6 +43,13 @@ export interface ExportOptions {
 
   /** Include column headers in export (default: true) */
   includeHeaders?: boolean;
+
+  /**
+   * Which rows this export writes: `'filteredAndSorted'` (the rows the grid shows, in displayed
+   * order) or `'all'` (every row, in data order). Overrides `config.export.formats[format]` and
+   * `config.export.exportedRows`; absent, those decide (default `'filteredAndSorted'`).
+   */
+  exportedRows?: ExportedRows;
 
   // Excel specific options
   /** Sheet name for Excel export (default: 'Sheet1') */
@@ -205,7 +212,10 @@ export interface ExportContext<TData = any, TRow = any> {
   /** Grid configuration */
   config?: GridConfig<TData>;
 
-  /** Optional: filtered row indices (for future filtering support) */
+  /**
+   * Row indices to export, in export order. The grid passes the rows it shows: what is left
+   * after filtering, in the displayed (sorted) order. Absent, every row is exported in data order.
+   */
   filteredRowIndices?: number[];
 
   /**

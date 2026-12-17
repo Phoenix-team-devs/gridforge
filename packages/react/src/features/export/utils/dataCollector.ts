@@ -20,6 +20,28 @@ import { isFormulaText } from '../../../formatting/formulaText';
 const CHUNK_SIZE = 1000;
 
 /**
+ * The raw row indices one export writes, in order. The call's `exportedRows` wins, then the
+ * format's setting in `config.export.formats`, then `config.export.exportedRows`; the default is
+ * the rows the grid shows (`filteredRowIndices`). Only `'all'` is every row in data order; any other
+ * value (a typo from plain JavaScript) keeps the shown rows, so hidden rows are never written by mistake.
+ */
+export function resolveExportRowIndices(
+  context: Pick<ExportRunContext, 'config' | 'filteredRowIndices' | 'rowCount'>,
+  options: Pick<ExportOptions, 'format' | 'exportedRows'>
+): number[] {
+  const exportConfig = context.config?.export;
+  const exportedRows =
+    options.exportedRows ??
+    exportConfig?.formats?.[options.format]?.exportedRows ??
+    exportConfig?.exportedRows ??
+    'filteredAndSorted';
+  if (exportedRows !== 'all' && context.filteredRowIndices) {
+    return context.filteredRowIndices;
+  }
+  return Array.from({ length: context.rowCount }, (_, i) => i);
+}
+
+/**
  * Collect all export data from the grid context
  * Uses chunking to avoid blocking the UI for large datasets
  *
@@ -31,13 +53,13 @@ export async function collectExportData<TData = any, TRow = any>(
   context: ExportRunContext<TData, TRow>,
   options: ExportOptions
 ): Promise<ExportData> {
-  const { getCellValue, columns, rowCount, config, filteredRowIndices, evaluateCell } = context;
+  const { getCellValue, columns, config, evaluateCell } = context;
 
   // Collect column information
   const exportableColumns = collectColumns(columns, config);
 
   // Determine which rows to export
-  const rowIndices = filteredRowIndices ?? Array.from({ length: rowCount }, (_, i) => i);
+  const rowIndices = resolveExportRowIndices(context, options);
   const totalRows = rowIndices.length;
 
   // Collect rows in chunks
@@ -82,7 +104,7 @@ export async function collectExportData<TData = any, TRow = any>(
     rows: exportableRows,
     metadata: {
       exportedAt: new Date(),
-      totalRows: rowCount,
+      totalRows: context.rowCount,
       visibleRows: totalRows,
       totalColumns: columns.length,
       visibleColumns: exportableColumns.length,
