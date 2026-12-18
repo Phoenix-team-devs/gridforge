@@ -734,7 +734,8 @@ describe('Grid multi-column sorting', () => {
     fireEvent.click(getHeader('Score'), { shiftKey: true });
     fireEvent.click(getHeader('Score'), { shiftKey: true });
     // Filter applied first → only A rows; then sort by group asc (no-op, all A) and score desc.
-    const cells = screen.getAllByRole('gridcell');
+    // Body cells only (the filter row's cells are gridcells too).
+    const cells = screen.getAllByRole('gridcell').filter((c) => c.hasAttribute('data-row-index'));
     // 3 columns per row; id at idx 0
     const visibleIds = cells.filter((_, i) => i % 3 === 0).map((c) => c.textContent?.trim());
     expect(visibleIds).toEqual(['1', '4', '2']); // scores 30, 20, 10

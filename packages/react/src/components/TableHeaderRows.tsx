@@ -19,6 +19,7 @@ import {
   findFirstLeafForColumn,
   columnIsActivated,
 } from '../features/headerFilter';
+import { paneRowAttrs, type PaneRowLink } from '../a11y/paneRows';
 
 interface TableHeaderRowsProps {
   columnGroup: GridColumn<any>[];
@@ -79,6 +80,11 @@ interface TableHeaderRowsProps {
    * activated column; replaces this pane's own check. Absent on the unified path.
    */
   inlineFilterRowActive?: boolean;
+  /**
+   * On the pinned layout, links this pane's header rows to the other panes' (one accessible
+   * header row per level, a11y/paneRows). Absent on the unified path.
+   */
+  ariaRowLink?: PaneRowLink;
 }
 
 export function TableHeaderRows({
@@ -107,6 +113,7 @@ export function TableHeaderRows({
   onFilterTreeChange,
   titleRowHeight,
   inlineFilterRowActive,
+  ariaRowLink,
 }: TableHeaderRowsProps): React.ReactElement | null {
   const columnIds = getColumnIdsFromGroup(columnGroup);
   // The header-filter layout dispatch reads
@@ -164,7 +171,7 @@ export function TableHeaderRows({
 
   return (
     <>
-      {table.getHeaderGroups().map((headerGroup) => {
+      {table.getHeaderGroups().map((headerGroup, groupIndex) => {
         const headerMap = new Map(headerGroup.headers.map((h) => [h.column.id, h]));
         const orderedHeaders = columnIds
           .map((id) => headerMap.get(id))
@@ -174,7 +181,9 @@ export function TableHeaderRows({
           <React.Fragment key={headerGroup.id}>
           <tr
             className="gf-header-title-row"
-            role="row"
+            // On the pinned layout only the owner pane's row is a `row`; it owns the other
+            // panes' rows (a11y/paneRows).
+            {...paneRowAttrs(ariaRowLink, `h${groupIndex}`)}
             style={titleRowHeight != null ? { height: titleRowHeight } : undefined}
           >
             {orderedHeaders.map((header) => {
@@ -222,6 +231,9 @@ export function TableHeaderRows({
                     <th
                       key={header.id}
                       data-column-id={cid}
+                      // Explicit: the pinned header `<table>` is `role="presentation"`, which
+                      // would otherwise drop the implicit role (lockstep with DivHeaderRows).
+                      role="columnheader"
                       className={`gf-header-cell ${pinCls}`.trim()}
                       style={{
                         ...thBasePosition,
@@ -243,6 +255,7 @@ export function TableHeaderRows({
                   <th
                     key={header.id}
                     data-column-id={cid}
+                    role="columnheader"
                     className={`gf-header-cell ${pinCls}`.trim()}
                     style={{
                       ...thBasePosition,
@@ -520,7 +533,7 @@ export function TableHeaderRows({
             })}
           </tr>
           {showInlineRow && filterModel != null && onFilterTreeChange != null && (
-            <tr className="gf-floating-filter-row" role="row">
+            <tr className="gf-floating-filter-row" {...paneRowAttrs(ariaRowLink, `f${groupIndex}`)}>
               {orderedHeaders.map((header) => {
                 const size = computedWidths[header.column.id] ?? header.getSize();
                 const cid = header.column.id;
@@ -551,6 +564,8 @@ export function TableHeaderRows({
                     <th
                       key={`flt-${header.id}`}
                       className="gf-floating-filter-cell"
+                      // A `row` must own cells.
+                      role="gridcell"
                       data-column-id={cid}
                       style={{
                         width: size,
@@ -566,6 +581,8 @@ export function TableHeaderRows({
                   <th
                     key={`flt-${header.id}`}
                     className="gf-floating-filter-cell"
+                    // A `row` must own cells.
+                    role="gridcell"
                     data-column-id={cid}
                     style={{
                       width: size,

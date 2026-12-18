@@ -1,4 +1,5 @@
 import React from 'react';
+import type { GridAriaAttributes } from '../a11y/paneRows';
 
 export interface PaneLayoutProps {
   /** Controls left pane conditional rendering and its inline width style. */
@@ -45,6 +46,13 @@ export interface PaneLayoutProps {
   /** Total width of center pane content columns — sets the inner spacer width so the
    *  h-scrollbar scroll range matches the center pane's horizontal overflow. */
   scrollbarInnerWidth?: number;
+
+  /**
+   * `role="grid"` and its attributes. They go on the owner pane (left when drawn, else centre),
+   * whose rows own the other panes' rows (a11y/paneRows); the owned panes stay outside the grid
+   * element, so the grid holds only rows and rowgroups.
+   */
+  gridAria?: GridAriaAttributes;
 }
 
 export function PaneLayout({
@@ -72,7 +80,9 @@ export function PaneLayout({
   paneRowHeight,
   syntheticHScrollRef,
   scrollbarInnerWidth,
+  gridAria,
 }: PaneLayoutProps): React.ReactElement {
+  const leftOwns = leftTotalWidth > 0;
   // Both synthetic scrollbars are absolutely positioned overlays (no reserved flex space).
   // The h-scrollbar left/right position it over the center pane only, skipping pinned panes.
   return (
@@ -86,6 +96,7 @@ export function PaneLayout({
           ref={leftPaneRef}
           className="gf-pane gf-pane-left"
           style={{ width: leftTotalWidth }}
+          {...gridAria}
         >
           {leftHeader}
           <div
@@ -99,11 +110,17 @@ export function PaneLayout({
         </div>
       )}
 
-      <div ref={centerPaneRef} className="gf-pane gf-pane-center">
+      <div
+        ref={centerPaneRef}
+        className="gf-pane gf-pane-center"
+        {...(leftOwns ? undefined : gridAria)}
+      >
         {centerHeader}
+        {/* A `rowgroup` only in the grid's own pane; an owned pane is outside the grid element
+            and its rows are `role="none"`. */}
         <div
           className={`gf-pane-body ${centerBodyClassName}`.trim()}
-          role="rowgroup"
+          role={leftOwns ? undefined : 'rowgroup'}
           style={centerBodyStyle}
         >
           {centerBody}
@@ -120,7 +137,6 @@ export function PaneLayout({
           <div
             ref={rightBodyRef}
             className={`gf-pane-body ${rightBodyClassName}`.trim()}
-            role="rowgroup"
             style={rightBodyStyle}
           >
             {rightBody}
@@ -130,8 +146,14 @@ export function PaneLayout({
 
       {/* Synthetic full-height vertical scrollbar — sits at the table's right edge so the
           scroll track spans the full table height. Inner div height sets the scroll range. */}
-      {/* Scrollable, so Chrome makes it a Tab stop; Tab belongs to the cells. */}
-      <div ref={syntheticVScrollRef} className="gf-pane-vscrollbar" tabIndex={-1}>
+      {/* Scrollable, so Chrome makes it a Tab stop; Tab belongs to the cells. A click
+          focuses it (tabIndex -1, not a Tab stop) so an open editor blurs and saves; so it must
+          not be aria-hidden (a focused element cannot be hidden). */}
+      <div
+        ref={syntheticVScrollRef}
+        className="gf-pane-vscrollbar"
+        tabIndex={-1}
+      >
         <div style={{ height: scrollbarInnerHeight, width: 1 }} />
       </div>
     </div>
