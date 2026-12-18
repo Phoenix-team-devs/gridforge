@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { headerTabStops } from '../utils/headerTabStops';
 import type React from 'react';
 import {
   useGridKeyboard,
@@ -184,8 +185,26 @@ function closestModal(el: Element): Element | null {
  * With nothing that way outside a dialog the key is kept only when the browser's next stop is
  * still a cell; this keeps today's behaviour.
  */
-export function focusOutsideGrid(containerEl: HTMLElement, shift: boolean): boolean {
+export function focusOutsideGrid(
+  containerEl: HTMLElement,
+  shift: boolean,
+  columnIds?: string[]
+): boolean {
   const doc = containerEl.ownerDocument;
+  // Backwards, the stops before the first body cell are the header controls: the mirror of
+  // forward Tab entering through them. Only from the first row: with `tabEdgeBehavior: 'stay'`
+  // the start of any other row also lands here, and those keep leaving the grid as before.
+  // Only when the grid has no header stop does Shift+Tab from the first row leave the grid.
+  const from = doc.activeElement;
+  const inFirstRow = from?.closest('[data-row-index]')?.getAttribute('data-row-index') === '0';
+  if (shift && columnIds && inFirstRow) {
+    const stops = headerTabStops(containerEl, columnIds);
+    const last = stops[stops.length - 1];
+    if (last) {
+      last.focus();
+      if (doc.activeElement === last) return true;
+    }
+  }
   const dialog = closestModal(containerEl);
   const stops = Array.from((dialog ?? doc).querySelectorAll<HTMLElement>(TAB_STOP_SELECTOR)).filter(
     isTabStop
@@ -208,7 +227,6 @@ export function focusOutsideGrid(containerEl: HTMLElement, shift: boolean): bool
   if (dialog?.matches('[aria-modal="true"]')) return true;
   // Nothing on the page that way. If the browser's next stop is still a cell, keep
   // the key (the cell stays); otherwise let the browser take focus out of the page.
-  const from = doc.activeElement;
   if (!(from instanceof HTMLElement) || !containerEl.contains(from)) return false;
   const inner = stops.filter((el) => containerEl.contains(el));
   const i = inner.indexOf(from);
@@ -405,7 +423,7 @@ export function useKeyboardContext({
       // on another cell; move to the page's next focusable element outside the grid instead.
       focusOutsideGrid: (shift: boolean) => {
         const containerEl = containerRef?.current;
-        return containerEl ? focusOutsideGrid(containerEl, shift) : false;
+        return containerEl ? focusOutsideGrid(containerEl, shift, unifiedNavColumnIds) : false;
       },
       // Keyboard column
       // resize via `Alt+Left/Right` on the focused cell's column. Pointer-target

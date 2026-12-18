@@ -482,7 +482,7 @@ Starting edit from the keyboard requires the matching entry in `config.editing.a
 |-----|--------|
 | `Enter` | When `'enter'` is in `activation`: start editing on focused editable cell. When already editing, or when the cell is not editable: commit (if applicable) and move down/up in the column; `config.navigation.enterEdgeBehavior` (default `'stay'`) controls column boundaries only. Shift+Enter mirrors in reverse. |
 | `Escape` | Exit attempt while editing: cancel when `cancelOnEscape !== false`; commit when `cancelOnEscape === false` (stays editing if commit is invalid). |
-| `Tab` / `Shift+Tab` | Next / previous cell in the row; `config.navigation.tabEdgeBehavior` (default `'wrap-next-row'`) controls row ends only. When editing, Tab commits and then moves. Tab walks the cells in visual column order, pinned columns included. At the grid edge Tab / Shift+Tab leave the grid (`config.navigation.tabExitsGrid`, default `true`, WCAG 2.1.2 No Keyboard Trap); `false` keeps focus on the edge cell (Excel/Sheets convention). See "Tab and leaving the grid" below the table. |
+| `Tab` / `Shift+Tab` | Next / previous cell in the row; `config.navigation.tabEdgeBehavior` (default `'wrap-next-row'`) controls row ends only. When editing, Tab commits and then moves. Tab walks the cells in visual column order, pinned columns included. At the grid edge Tab / Shift+Tab leave the grid, except that Shift+Tab on the first cell of the first row goes to the grid's last header control first (`config.navigation.tabExitsGrid`, default `true`, WCAG 2.1.2 No Keyboard Trap); `false` keeps focus on the edge cell (Excel/Sheets convention). See "Tab and leaving the grid" below the table. |
 | Arrow keys | Navigate cells (behavior at boundaries set by `config.navigation.arrowKeyBehavior`, default: stay). |
 | `Home` / `End` | Move focus to first / last column in the current row. |
 | `Ctrl+Home` / `Ctrl+End` | Move focus to first cell of the grid (row 0, first column) / last cell (last row, last column). |
@@ -504,6 +504,7 @@ Starting edit from the keyboard requires the matching entry in `config.editing.a
 
 **Tab and leaving the grid.** The edge is where there is no next cell: the last cell for Tab and the first cell for Shift+Tab, and each row end with `tabEdgeBehavior: 'stay'`.
 
+- **Shift+Tab at the edge.** On the first cell of the first row it goes to the last header control, then walks back through the header controls, then leaves the grid. From an open editor, from the start of other rows, or when the first row has no editable cell, it leaves the grid as before.
 - **Leaving at the edge.** With `isCellEditable` (and `navigation.skipNonEditable`, default `true`) Tab skips read-only cells, so it leaves after the last editable cell, and with no editable cell it leaves from any cell, with or without an open editor. With `navigation.enabled: false` Tab leaves from any cell when something focusable follows the grid.
 - **From an open editor.** The value is committed first; an invalid value keeps the editor open and focus in the grid. Where an edge Tab or Enter does not leave the grid (`tabExitsGrid: false`, Enter at the top or bottom, nothing to go to), the editor closes and focus stays on the cell.
 - **Inside a modal dialog.** Only a modal dialog limits where Tab and Shift+Tab go: they move only to controls inside it. With no control that way:
