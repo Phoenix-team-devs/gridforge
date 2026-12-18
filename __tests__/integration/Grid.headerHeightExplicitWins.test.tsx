@@ -47,7 +47,7 @@ function titleRowHeight(container: HTMLElement, columnId: string): number {
   const cell = container.querySelector<HTMLElement>(
     `.gf-header-cell[data-column-id="${columnId}"]`
   )!;
-  return parseFloat(cell.closest<HTMLElement>('[role="row"]')!.style.height);
+  return parseFloat(cell.closest<HTMLElement>('.gf-header-title-row')!.style.height);
 }
 
 describe('explicit layout.headerHeight against a wrapped header', () => {
@@ -211,7 +211,7 @@ describe('explicit layout.headerHeight against a wrapped header', () => {
       for (const id of ids(pinned)) {
         const row = c
           .querySelector(`.gf-header-cell[data-column-id="${id}"]`)!
-          .closest('[role="row"]')!;
+          .closest('.gf-header-title-row')!;
         expect(row.classList.contains('gf-header-title-row')).toBe(true);
       }
     }
