@@ -44,9 +44,9 @@ describe('column slot coherence during horizontal scroll', () => {
           config={{
             virtualization: {
               enabled: true,
-              rowHeight: 40,
               initialRect: { width: 800, height: 400 },
             },
+            layout: { rowHeight: 40 },
           }}
         />
       </div>

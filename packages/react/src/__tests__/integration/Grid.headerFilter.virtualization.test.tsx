@@ -102,7 +102,7 @@ describe('Grid.headerFilter.virtualization — filter state survives virtualizat
         getCellValue={getCellValue}
         onCellChange={() => {}}
         config={{
-          virtualization: { enabled: true, rowHeight: 32 },
+          virtualization: { enabled: true }, layout: { rowHeight: 32 },
         }}
         style={{ width: 800, height: 400 }}
       />
@@ -146,7 +146,7 @@ describe('Grid.headerFilter.virtualization — filter state survives virtualizat
         getCellValue={getCellValue}
         onCellChange={() => {}}
         config={{
-          virtualization: { enabled: true, rowHeight: 32 },
+          virtualization: { enabled: true }, layout: { rowHeight: 32 },
         }}
         style={{ width: 800, height: 400 }}
       />

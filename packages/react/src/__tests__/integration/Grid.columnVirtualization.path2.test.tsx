@@ -137,7 +137,7 @@ describe('Grid column virtualization — Path 2 (virtual rows, no pinned columns
         columns={cols}
         getCellValue={getCellValue(rows)}
         onCellChange={() => {}}
-        config={{ virtualization: { enabled: true, rowHeight: 32 } }}
+        config={{ virtualization: { enabled: true }, layout: { rowHeight: 32 } }}
         style={{ width: 600, height: 300 }}
       />
     );
@@ -173,7 +173,7 @@ describe('Grid column virtualization — Path 2 (virtual rows, no pinned columns
         getCellValue={getCellValue(rows)}
         onCellChange={() => {}}
         // No `config.columnVirtualization`: feature is dormant (default-off).
-        config={{ virtualization: { enabled: true, rowHeight: 32 } }}
+        config={{ virtualization: { enabled: true }, layout: { rowHeight: 32 } }}
         style={{ width: 900, height: 300 }}
       />
     );
@@ -207,7 +207,7 @@ describe('Grid column virtualization — Path 2 (virtual rows, no pinned columns
           getCellValue={getCellValue(rows)}
           onCellChange={() => {}}
           config={{
-            virtualization: { enabled: true, rowHeight: 32 },
+            virtualization: { enabled: true }, layout: { rowHeight: 32 },
             columnVirtualization: { enabled: true, overscan: 2, activationColumnCount: 50 },
           }}
           style={{ width: 900, height: 400 }}
@@ -245,7 +245,7 @@ describe('Grid column virtualization — Path 2 (virtual rows, no pinned columns
           getCellValue={getCellValue(rows)}
           onCellChange={() => {}}
           config={{
-            virtualization: { enabled: true, rowHeight: 32 },
+            virtualization: { enabled: true }, layout: { rowHeight: 32 },
             columnVirtualization: { enabled: true, overscan: 2, activationColumnCount: 50 },
           }}
           style={{ width: 900, height: 400 }}
@@ -324,7 +324,7 @@ describe('Grid column virtualization — Path 2 (virtual rows, no pinned columns
           getCellValue={getCellValue(rows)}
           onCellChange={() => {}}
           config={{
-            virtualization: { enabled: true, rowHeight: 32 },
+            virtualization: { enabled: true }, layout: { rowHeight: 32 },
             columnVirtualization: { enabled: true, overscan: 2, activationColumnCount: 50 },
           }}
           style={{ width: 900, height: 400 }}
@@ -362,7 +362,7 @@ describe('Grid column virtualization — Path 2 (virtual rows, no pinned columns
           getCellValue={getCellValue(rows)}
           onCellChange={() => {}}
           config={{
-            virtualization: { enabled: true, rowHeight: 32 },
+            virtualization: { enabled: true }, layout: { rowHeight: 32 },
             columnVirtualization: { enabled: true, overscan: 2, activationColumnCount: 50 },
           }}
           style={{ width: 900, height: 400 }}
@@ -408,7 +408,7 @@ describe('Grid column virtualization — Path 2 (virtual rows, no pinned columns
           getCellValue={getCellValue(rows)}
           onCellChange={() => {}}
           config={{
-            virtualization: { enabled: true, rowHeight: 32 },
+            virtualization: { enabled: true }, layout: { rowHeight: 32 },
             columnVirtualization: { enabled: true, overscan: 2, activationColumnCount: 50 },
           }}
           style={{ width: 900, height: 400 }}
@@ -443,7 +443,7 @@ describe('Grid column virtualization — Path 2 (virtual rows, no pinned columns
           getCellValue={getCellValue(rows)}
           onCellChange={() => {}}
           config={{
-            virtualization: { enabled: true, rowHeight: 32 },
+            virtualization: { enabled: true }, layout: { rowHeight: 32 },
           }}
           style={{ width: 1500, height: 400 }}
         />

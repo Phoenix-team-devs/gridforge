@@ -84,7 +84,7 @@ interface UnifiedScrollLayoutProps {
    * shown, lives as a sibling `<div>` inside the same `.gf-unified-header`
    * wrapper — using the full measured outer height for the title row would
    * cause a feedback loop where the title row keeps growing to absorb the
-   * filter row's height each ResizeObserver tick. Set to the consumer's configured `config.virtualization.headerHeight`
+   * filter row's height each ResizeObserver tick. Set to the consumer's configured `config.layout.headerHeight`
    * (default 40) so the title row keeps a stable, intrinsic height while the
    * filter row sits below it in normal flow.
    */

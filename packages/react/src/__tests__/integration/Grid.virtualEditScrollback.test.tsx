@@ -111,7 +111,7 @@ describe('virtualized edit session across scroll-out / scroll-back', () => {
           getCellValue={(r: number, c: string) => (rows[r] as any)[c]}
           onCellChange={vi.fn()}
           config={{
-            virtualization: { enabled: true, rowHeight: 32 },
+            virtualization: { enabled: true }, layout: { rowHeight: 32 },
             editing: { enabled: true, activation: ['double-click'] },
           }}
           style={{ width: 900, height: 400 }}
@@ -198,7 +198,7 @@ describe('virtualized edit session across scroll-out / scroll-back', () => {
           getCellValue={(r: number, c: string) => rows[r][c as keyof Row]}
           onCellChange={vi.fn()}
           config={{
-            virtualization: { enabled: true, rowHeight: 32 },
+            virtualization: { enabled: true }, layout: { rowHeight: 32 },
             editing: { enabled: true, activation: ['double-click'] },
           }}
           style={{ width: 900, height: 400 }}
@@ -271,7 +271,7 @@ describe('virtualized edit session across scroll-out / scroll-back', () => {
           getCellValue={(r: number, c: string) => rows[r][c as keyof Row]}
           onCellChange={vi.fn()}
           config={{
-            virtualization: { enabled: true, rowHeight: 32 },
+            virtualization: { enabled: true }, layout: { rowHeight: 32 },
             editing: { enabled: true, activation: ['double-click'] },
           }}
           style={{ width: 900, height: 400 }}

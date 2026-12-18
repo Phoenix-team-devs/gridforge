@@ -11,9 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - With pinned columns, screen readers now read each row once, across the left, middle and right parts, and accessibility checkers no longer report errors on the grid ([#12](https://github.com/Phoenix-team-devs/gridforge/issues/12)).
 - VoiceOver (macOS Chrome) can now move up and down a column ([#12](https://github.com/Phoenix-team-devs/gridforge/issues/12)).
+- A `config.layout.headerHeight` below the theme's header height no longer lets the header cells overlap the first row.
 
 ### Changed
 
+- **Breaking:** `rowHeight` and `headerHeight` moved from `config.virtualization` to `config.layout`, because they size rows and the header with or without virtualization. The old keys are no longer read: use `config.layout.rowHeight` and `config.layout.headerHeight`.
+- With `textOverflow.header: 'wrap'`, an explicit `config.layout.headerHeight` is now the exact header height, and wrapped text beyond it is clipped. Before, the header grew past it. To keep the growing header, remove `headerHeight`.
 - The `role="grid"` attribute and its `aria-*` attributes (including the `config.accessibility.label` name) moved from `.gf-container` to the scroll area inside it, or to the first pinned pane. The `data-*` attributes stay on `.gf-container`. If your code selects `[role="grid"]` to read them, select `.gf-container` instead.
 - With pinned columns, a query scoped to `[role="grid"]` (for example Testing Library's `within(getByRole('grid'))`) only finds the first pane's rows and cells. Query from `.gf-container` instead.
 
