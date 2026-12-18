@@ -11,9 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - With pinned columns, screen readers now read each row once, across the left, middle and right parts, and accessibility checkers no longer report errors on the grid ([#12](https://github.com/Phoenix-team-devs/gridforge/issues/12)).
 - VoiceOver (macOS Chrome) can now move up and down a column ([#12](https://github.com/Phoenix-team-devs/gridforge/issues/12)).
+- A `config.layout.headerHeight` below the theme's header height no longer lets the header cells overlap the first row.
 
 ### Changed
 
+- **Breaking:** `rowHeight` and `headerHeight` moved from `config.virtualization` to `config.layout`, because they size rows and the header with or without virtualization. The old keys are no longer read: use `config.layout.rowHeight` and `config.layout.headerHeight`.
+- With `textOverflow.header: 'wrap'`, an explicit `config.layout.headerHeight` is now the exact header height, and wrapped text beyond it is clipped. Before, the header grew past it. To keep the growing header, remove `headerHeight`.
 - The `role="grid"` attribute and its `aria-*` attributes (including the `config.accessibility.label` name) moved from `.gf-container` to the scroll area inside it, or to the first pinned pane. The `data-*` attributes stay on `.gf-container`. If your code selects `[role="grid"]` to read them, select `.gf-container` instead.
 - With pinned columns, a query scoped to `[role="grid"]` (for example Testing Library's `within(getByRole('grid'))`) only finds the first pane's rows and cells. Query from `.gf-container` instead.
 
@@ -25,12 +28,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** the `row`, `column`, `header` and `table` objects a custom renderer receives now have only what the grid uses: ids, values, `original`, sizes, header groups, sorting, the global filter, column order, and a few helpers such as `row.getLeafRows()`, `column.getIndex()` and `table.getRowCount()`. TanStack's row selection, expansion, grouping, pinning, sizing, visibility, pagination, faceting and column filter methods are gone. They did not change what the grid shows. Calling one now fails to type-check and throws.
 - Instead of those methods, read pinning from the `pinned` field of your own column definitions, widths from `column.getSize()`, and filters from `ref.getFilterModel()`. Row selection has no public read API yet.
 - Column keys the grid never used (`enableHiding`, `enablePinning`, `filterFn` and similar) are still accepted and ignored.
-- **Breaking:** `rowHeight` and `headerHeight` moved from `config.virtualization` to `config.layout`, since they size rows and the header on every render path, with or without virtualization. The old keys are no longer read. Replace `config.virtualization.rowHeight` / `headerHeight` with `config.layout.rowHeight` / `headerHeight`.
-- With `textOverflow.header: 'wrap'` (or a column's `meta.textOverflow.header: 'wrap'`), an explicit `config.layout.headerHeight` is now the exact header height on every render path, and wrapped header text beyond it is clipped. Before, the header still grew past it to fit its text. Without `headerHeight` nothing changes: the header grows to its tallest wrapped label. To keep the growing header, remove `headerHeight`.
 
 ### Fixed
 
-- A `config.layout.headerHeight` below the theme's header height no longer lets the header cells overlap the first row. The header cells now take that height, and the header focus ring is drawn inside the cell.
 - Toggling the built-in checkbox editor and then clicking another cell now saves the toggle, like a text edit. It used to restore the old value. Enter, Tab, Escape and a click outside the grid are unchanged.
 
 ## [0.9.3] - 2026-12-13
