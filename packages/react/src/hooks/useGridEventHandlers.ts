@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useRef } from 'react';
 import type React from 'react';
 import {
   useGridInteractions,
@@ -50,7 +50,11 @@ interface UseGridEventHandlersOptions {
    * Engine-driven focus paths already scroll via `afterNavigate` and
    * skip `handleCellFocus` via `programmaticFocusActiveRef`, so this never double-fires.
    */
-  scrollCellIntoViewIfHidden?: (rowIndex: number, columnId: string) => void;
+  scrollCellIntoViewIfHidden?: (
+    rowIndex: number,
+    columnId: string,
+    opts?: { whole?: boolean }
+  ) => void;
   /** True while focusCellDom is firing a programmatic .focus(); handleCellFocus uses it to skip the engine round-trip. */
   programmaticFocusActiveRef: React.MutableRefObject<boolean>;
   /** Imperatively toggles gf-cell-focused; called by mousedown so chrome moves before click/up fires. */
@@ -139,8 +143,16 @@ export function useGridEventHandlers({
 
   // DOM wrapper: only call engine behavior after button/target checks. Pass detail so second
   // mousedown of double-click still sets lastMouseDown (click then sees same-cell, dblclick can start edit).
+  // True between a mousedown and the end of its task, so the focus event the browser fires for
+  // that press is told apart from focus that arrives without a pointer (screen reader, Tab).
+  const pointerPressRef = useRef(false);
+
   const handleCellMouseDown = useCallback(
     (rowIndex: number, columnId: string, globalColIdx: number, e: React.MouseEvent) => {
+      pointerPressRef.current = true;
+      setTimeout(() => {
+        pointerPressRef.current = false;
+      }, 0);
       if (e.button !== 0) {
         // Right-click: arm the suppression ref so a browser-fired focus event between now
         // and the cell's onContextMenu handler does NOT clear an existing range selection.
@@ -262,7 +274,8 @@ export function useGridEventHandlers({
       rowIndex: number,
       columnId: string,
       colIdx: number,
-      event?: React.MouseEvent | React.FocusEvent
+      event?: React.MouseEvent | React.FocusEvent,
+      fromPointer?: boolean
     ) => {
       // Skip when this focus event was triggered by focusCellDom's programmatic .focus().
       // Without this guard, queued rAF-scheduled focus calls for stale rows fire after the
@@ -314,7 +327,9 @@ export function useGridEventHandlers({
       // for already-visible cells, so mouse clicks on visible cells don't re-scroll.
       // Engine-driven focus skipped via the `programmaticFocusActiveRef` early return
       // above, so no double-scroll. WCAG 2.4.11 (Focus Not Obscured).
-      scrollCellIntoViewIfHidden?.(rowIndex, columnId);
+      // A cell the pointer pressed is left in place when partly visible; focus that arrives
+      // without a pointer press reveals the whole cell, so its focus ring is not cut off.
+      scrollCellIntoViewIfHidden?.(rowIndex, columnId, { whole: !(fromPointer || pointerPressRef.current) });
     },
     [
       cellClickBehavior,
