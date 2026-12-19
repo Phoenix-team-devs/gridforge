@@ -305,6 +305,16 @@ export function usePaneScrollSync({
     rightPaneRef,
   ]);
 
+  // A side pane that mounts while the grid is already scrolled (pinning a column at runtime)
+  // has no transform yet and would show rows from the top, i.e. an empty column. The effect
+  // above runs once per `hasPinnedColumns`, so re-apply the centre offset whenever a side
+  // pane appears or goes away. The pane test matches PaneLayout's (`totalWidth > 0`).
+  const hasLeftPane = (pinnedGroupWidths?.left.totalWidth ?? 0) > 0;
+  const hasRightPane = (pinnedGroupWidths?.right.totalWidth ?? 0) > 0;
+  useLayoutEffect(() => {
+    if (hasPinnedColumns) handleCenterPaneScroll();
+  }, [hasPinnedColumns, hasLeftPane, hasRightPane, handleCenterPaneScroll]);
+
   // Unified path (no pinned columns): JS-driven wheel pipeline + synthetic scrollbar sync.
   useEffect(() => {
     if (hasPinnedColumns) return;
