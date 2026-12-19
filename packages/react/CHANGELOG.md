@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The editing examples in the README now include `config.editing.activation`, so a pasted example lets you edit a cell by double-click, Enter or typing ([#33](https://github.com/Phoenix-team-devs/gridforge/issues/33)).
 - With pinned columns, screen readers now read each row once, across the left, middle and right parts, and accessibility checkers no longer report errors on the grid ([#12](https://github.com/Phoenix-team-devs/gridforge/issues/12)).
 - VoiceOver (macOS Chrome) can now move up and down a column ([#12](https://github.com/Phoenix-team-devs/gridforge/issues/12)).
 - A `config.layout.headerHeight` below the theme's header height no longer lets the header cells overlap the first row.

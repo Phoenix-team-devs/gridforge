@@ -10,10 +10,11 @@ npm install @gridforge/react
 ```
 
 ```tsx
+import { useState } from 'react';
 import { GridForge } from '@gridforge/react';
 import '@gridforge/react/styles';
 
-const rows = [
+const initialRows = [
   { id: 1, name: 'Ada', role: 'Engineer' },
   { id: 2, name: 'Linus', role: 'Maintainer' },
 ];
@@ -24,13 +25,18 @@ const columns = [
 ];
 
 export function People() {
+  const [rows, setRows] = useState(initialRows);
+
   return (
     <GridForge
       rows={rows}
       columns={columns}
       getCellValue={(rowIndex, columnId) => rows[rowIndex][columnId as keyof (typeof rows)[number]]}
-      onCellChange={(rowIndex, columnId, value) => {
-        /* update your own state here */
+      onCellChange={(rowIndex, columnId, value) =>
+        setRows((prev) => prev.map((row, i) => (i === rowIndex ? { ...row, [columnId]: value } : row)))
+      }
+      config={{
+        editing: { enabled: true, mode: 'inline', activation: ['double-click', 'enter', 'typing'] },
       }}
     />
   );
@@ -38,7 +44,8 @@ export function People() {
 ```
 
 GridForge is a **controlled** grid: your application owns the data, and the grid owns the
-interaction. `getCellValue` reads a cell; `onCellChange` tells you about an edit.
+interaction. `getCellValue` reads a cell; `onCellChange` tells you about an edit. Editing is off until you enable it
+with `config.editing`: `activation` lists how a user starts an edit (double-click, Enter, typing).
 
 ## What is in this repository
 
