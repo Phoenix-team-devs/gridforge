@@ -169,7 +169,7 @@ describe('a pane that appears while the body is scrolled', () => {
     });
   }
 
-  it('the first pin on a scrolled grid keeps the scroll position and aligns the new pane', async () => {
+  it('guards effect order: the first pin on a scrolled unified grid keeps the scroll position', async () => {
     const restore = patchClientSize();
     try {
       const { container, rerender } = render(grid(false, false));
