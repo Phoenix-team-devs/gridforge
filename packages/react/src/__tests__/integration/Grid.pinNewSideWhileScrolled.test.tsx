@@ -91,7 +91,10 @@ async function settle() {
 }
 
 function patchClientSize(): () => void {
-  const isScroll = (el: HTMLElement) => el.classList?.contains('gf-pane-center') === true;
+  const isScroll = (el: HTMLElement) =>
+    el.classList?.contains('gf-pane-center') === true ||
+    el.classList?.contains('gf-unified-scroll') === true;
+  const ogSH = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollHeight');
   const ogCW = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientWidth');
   const ogCH = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientHeight');
   Object.defineProperty(HTMLElement.prototype, 'clientWidth', {
@@ -106,7 +109,14 @@ function patchClientSize(): () => void {
       return isScroll(this) ? 400 : (ogCH?.get?.call(this) ?? 0);
     },
   });
+  Object.defineProperty(Element.prototype, 'scrollHeight', {
+    configurable: true,
+    get(this: Element) {
+      return isScroll(this as HTMLElement) ? 1000 * 32 : (ogSH?.get?.call(this) ?? 0);
+    },
+  });
   return () => {
+    if (ogSH) Object.defineProperty(Element.prototype, 'scrollHeight', ogSH);
     if (ogCW) Object.defineProperty(HTMLElement.prototype, 'clientWidth', ogCW);
     if (ogCH) Object.defineProperty(HTMLElement.prototype, 'clientHeight', ogCH);
   };
@@ -158,4 +168,30 @@ describe('a pane that appears while the body is scrolled', () => {
       }
     });
   }
+
+  it('the first pin on a scrolled grid keeps the scroll position and aligns the new pane', async () => {
+    const restore = patchClientSize();
+    try {
+      const { container, rerender } = render(grid(false, false));
+      await settle();
+      const unified = container.querySelector('.gf-unified-scroll') as HTMLElement;
+      expect(unified).not.toBeNull();
+      await act(async () => {
+        fireEvent.wheel(unified, { deltaY: 16000 });
+        await new Promise<void>((r) => setTimeout(r, 64));
+      });
+      await settle();
+      expect(unified.scrollTop).toBe(16000);
+
+      rerender(grid(true, false));
+      await settle();
+
+      const centre = container.querySelector('.gf-pane-center') as HTMLElement;
+      expect(centre.scrollTop).toBe(16000);
+      const body = container.querySelector('.gf-pane-left .gf-pane-body') as HTMLElement;
+      expect(body.style.transform).toBe('translate3d(0px, -16000px, 0px)');
+    } finally {
+      restore();
+    }
+  });
 });
