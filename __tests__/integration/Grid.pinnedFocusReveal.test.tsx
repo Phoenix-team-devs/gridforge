@@ -38,7 +38,11 @@ const rect = (left: number, right: number): DOMRect =>
     toJSON() {},
   }) as DOMRect;
 
-function setup(side: 'left' | 'right' | 'none' = 'left', columnId = 'a', hostRect?: DOMRect) {
+function setup(
+  side: 'left' | 'right' | 'both' | 'none' = 'left',
+  columnId = 'a',
+  hostRect?: DOMRect
+) {
   const view = render(
     <GridForge
       rows={rows}
@@ -48,7 +52,14 @@ function setup(side: 'left' | 'right' | 'none' = 'left', columnId = 'a', hostRec
       config={
         side === 'none'
           ? {}
-          : { pinnedColumns: side === 'left' ? { left: ['id'] } : { right: ['b'] } }
+          : {
+              pinnedColumns:
+                side === 'both'
+                  ? { left: ['id'], right: ['b'] }
+                  : side === 'left'
+                    ? { left: ['id'] }
+                    : { right: ['b'] },
+            }
       }
       style={{ width: 400, height: 200 }}
     />
@@ -65,7 +76,7 @@ function setup(side: 'left' | 'right' | 'none' = 'left', columnId = 'a', hostRec
   // Right: it sticks out 40px past the right edge (the wide pinned pane is outside the centre pane).
   vi.spyOn(centre, 'getBoundingClientRect').mockReturnValue(rect(80, 400));
   vi.spyOn(host, 'getBoundingClientRect').mockReturnValue(
-    hostRect ?? (side === 'left' ? rect(40, 140) : rect(360, 440))
+    hostRect ?? (side === 'right' ? rect(360, 440) : rect(40, 140))
   );
   centre.scrollLeft = 40;
   return { centre, cell };
@@ -141,10 +152,15 @@ describe('focus without a pointer reveals a cell cut off by a pinned column', ()
     expect(centre.scrollLeft).toBe(40);
   });
 
-  it.each(['left', 'right'] as const)(
-    'reveals the whole tracked cell when Tab leaves the header into the body (pinned %s)',
-    async (side) => {
-      const { centre, cell } = setup(side);
+  it.each([
+    ['left', 'left', rect(40, 140)],
+    ['right', 'right', rect(360, 440)],
+    ['both', 'left', rect(40, 140)],
+    ['both', 'right', rect(360, 440)],
+  ] as const)(
+    'reveals the whole tracked cell when Tab leaves the header into the body (pinned %s, cut at the %s)',
+    async (side, cutSide, hostRect) => {
+      const { centre, cell } = setup(side, 'a', hostRect);
       // The engine tracks this cell, then focus moves to the last header stop and the pane is scrolled.
       act(() => void fireEvent.focus(cell));
       await frames();
@@ -156,7 +172,7 @@ describe('focus without a pointer reveals a cell cut off by a pinned column', ()
       centre.scrollLeft = 40;
       act(() => void fireEvent.keyDown(lastHeader, { key: 'Tab' }));
       await frames();
-      if (side === 'left') await waitFor(() => expect(centre.scrollLeft).toBe(0));
+      if (cutSide === 'left') await waitFor(() => expect(centre.scrollLeft).toBe(0));
       else await waitFor(() => expect(centre.scrollLeft).toBeGreaterThan(40));
     }
   );
