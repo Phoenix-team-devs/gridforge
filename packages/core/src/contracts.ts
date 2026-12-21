@@ -261,8 +261,6 @@ export const DEFAULT_HEADER_HEIGHT = 40;
 export interface VirtualizationConfig {
   enabled?: boolean;
   rowVirtualizationThreshold?: number;
-  rowHeight?: number;
-  headerHeight?: number;
   initialRect?: { width?: number; height?: number };
   rowCount?: number;
   /** Rows rendered above and below the visible rows (default 10). More rows keep very fast
@@ -333,6 +331,13 @@ export type GridLayoutMode =
 export interface GridLayoutConfig {
   mode?: GridLayoutMode;
   fillColumnId?: string;
+  /** Row height in px, on every render path (virtualized or not). Omit it to use the theme and
+   * density row height. */
+  rowHeight?: number;
+  /** Exact header height in px, on every render path. Omit it to use the theme height, which a
+   * wrapped header (`textOverflow.header: 'wrap'`) grows past to fit its text; an explicit value
+   * does not grow. */
+  headerHeight?: number;
 }
 
 /**

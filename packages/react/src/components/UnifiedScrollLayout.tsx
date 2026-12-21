@@ -1,5 +1,5 @@
 import React from 'react';
-import type { Table } from '@tanstack/react-table';
+import type { Table } from '@gridforge/react-core';
 import type {
   GridColumn,
   GridEngineState,
@@ -15,12 +15,18 @@ import { DivHeaderRows } from './DivHeaderRows';
 import { PooledVirtualRowRenderer } from './PooledVirtualRowRenderer';
 import type { PooledRendererApi } from './PooledVirtualRowRenderer';
 import { NonVirtualRowRenderer } from './NonVirtualRowRenderer';
+import type { GridAriaAttributes } from '../a11y/paneRows';
 
 interface UnifiedScrollLayoutProps {
   // Scroll container
   scrollableRefCallback: (el: HTMLElement | null) => void;
   unifiedHeaderRef: React.Ref<HTMLDivElement>;
   unifiedScrollStyle: React.CSSProperties;
+  /**
+   * `role="grid"` and its attributes, on the scroll container that holds the header and body
+   * rows, so the synthetic scroll bars (its siblings) stay outside the grid element.
+   */
+  gridAria: GridAriaAttributes;
 
   // Synthetic scrollbars — same overlay pattern as the pinned path.
   // Both are absolutely positioned inside .gf-table-wrapper (position:relative).
@@ -78,7 +84,7 @@ interface UnifiedScrollLayoutProps {
    * shown, lives as a sibling `<div>` inside the same `.gf-unified-header`
    * wrapper — using the full measured outer height for the title row would
    * cause a feedback loop where the title row keeps growing to absorb the
-   * filter row's height each ResizeObserver tick. Set to the consumer's configured `config.virtualization.headerHeight`
+   * filter row's height each ResizeObserver tick. Set to the consumer's configured `config.layout.headerHeight`
    * (default 40) so the title row keeps a stable, intrinsic height while the
    * filter row sits below it in normal flow.
    */
@@ -158,6 +164,7 @@ export function UnifiedScrollLayout({
   scrollableRefCallback,
   unifiedHeaderRef,
   unifiedScrollStyle,
+  gridAria,
   unifiedLayout,
   pinHeaderMode,
   table,
@@ -257,6 +264,7 @@ export function UnifiedScrollLayout({
       className="gf-unified-scroll gf-scrollable-section"
       ref={scrollableRefCallback}
       style={unifiedScrollStyle}
+      {...gridAria}
     >
       <div
         ref={unifiedHeaderRef}
@@ -439,6 +447,9 @@ export function UnifiedScrollLayout({
     {/* Synthetic vertical scrollbar — absolutely positioned at right edge of .gf-table-wrapper.
         Same pattern as the pinned path; inner div height sets scroll range. */}
     {/* Scrollable, so Chrome makes it a Tab stop; Tab belongs to the cells. */}
+    {/* Outside the grid element (the scroll container above), as on the pinned path. A click
+        focuses it (tabIndex -1, not a Tab stop) so an open editor blurs and saves; so it is not
+        aria-hidden (a focused element cannot be hidden). */}
     <div ref={syntheticVScrollRef} className="gf-pane-vscrollbar" tabIndex={-1}>
       <div style={{ height: scrollbarInnerHeight ?? 0, width: 1 }} />
     </div>

@@ -109,7 +109,7 @@ function renderAt(overscan: number, pinned: boolean) {
       columns={columns}
       getCellValue={(r: number, c: string) => rows[r][c as keyof Row]}
       onCellChange={vi.fn()}
-      config={{ virtualization: { enabled: true, rowHeight: 32, overscan: ov } }}
+      config={{ virtualization: { enabled: true, overscan: ov }, layout: { rowHeight: 32 } }}
       style={{ width: 900, height: 400 }}
     />
   );

@@ -165,7 +165,7 @@ describe('useGridEngine', () => {
     expect(engine!.view.sectionColumnIds.right).toEqual([]);
   });
 
-  it('virtualizationConfig.rowHeight uses theme spacing when virtualization.rowHeight omitted', () => {
+  it('virtualizationConfig.rowHeight uses theme spacing when layout.rowHeight omitted', () => {
     let engine: ReturnType<typeof useGridEngine> | null = null;
     function Capture() {
       engine = useGridEngine({
@@ -185,13 +185,13 @@ describe('useGridEngine', () => {
     expect(engine!.view.virtualizationConfig.headerHeight).toBe(32);
   });
 
-  it('virtualizationConfig.rowHeight prefers explicit virtualization.rowHeight over theme', () => {
+  it('virtualizationConfig.rowHeight prefers explicit layout.rowHeight over theme', () => {
     let engine: ReturnType<typeof useGridEngine> | null = null;
     function Capture() {
       engine = useGridEngine({
         columns,
         rowCount: 5,
-        config: { virtualization: { rowHeight: 50, headerHeight: 48 } },
+        config: { virtualization: {}, layout: { rowHeight: 50, headerHeight: 48 } },
         getCellValue,
       });
       return null;
@@ -203,6 +203,27 @@ describe('useGridEngine', () => {
     );
     expect(engine!.view.virtualizationConfig.rowHeight).toBe(50);
     expect(engine!.view.virtualizationConfig.headerHeight).toBe(48);
+  });
+
+  it('ignores the old virtualization.rowHeight / headerHeight keys (moved to layout, no alias)', () => {
+    let engine: ReturnType<typeof useGridEngine> | null = null;
+    function Capture() {
+      engine = useGridEngine({
+        columns,
+        rowCount: 5,
+        // The old place, as untyped consumer code could still pass it.
+        config: { virtualization: { rowHeight: 50, headerHeight: 48 } as Record<string, unknown> },
+        getCellValue,
+      });
+      return null;
+    }
+    render(
+      <GridProvider config={{ theme: 'compact' }}>
+        <Capture />
+      </GridProvider>
+    );
+    expect(engine!.view.virtualizationConfig.rowHeight).toBe(32);
+    expect(engine!.view.virtualizationConfig.headerHeight).toBe(32);
   });
 });
 

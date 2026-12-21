@@ -81,10 +81,10 @@ function readBlob(blob: Blob): Promise<string> {
 
 let container: HTMLElement;
 
-/** The Name cells the grid renders, top to bottom. */
+/** The Name cells of the rows the grid renders, top to bottom (not the header's filter-row cell). */
 function shownNames(): string[] {
   return Array.from(
-    container.querySelectorAll('[role="gridcell"][data-column-id="name"]'),
+    container.querySelectorAll('[role="gridcell"][data-row-index][data-column-id="name"]'),
     (el) => el.textContent?.trim() ?? ''
   );
 }
@@ -194,6 +194,15 @@ describe('Grid export follows the displayed rows', () => {
     });
     expect(result!.rowCount).toBe(0);
     expect(blobs).toHaveLength(0);
+  });
+
+  it('a ref handle the app kept from before a filter and sort exports the rows shown now', async () => {
+    const grid = await renderGrid();
+    const kept = grid();
+    act(() => kept.setFilterModel(amountAbove(15)));
+    act(() => kept.setSortModel([{ columnId: 'amount', direction: 'asc' }]));
+    await flush();
+    expect(await exportNames(kept)).toEqual(['Alan', 'Ada']);
   });
 
   it('exports every row again after the filter and sort are cleared', async () => {

@@ -1,4 +1,4 @@
-import type { Column, Row, Table } from '@tanstack/react-table';
+import type { Column, Row, Table } from '@gridforge/react-core';
 import { getFormatterForColumn } from '@gridforge/react-core';
 import { getRowCellById } from '../components/lazyCellLookup';
 import { isFormulaText } from '../formatting/formulaText';

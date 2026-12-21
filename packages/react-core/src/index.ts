@@ -76,6 +76,24 @@ export type {
   SortModelEntry,
   SortingConfig,
 } from './types';
+// The table model types (TanStack Table's shape, GridForge's own).
+export type {
+  ColumnDef,
+  Row,
+  Cell,
+  Column,
+  Header,
+  HeaderGroup,
+  Table,
+  CellContext,
+  HeaderContext,
+  RowModel,
+  SortingFn,
+  BuiltInSortingFn,
+  SortingState,
+  ColumnSort,
+  AccessorFn,
+} from './table/types';
 export type { GridDomRef } from './types';
 export type { GridRowRef } from './types';
 export { DEFAULT_HEADER_HEIGHT } from '@gridforge/core';

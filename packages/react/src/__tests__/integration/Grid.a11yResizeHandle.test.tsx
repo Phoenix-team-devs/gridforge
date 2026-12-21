@@ -36,9 +36,9 @@ const renderCell = ({ value }: { value: unknown }) => (
 const PATHS: [string, GridConfig<Row>][] = [
   [
     'Path 1 (virtual + pinned)',
-    { virtualization: { enabled: true, rowHeight: 32 }, pinnedColumns: { left: ['id'] } },
+    { virtualization: { enabled: true }, layout: { rowHeight: 32 }, pinnedColumns: { left: ['id'] } },
   ],
-  ['Path 2 (virtual)', { virtualization: { enabled: true, rowHeight: 32 } }],
+  ['Path 2 (virtual)', { virtualization: { enabled: true }, layout: { rowHeight: 32 } }],
   ['Path 3 (non-virtual)', {}],
   ['Path 4 (non-virtual + pinned)', { pinnedColumns: { left: ['id'] } }],
 ];

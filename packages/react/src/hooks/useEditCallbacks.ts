@@ -535,7 +535,7 @@ export function useEditCallbacks({
     };
   }, [isCellEditableProp, rows, toRaw]);
 
-  // RAW-in evaluator. Sort comparators call it with TanStack's `row.index`,
+  // RAW-in evaluator. Sort comparators call it with the table model's `row.index`,
   // which is RAW, and the sort pass's scratch store as `cache`;
   // display and copy go through the DISPLAY-in
   // `evaluateCellForDisplay` below, with no cache.

@@ -41,8 +41,11 @@ export function PaneHeader({
   }
   return (
     <div ref={headerRef} className="gf-pane-header" style={headerBoxStyle}>
+      {/* The pane can be the `role="grid"` element, which may own only rows. `presentation`
+          drops the table semantics so the `<tr>` header rows belong to the grid directly. */}
       <table
         className="gf-table gf-virtualized-header"
+        role="presentation"
         style={{
           width: `${totalWidth}px`,
           tableLayout: 'fixed',

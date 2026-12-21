@@ -1,15 +1,9 @@
 /**
- * React and TanStack Table-bound grid types.
+ * React-bound grid types.
  * Depends only on @gridforge/core. Export/license types are minimal to avoid depending on commercial package.
  */
 import type React from 'react';
-import {
-  type ColumnDef,
-  type Row,
-  type Cell,
-  type SortingFn,
-  type BuiltInSortingFn,
-} from '@tanstack/react-table';
+import type { ColumnDef, Row, Cell, SortingFn, BuiltInSortingFn } from './table/types';
 import type {
   CellTypeMeta,
   EditingConfig,
@@ -131,11 +125,11 @@ export interface VirtualItem {
   lane: number;
 }
 
-/** Omit applied per union member, so each TanStack `ColumnDef` shape keeps its own keys. */
+/** Omit applied per union member, so each `ColumnDef` shape keeps its own keys. */
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 
 /**
- * TanStack's own `sortingFn` is omitted before intersecting: an intersection can only narrow a
+ * `ColumnDef`'s own `sortingFn` is omitted before intersecting: an intersection can only narrow a
  * property, so keeping it would drop the GridForge key `'gridforgeBoolean'`.
  */
 export type GridColumn<TData = any> = DistributiveOmit<ColumnDef<TData>, 'sortingFn'> & {
@@ -160,8 +154,8 @@ export type GridColumn<TData = any> = DistributiveOmit<ColumnDef<TData>, 'sortin
    */
   sortable?: boolean;
   /**
-   * Per-column comparator override. Accepts either a TanStack `SortingFn<TData>`
-   * function or one of TanStack's built-in keys (`'alphanumeric'`, `'basic'`,
+   * Per-column comparator override. Accepts either a `SortingFn<TData>`
+   * function or one of the built-in keys (`'alphanumeric'`, `'basic'`,
    * `'datetime'`, `'text'`, `'textCaseSensitive'`, `'alphanumericCaseSensitive'`)
    * or the GridForge custom key `'gridforgeBoolean'`. When unset, the default
    * comparator is resolved from `meta.format.type` (string → `alphanumeric`,
@@ -936,8 +930,9 @@ export interface GridConfig<TData = any> {
   className?: string;
   licenseKey?: string | null;
   /**
-   * Pro-tier export opt-in.
-   * Each format defaults to disabled; consumers must opt in explicitly. Without
+   * Export settings: which rows an export writes (`exportedRows` and `formats`, every tier,
+   * CSV included) and the Pro opt-ins `xlsx` and `pdf`.
+   * Excel and PDF default to disabled; consumers must opt in explicitly. Without
    * the opt-in the export factory returns an error result mentioning the missing
    * config field, regardless of license tier. With opt-in on Basic, the export
    * proceeds AND a `'export.xlsx'` / `'export.pdf'` feature violation is recorded

@@ -38,7 +38,7 @@ function run(columns: GridColumn<any>[], config: Record<string, unknown> = {}) {
       getCellValue={gcv}
       onCellChange={() => {}}
       config={{
-        virtualization: { enabled: true, rowHeight: 40 },
+        virtualization: { enabled: true }, layout: { rowHeight: 40 },
         selection: { cell: 'multi' },
         contextMenu: { enabled: false },
         ...config,
@@ -94,7 +94,7 @@ describe('focus-neighbour marks on recycled virtual rows', () => {
         getCellValue={gcv}
         onCellChange={() => {}}
         config={{
-          virtualization: { enabled: true, rowHeight: 40 },
+          virtualization: { enabled: true }, layout: { rowHeight: 40 },
           selection: { cell: 'multi' },
           contextMenu: { enabled: false },
           editing: { enabled: true, mode: 'inline', activation: ['double-click'] },

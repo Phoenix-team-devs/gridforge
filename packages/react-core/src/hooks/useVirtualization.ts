@@ -21,7 +21,8 @@ export interface ScrollToRowOptions {
 }
 
 interface UseVirtualizationOptions {
-  config?: VirtualizationConfig;
+  /** The grid's resolved config: `rowHeight` and `headerHeight` come from `config.layout` (theme fallback). */
+  config?: VirtualizationConfig & { rowHeight?: number; headerHeight?: number };
   containerRef: GridDomRef<HTMLElement>;
   rowCount: number;
   estimateSize?: (index: number) => number;

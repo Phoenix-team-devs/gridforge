@@ -1,8 +1,8 @@
-import { createCell } from '@tanstack/react-table';
-import type { Cell, Row, Table } from '@tanstack/react-table';
+import type { Cell, Row, Table } from '@gridforge/react-core';
+import { createCell } from '@gridforge/react-core/table/createTable';
 
 /**
- * Lazy per-(row, columnId) TanStack cell lookup.
+ * Lazy per-(row, columnId) cell lookup.
  *
  * `row.getVisibleCells()` materialises a cell for EVERY leaf column — at
  * 10,000 columns that is 10,000 `createCell` calls per row per column-set
@@ -12,10 +12,10 @@ import type { Cell, Row, Table } from '@tanstack/react-table';
  * `prev.cell === next.cell`).
  *
  * Invalidation: a cached cell is reused only while its `column` object is
- * the current one for that id — TanStack rebuilds column instances whenever
- * the column defs change, so a stale cell can never be served. GridForge
- * does not use TanStack `columnVisibility`, so "visible cells" ≡ "all
- * cells" and skipping the visibility filter is behaviour-preserving.
+ * the current one for that id — the table rebuilds column instances whenever
+ * the column defs change, so a stale cell can never be served. The table
+ * has no column visibility state, so "visible cells" ≡ "all cells" and
+ * skipping the visibility filter is behaviour-preserving.
  */
 const rowCellCache = new WeakMap<Row<any>, Map<string, Cell<any, unknown>>>();
 

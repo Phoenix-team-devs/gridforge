@@ -77,12 +77,12 @@ describe('Grid column virtualization — Path 2 default-off regression', () => {
         }
         onCellChange={() => {}}
         // No `config.columnVirtualization` (default-off).
-        config={{ virtualization: { enabled: true, rowHeight: 32 } }}
+        config={{ virtualization: { enabled: true }, layout: { rowHeight: 32 } }}
         style={{ width: 600, height: 300 }}
       />
     );
     // ARIA grid count.
-    const root = container.querySelector('.gf-container');
+    const root = container.querySelector('[role="grid"]');
     expect(root?.getAttribute('aria-colcount')).toBe('3');
     // 3 rendered headers (the 3 columns), no spacers.
     const columnHeaders = container.querySelectorAll(
@@ -128,7 +128,7 @@ describe('Grid column virtualization — Path 2 default-off regression', () => {
         }
         onCellChange={() => {}}
         config={{
-          virtualization: { enabled: true, rowHeight: 32 },
+          virtualization: { enabled: true }, layout: { rowHeight: 32 },
           selection: { cell: 'single', row: 'none' },
         }}
         style={{ width: 600, height: 300 }}
@@ -186,7 +186,7 @@ describe('Grid column virtualization — Path 2 default-off regression', () => {
         onCellChange={() => {}}
         onColumnOrderChanged={onColumnOrderChanged}
         config={{
-          virtualization: { enabled: true, rowHeight: 32 },
+          virtualization: { enabled: true }, layout: { rowHeight: 32 },
           columnReorder: { enabled: true },
         }}
         style={{ width: 600, height: 300 }}

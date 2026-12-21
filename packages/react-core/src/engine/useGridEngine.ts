@@ -51,8 +51,10 @@ function computeEffectiveVirtualizationConfig(
   const v = config?.virtualization;
   // Active density level provides the spacing tokens used for virtualization sizing.
   const activeSpacing = theme.densities?.[density]?.spacing;
-  const rowHeight = resolveVirtualHeightPx(v?.rowHeight, activeSpacing?.rowHeight);
-  const headerHeight = resolveVirtualHeightPx(v?.headerHeight, activeSpacing?.headerHeight);
+  // Row and header heights are layout settings (`config.layout`), used on every render path.
+  const layout = config?.layout;
+  const rowHeight = resolveVirtualHeightPx(layout?.rowHeight, activeSpacing?.rowHeight);
+  const headerHeight = resolveVirtualHeightPx(layout?.headerHeight, activeSpacing?.headerHeight);
   return {
     ...v,
     enabled: v?.enabled ?? shouldEnableRow,

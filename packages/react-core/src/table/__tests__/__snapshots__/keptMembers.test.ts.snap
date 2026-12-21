@@ -1,0 +1,97 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`members kept from TanStack Table v8.21.3 > flat 1`] = `
+{
+  "columns": [
+    "["id",[0,true,false,0,310],[0,true,false,0,310],[-1,false,false,0,0],[-1,false,false,0,0]]",
+    "["name",[1,false,false,60,190],[1,false,false,60,190],[-1,false,false,0,0],[-1,false,false,0,0]]",
+    "["age",[2,false,false,180,40],[2,false,false,180,40],[-1,false,false,0,0],[-1,false,false,0,0]]",
+    "["city",[3,false,true,330,0],[3,false,true,330,0],[-1,false,false,0,0],[-1,false,false,0,0]]",
+  ],
+  "headers": [
+    "[["id",0,0],["name",1,60],["age",2,180],["city",3,330]]",
+  ],
+  "leafHeaders": "[["id","center_0"],["name","center_0"],["age","center_0"],["city","center_0"]]",
+  "rowCount": 3,
+  "rows": [
+    "["0",null,[],[],[[1],["b","B"],[30],["x"]],"undefined"]",
+    "["1",null,[],[],[[2],["a","A"],[20],["y"]],"undefined"]",
+    "["2",null,[],[],[[3],["c","C"],[30],["x"]],"undefined"]",
+  ],
+  "totalSize": 370,
+}
+`;
+
+exports[`members kept from TanStack Table v8.21.3 > flat, column order 1`] = `
+{
+  "columns": [
+    "["id",[1,false,false,150,160],[1,false,false,150,160],[-1,false,false,0,0],[-1,false,false,0,0]]",
+    "["name",[2,false,false,210,40],[2,false,false,210,40],[-1,false,false,0,0],[-1,false,false,0,0]]",
+    "["age",[0,true,false,0,220],[0,true,false,0,220],[-1,false,false,0,0],[-1,false,false,0,0]]",
+    "["city",[3,false,true,330,0],[3,false,true,330,0],[-1,false,false,0,0],[-1,false,false,0,0]]",
+  ],
+  "headers": [
+    "[["age",0,0],["id",1,150],["name",2,210],["city",3,330]]",
+  ],
+  "leafHeaders": "[["age","center_0"],["id","center_0"],["name","center_0"],["city","center_0"]]",
+  "rowCount": 3,
+  "rows": [
+    "["0",null,[],[],[[30],[1],["b","B"],["x"]],"undefined"]",
+    "["1",null,[],[],[[20],[2],["a","A"],["y"]],"undefined"]",
+    "["2",null,[],[],[[30],[3],["c","C"],["x"]],"undefined"]",
+  ],
+  "totalSize": 370,
+}
+`;
+
+exports[`members kept from TanStack Table v8.21.3 > nested groups 1`] = `
+{
+  "columns": [
+    "["id",[0,true,false,0,340],[0,true,false,0,340],[-1,false,false,0,0],[-1,false,false,0,0]]",
+    "["g1",[-1,false,false,330,400],[-1,false,false,330,400],[-1,false,false,0,0],[-1,false,false,0,0]]",
+    "["name",[1,false,false,60,220],[1,false,false,60,220],[-1,false,false,0,0],[-1,false,false,0,0]]",
+    "["g2",[-1,false,false,330,400],[-1,false,false,330,400],[-1,false,false,0,0],[-1,false,false,0,0]]",
+    "["age",[2,false,false,180,70],[2,false,false,180,70],[-1,false,false,0,0],[-1,false,false,0,0]]",
+    "["city",[3,false,true,330,0],[3,false,true,330,0],[-1,false,false,0,0],[-1,false,false,0,0]]",
+  ],
+  "headers": [
+    "[["1_id_2_id_id",0,0],["1_g1_2_name_name",1,60]]",
+    "[["2_id_id",0,0],["2_name_name",1,60],["2_g2_age",2,180]]",
+    "[["id",0,0],["name",1,60],["age",2,180],["city",3,330]]",
+  ],
+  "leafHeaders": "[["id","center_2"],["center_2_id_id","center_1"],["center_1_id_center_2_id_id","center_0"],["name","center_2"],["center_2_name_name","center_1"],["age","center_2"],["city","center_2"],["center_2_g2_age","center_1"],["center_1_g1_center_2_name_name","center_0"]]",
+  "rowCount": 3,
+  "rows": [
+    "["0",null,[],[],[[1],["b"],[30],["x"]],"undefined"]",
+    "["1",null,[],[],[[2],["a"],[20],["y"]],"undefined"]",
+    "["2",null,[],[],[[3],["c"],[30],["x"]],"undefined"]",
+  ],
+  "totalSize": 400,
+}
+`;
+
+exports[`members kept from TanStack Table v8.21.3 > nested groups, column order 1`] = `
+{
+  "columns": [
+    "["id",[1,false,false,70,270],[1,false,false,70,270],[-1,false,false,0,0],[-1,false,false,0,0]]",
+    "["g1",[-1,false,false,250,400],[-1,false,false,250,400],[-1,false,false,0,0],[-1,false,false,0,0]]",
+    "["name",[2,false,false,130,150],[2,false,false,130,150],[-1,false,false,0,0],[-1,false,false,0,0]]",
+    "["g2",[-1,false,false,250,400],[-1,false,false,250,400],[-1,false,false,0,0],[-1,false,false,0,0]]",
+    "["age",[3,false,true,250,0],[3,false,true,250,0],[-1,false,false,0,0],[-1,false,false,0,0]]",
+    "["city",[0,true,false,0,330],[0,true,false,0,330],[-1,false,false,0,0],[-1,false,false,0,0]]",
+  ],
+  "headers": [
+    "[["1_g1_2_g2_city",0,0],["1_id_2_id_id",1,70],["1_g1_2_name_name",2,130]]",
+    "[["2_g2_city",0,0],["2_id_id",1,70],["2_name_name",2,130],["2_g2_age",3,250]]",
+    "[["city",0,0],["id",1,70],["name",2,130],["age",3,250]]",
+  ],
+  "leafHeaders": "[["city","center_2"],["center_2_g2_city","center_1"],["center_1_g1_center_2_g2_city","center_0"],["id","center_2"],["center_2_id_id","center_1"],["center_1_id_center_2_id_id","center_0"],["name","center_2"],["center_2_name_name","center_1"],["age","center_2"],["center_2_g2_age","center_1"],["center_1_g1_center_2_name_name","center_0"]]",
+  "rowCount": 3,
+  "rows": [
+    "["0",null,[],[],[["x"],[1],["b"],[30]],"undefined"]",
+    "["1",null,[],[],[["y"],[2],["a"],[20]],"undefined"]",
+    "["2",null,[],[],[["x"],[3],["c"],[30]],"undefined"]",
+  ],
+  "totalSize": 400,
+}
+`;

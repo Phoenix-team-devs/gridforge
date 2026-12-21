@@ -76,10 +76,10 @@ npm install @gridforge/react
 ## Peer dependencies
 
 ```bash
-npm install react react-dom @tanstack/react-table
+npm install react react-dom
 ```
 
-GridForge declares `react` `^18.0.0 || ^19.0.0`, `react-dom` `^18.0.0 || ^19.0.0`, and `@tanstack/react-table` `^8.20.0` as peer dependencies. Row virtualization is built in — no separate `@tanstack/react-virtual` install is required.
+GridForge declares `react` `^18.0.0 || ^19.0.0` and `react-dom` `^18.0.0 || ^19.0.0` as peer dependencies. The table model (columns, rows, cells, sorting) and row virtualization are built in, so no TanStack package is required.
 
 The date picker and positioning libraries this package uses (`react-datepicker`, `@floating-ui/react` and what they pull in) are bundled into `dist`, so you install nothing for them. Their licence texts are in [`THIRD-PARTY-NOTICES.md`](./THIRD-PARTY-NOTICES.md), which ships with the package.
 
@@ -205,9 +205,9 @@ config={{
   virtualization: {
     // enabled: omitted -> automatic (recommended)
     rowVirtualizationThreshold: 200,  // raise the auto-on point
-    rowHeight: 40,
     overscan: 5,
   },
+  layout: { rowHeight: 40 },  // row height applies with or without virtualization
 }}
 ```
 
@@ -554,7 +554,7 @@ GridForge follows the [WAI-ARIA Authoring Practices "Data Grid" pattern](https:/
 
 ### ARIA grid pattern (currently shipped)
 
-The grid container exposes:
+The grid element exposes (it is `.gf-unified-scroll`, the scroll container that holds the header and body rows; with pinned columns it is the first pane, see below). The live regions, the status bar, the quick-filter bar and the synthetic scroll bars sit next to it inside `.gf-container`, outside the grid, because a grid may contain only rows:
 
 - `role="grid"` — root grid semantic.
 - `aria-label` — the grid's accessible name, from `config.accessibility.label` (for example `{ accessibility: { label: 'Orders' } }`). Absent when not set. WAI-ARIA 1.2 lists an accessible name as required for the `grid` role.
@@ -562,17 +562,17 @@ The grid container exposes:
 - `aria-colcount` — total visible column count, including the row-checkbox column when row selection is active.
 - `aria-multiselectable="true"` when `selection.row === 'multi'` or `selection.cell === 'multi'`; absent otherwise. Without `@gridforge/react-pro` a `'multi'` cell setting behaves as `'single'`, so only `selection.row === 'multi'` sets it.
 
-Each rendered row in the **center pane** carries:
+Each rendered row carries:
 
 - `role="row"`.
 - `aria-rowindex={n+1}` (1-indexed per WAI-ARIA spec).
 - `aria-selected` reflecting `isRowSelected` when `selection.row` is enabled (`single` or `multi`).
 
-Pinned-pane rows use `role="presentation"` (and lack `aria-rowindex` / `aria-selected`) to avoid triple-row announcements across the three-pane layout. Cells in pinned panes still expose `role="gridcell"` and `aria-colindex` so screen readers can address them by column without going through a parent row.
+**Pinned columns: one row per logical row.** With pinned columns a row is drawn in up to three panes (left, center, right). Only the first pane's part (left if a column is pinned left, else center) is the `role="row"`, and it is also the pane that carries `role="grid"`. That row lists the other panes' parts of the same row in `aria-owns`; those parts are `role="none"` with an `id` and no `aria-rowindex` / `aria-selected`. So the accessibility tree exposes one row with the cells of all panes (left, then center, then right), and each row is counted once. Header rows and the inline filter row follow the same rule.
 
 Each body cell exposes, on its focusable `.gf-cell` element (the element that takes DOM focus, so a screen reader reads the focused cell as a cell with its value rather than a generic group (VoiceOver on macOS Chrome, 2026-12-01; the column name and position are not spoken on keyboard focus today); built-in cells, custom `renderCell` cells and the row-checkbox cell alike):
 
-- `role="gridcell"` — standardized across virtualized + non-virtualized render paths. The outer cell wrapper has no role.
+- `role="gridcell"` — standardized across virtualized + non-virtualized render paths. The outer cell wrapper and the column slot around it are `role="none"`, so each cell sits directly in its row in the accessibility tree (VoiceOver on macOS Chrome can move up and down a column, with or without pinned columns).
 - `aria-colindex={visualIndex+1}` (1-indexed; reflects post-pinning visual order including the row-checkbox column when active).
 - `aria-selected` reflecting `isFocused || isInRange` when `selection.cell` is enabled (`single` or `multi`); absent when `selection.cell === 'none'`. The row-checkbox cell is the exception: it renders no `aria-selected` until it has held focus, then `"true"` while focused and `"false"` after; it never reflects a range. On the pooled virtual path (row virtualization) `aria-selected` on a focused cell can read `true`, `false` or be absent after the row pool moves.
 
@@ -646,7 +646,13 @@ The announcement strings are English-only today; `config.messages?: Partial<Grid
 
 ### Column definition (GridColumn)
 
-Each column is a `GridColumn<TData>` (extends TanStack `ColumnDef`). Commonly used properties:
+Each column is a `GridColumn<TData>` (extends `ColumnDef`, which keeps TanStack Table's `ColumnDef` names and fields). The table types are exported from the package, so you can type your own renderers and comparators without TanStack:
+
+```ts
+import type { GridColumn, Row, SortingFn } from '@gridforge/react';
+```
+
+Commonly used properties:
 
 | Property | Type | Description |
 |----------|------|-------------|
@@ -656,7 +662,7 @@ Each column is a `GridColumn<TData>` (extends TanStack `ColumnDef`). Commonly us
 | `meta` | `CellTypeMeta` | `format`, `formatPreset`, etc. (see Formatting) |
 | `pinned` | `'left' \| 'right'` | Pin column left or right (see pinned columns; Community (Basic) tier) |
 | `sortable` | `boolean` | Per-column sort opt-out (Basic). Default `true` — columns are sortable when `config.sorting.enabled !== false`. Set `sortable: false` to exclude a specific column (e.g., action columns). |
-| `sortingFn` | `SortingFn<TData> \| BuiltInSortingFn \| 'gridforgeBoolean'` | Per-column comparator override. Accepts a TanStack `SortingFn`, a TanStack built-in key (`'alphanumeric'`, `'basic'`, `'datetime'`, `'text'`, `'textCaseSensitive'`, `'alphanumericCaseSensitive'`), or the GridForge custom key `'gridforgeBoolean'`. When unset, the comparator is auto-resolved from `meta.format.type`. GridForge refines two keys so numbers sort by value: `'alphanumeric'` and `'alphanumericCaseSensitive'` compare two numbers by value (`0.25 < 0.5`, `-10 < -5`); every string, numeric-looking ones included (`'1.10'`, `'0.25'`), sorts as in TanStack, and a negative number sorts after text that starts with a letter, like every other number. |
+| `sortingFn` | `SortingFn<TData> \| BuiltInSortingFn \| 'gridforgeBoolean'` | Per-column comparator override. Accepts a `SortingFn` (TanStack Table's signature), a built-in key (`'alphanumeric'`, `'basic'`, `'datetime'`, `'text'`, `'textCaseSensitive'`, `'alphanumericCaseSensitive'`), or the GridForge custom key `'gridforgeBoolean'`. When unset, the comparator is auto-resolved from `meta.format.type`. GridForge refines two keys so numbers sort by value: `'alphanumeric'` and `'alphanumericCaseSensitive'` compare two numbers by value (`0.25 < 0.5`, `-10 < -5`); every string, numeric-looking ones included (`'1.10'`, `'0.25'`), sorts as the built-in comparator does, and a negative number sorts after text that starts with a letter, like every other number. |
 | `reorderable` | `boolean` | Per-column reorder opt-out (Basic). Default `true` — once `config.columnReorder.enabled` is on, all columns participate. Set `reorderable: false` to block drag and `Ctrl+Shift+Left`/`Right` keyboard moves for this column; the column is still accepted in programmatic `setColumnOrder` payloads (matches `sortable` / `resizable` precedent). The system column `__gf_row_select__` is non-reorderable independent of this flag. |
 | `headerFilter` | `boolean` | Activate the header filter for this column. Default `false`. Operator set, default operator, and value-input control are inferred from `meta.format.type`; pair with `column.filter?: ColumnFilterConfig` to override the default operator, restrict the operator dropdown, or change case-sensitivity per column. See "Header filter" below. |
 | `filter` | `ColumnFilterConfig` | Per-column refinement of header-filter behavior. Optional. Fields: `defaultOperator?: FilterOperator`, `allowOperators?: readonly FilterOperator[]`, `defaultCaseSensitive?: boolean`, `commitMode?: 'live' \| 'blur'`. Setting `column.filter` without `column.headerFilter: true` still counts as opt-in. `commitMode` needs `@gridforge/react-pro`; without it the grid-level value applies and a development message is logged. With the package, `commitMode` fires the license gate. |
@@ -746,8 +752,6 @@ config?: {
   virtualization?: {
     enabled?: boolean;                     // OMIT to let the grid decide (see below); an explicit value always wins
     rowVirtualizationThreshold?: number;   // default 50 — auto-enable when rowCount exceeds this
-    rowHeight?: number;
-    headerHeight?: number;
     overscan?: number;                     // default 10; rows rendered above and below the visible rows; 0 = none (rows can briefly show the previous row's text while scrolling)
   };
   columnVirtualization?: {
@@ -758,6 +762,8 @@ config?: {
   layout?: {
     mode?: 'fit-content' | 'fill-last-column' | 'fill-all-columns' | 'fill-specific-column';
     fillColumnId?: string;  // when mode is 'fill-specific-column'
+    rowHeight?: number;     // px, every render path; OMIT to use the theme / density row height
+    headerHeight?: number;  // px, every render path; OMIT to let a wrapped header grow to its text; an explicit value is the exact header height (wrapped text beyond it is clipped)
   };
   columnResize?: {
     enabled?: boolean;   // default true; gates drag-resize and Alt+Left/Right keyboard step
@@ -854,6 +860,8 @@ await gridRef.current?.export({ format: 'csv' });
 
 The file holds the rows the grid shows: rows hidden by a filter are left out, and rows are written in
 the order they are displayed after sorting. With no sort and no filter, every row is written in data order.
+After `setFilterModel` or `setSortModel`, call `export` once the grid has re-rendered; a call in the same
+handler still writes the previous rows.
 
 To write every row in data order instead, set `exportedRows: 'all'` (the default is `'filteredAndSorted'`).
 It can be set at three levels; the most specific one wins:
@@ -1148,7 +1156,7 @@ These two cells show a value whose first non-space character is `=` (unevaluated
 - **Grid default:** `config.textOverflow?: { header?: 'truncate' | 'wrap'; cell?: 'truncate' | 'wrap' }` — omitted keys default to **`truncate`**.
 - **Per-column override:** `column.meta.textOverflow` with the same shape; **per-axis** values override `config.textOverflow` for that column.
 
-**Custom `renderCell`**, **custom `renderHeader`** and **`header` as a function** (TanStack header renderer) follow the same setting as built-in text: with `truncate` they stay on one line with an ellipsis, with `wrap` they wrap and the row or header grows to fit (rows above the virtualization threshold do not grow yet). The ellipsis applies to inline content such as text or a `<span>`; content in its own flex or inline-block box is clipped at the edge instead.
+**Custom `renderCell`**, **custom `renderHeader`** and **`header` as a function** (a header renderer) follow the same setting as built-in text: with `truncate` they stay on one line with an ellipsis, with `wrap` they wrap and the row or header grows to fit (rows above the virtualization threshold do not grow yet). An explicit `config.layout.headerHeight` is the exact header height instead: the header does not grow past it. The ellipsis applies to inline content such as text or a `<span>`; content in its own flex or inline-block box is clipped at the edge instead.
 
 ## Sorting (Basic)
 
@@ -1193,12 +1201,12 @@ A plain header click cycles `none → asc → desc → none`. Only one column pa
 
 Each sortable column resolves its comparator from `meta.format.type` by default:
 
-- `string` (or unset) → TanStack `'alphanumeric'`
-- `number` / `currency` / `percent` → TanStack `'basic'`
-- `date` / `datetime` / `time` → TanStack `'datetime'`
-- `boolean` → GridForge `'gridforgeBoolean'` (orders `false < true`, with `null` / `undefined` last for deterministic anchoring)
+- `string` (or unset): built-in `'alphanumeric'`
+- `number` / `currency` / `percent`: built-in `'basic'`
+- `date` / `datetime` / `time`: built-in `'datetime'`
+- `boolean`: GridForge `'gridforgeBoolean'` (orders `false < true`, with `null` / `undefined` last for deterministic anchoring)
 
-Override the default with **`column.sortingFn`**, which accepts either a TanStack `SortingFn<TData>` function, a TanStack built-in key (`'alphanumeric'`, `'basic'`, `'datetime'`, `'text'`, `'textCaseSensitive'`, `'alphanumericCaseSensitive'`), or the GridForge custom key `'gridforgeBoolean'`.
+Override the default with **`column.sortingFn`**, which accepts either a `SortingFn<TData>` function, a built-in key (`'alphanumeric'`, `'basic'`, `'datetime'`, `'text'`, `'textCaseSensitive'`, `'alphanumericCaseSensitive'`), or the GridForge custom key `'gridforgeBoolean'`.
 
 ```tsx
 const columns: GridColumn<Row>[] = [
@@ -1407,9 +1415,9 @@ When an inline edit is in progress and the edited column would be scrolled outsi
 
 ARIA grid invariants are preserved across enabled / disabled / threshold-not-met states:
 
-- `role="grid"` on the container; `role="row"` on each rendered row; `role="columnheader"` on header cells; `role="gridcell"` on body cells.
+- `role="grid"` on the grid element; `role="row"` on each rendered row (with pinned columns, on the first pane's part of the row); `role="columnheader"` on header cells; `role="gridcell"` on body cells.
 - `aria-colindex` on each rendered cell is **1-indexed against the full visible-column sequence**, not against the rendered window.
-- `aria-colcount` on the container is the **total column count**, not the rendered count. Cells outside the window are absent from the DOM but counted by `aria-colcount`.
+- `aria-colcount` on the grid element is the **total column count**, not the rendered count. Cells outside the window are absent from the DOM but counted by `aria-colcount`.
 - `aria-rowindex`, `aria-rowcount`, `aria-sort`, `aria-selected` are unaffected.
 
 Spacer `<div>` elements carry no `role`, no `aria-*`, no `data-row-index`, no `data-column-id`, and `pointer-events: none` — they are width-occupiers only and invisible to assistive tech.
@@ -1636,7 +1644,7 @@ Per-column matchers (`column.quickFilterMatcher`), configurable debounce (`confi
 
 ## Header filter
 
-GridForge ships a typed-operator header filter with a `FilterExpression` tree model, two interchangeable UI surfaces (popover and inline floating-filter row), a programmatic API for reading and writing the filter model, and a public operator registry that lets consumers register custom operators. The filter pipeline composes as **filter → sort** (TanStack default); aggregations and the status-bar row-count recompute against the post-filter row set.
+GridForge ships a typed-operator header filter with a `FilterExpression` tree model, two interchangeable UI surfaces (popover and inline floating-filter row), a programmatic API for reading and writing the filter model, and a public operator registry that lets consumers register custom operators. The filter pipeline composes as **filter → sort**; aggregations and the status-bar row-count recompute against the post-filter row set.
 
 ```tsx
 import { GridForge } from '@gridforge/react';
@@ -1844,7 +1852,7 @@ Companion readers:
 
 ### Filter pipeline composition
 
-The filter runs **before** sort (TanStack's default `getFilteredRowModel → getSortedRowModel` order; matches Excel / ag-Grid / SQL `WHERE … ORDER BY` mental model). When row grouping ships, the order will be **filter → group → sort within groups**. Aggregations (see "Aggregation (Pro)" above) consume `table.getRowModel().rows` — the post-filter row set — so values recompute when the filter changes; sort does not change the row set and aggregation values are unchanged.
+The filter runs **before** sort (matches Excel, ag-Grid and SQL, where `WHERE` runs before `ORDER BY`). When row grouping ships, the order will be **filter → group → sort within groups**. Aggregations (see "Aggregation (Pro)" above) consume `table.getRowModel().rows` — the post-filter row set — so values recompute when the filter changes; sort does not change the row set and aggregation values are unchanged.
 
 ### Status bar integration
 

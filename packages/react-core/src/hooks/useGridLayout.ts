@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from 'react';
-import type { Table } from '@tanstack/react-table';
+import type { Table } from '../table/types';
 import { computeFillWidths, type ColumnWidthMap, type ComputeFillWidthsResult } from '@gridforge/core';
 import type { GridColumn, GridLayoutConfig } from '../types';
 import type { PinnedColumnsResult } from './usePinnedColumns';

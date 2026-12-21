@@ -243,10 +243,10 @@ describe('Grid column virtualization — Path 4 (non-virtual rows, pinned column
         rightPane?.querySelector('[data-row-index="0"][data-column-id="c63"][role="gridcell"]')
       ).toBeTruthy();
 
-      // ARIA: aria-colcount on .gf-container equals the FULL visible-column count (64),
+      // ARIA: aria-colcount on the grid element equals the FULL visible-column count (64),
       // NOT the rendered count. Verifies the engine layer's globalColumnIndexById is
       // path-agnostic.
-      const root = container.querySelector('.gf-container');
+      const root = container.querySelector('[role="grid"]');
       expect(root?.getAttribute('aria-colcount')).toBe('64');
 
       // The far-off-window scrollable column (c40) should be ABSENT from the

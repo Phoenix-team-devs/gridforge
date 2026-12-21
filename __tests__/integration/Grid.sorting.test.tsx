@@ -128,7 +128,7 @@ describe('Grid sorting', () => {
         columns={columns}
         getCellValue={getCellValue}
         onCellChange={() => {}}
-        config={{ virtualization: { enabled: true, rowHeight: 32 } }}
+        config={{ virtualization: { enabled: true }, layout: { rowHeight: 32 } }}
         style={{ width: 400, height: 200 }}
       />
     );
@@ -181,7 +181,7 @@ describe('Grid sorting', () => {
         columns={columns}
         getCellValue={getCellValueLocal}
         onCellChange={() => {}}
-        config={{ virtualization: { enabled: true, rowHeight: 32 } }}
+        config={{ virtualization: { enabled: true }, layout: { rowHeight: 32 } }}
         style={{ width: 400, height: 200 }}
       />
     );

@@ -1,5 +1,5 @@
 import type { ComponentType, CSSProperties, MouseEvent, ReactNode, RefObject } from 'react';
-import type { Row, SortingState } from '@tanstack/react-table';
+import type { Row, SortingState } from '@gridforge/react-core';
 import type {
   CellPosition,
   FilterExpression,
@@ -58,7 +58,7 @@ export interface GridModuleContext {
   selection: { cell: string; row: string };
   /**
    * The current filter tree, as stored (a model the grid refused, from the API, the header UI or
-   * TanStack's `table.setGlobalFilter`, never reaches it). The Pro module's licence gate reads it.
+   * the table's `setGlobalFilter`, never reaches it). The Pro module's licence gate reads it.
    */
   filterModel: FilterExpression;
   announce: (message: string, options?: AnnounceOptions) => void;
@@ -142,9 +142,9 @@ export interface GridInteractionContext {
   getWrappedRowHeight: (rowIndex: number) => number | undefined;
   /** Header height as laid out (measured, or the title row's own height). */
   effectiveHeaderHeight: number;
-  /** Configured row height (`config.virtualization.rowHeight`). */
+  /** Configured row height (`config.layout.rowHeight`). */
   rowHeight: number | undefined;
-  /** Configured header height (`config.virtualization.headerHeight`). */
+  /** Configured header height (`config.layout.headerHeight`). */
   headerHeight: number | undefined;
   /** Measured height of the unified header; 0 when not measured. */
   unifiedHeaderHeight: number;

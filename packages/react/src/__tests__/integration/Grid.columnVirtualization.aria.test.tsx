@@ -3,7 +3,7 @@
  *
  * Tests: test 15 "aria-colindex on each rendered cell equals its index in the
  *       full visible-column sequence (1-indexed)" and test 16 "aria-colcount
- *       on .gf-container equals total visible-column count, NOT rendered
+ *       on the grid element equals total visible-column count, NOT rendered
  *       count".
  * Constraint: "ARIA grid roles preserved … `aria-colindex` MUST reflect the
  *       column's position in the full visible-column sequence
@@ -115,7 +115,7 @@ describe('Grid column virtualization — Path 2 ARIA invariants', () => {
           }
           onCellChange={() => {}}
           config={{
-            virtualization: { enabled: true, rowHeight: 32 },
+            virtualization: { enabled: true }, layout: { rowHeight: 32 },
             columnVirtualization: { enabled: true, overscan: 2, activationColumnCount: 50 },
           }}
           style={{ width: 900, height: 400 }}
@@ -163,7 +163,7 @@ describe('Grid column virtualization — Path 2 ARIA invariants', () => {
     }
   });
 
-  it('aria-colcount on .gf-container equals the total visible-column count, NOT the rendered count', async () => {
+  it('aria-colcount on the grid element equals the total visible-column count, NOT the rendered count', async () => {
     const teardown = patchClientSize(
       (el) => el.classList?.contains('gf-unified-scroll') === true,
       900,
@@ -191,14 +191,14 @@ describe('Grid column virtualization — Path 2 ARIA invariants', () => {
           }
           onCellChange={() => {}}
           config={{
-            virtualization: { enabled: true, rowHeight: 32 },
+            virtualization: { enabled: true }, layout: { rowHeight: 32 },
             columnVirtualization: { enabled: true, overscan: 2, activationColumnCount: 50 },
           }}
           style={{ width: 900, height: 400 }}
         />
       );
 
-      const root = container.querySelector('.gf-container');
+      const root = container.querySelector('[role="grid"]');
       // 60 columns total — aria-colcount must equal 60.
       expect(root?.getAttribute('aria-colcount')).toBe('60');
       // Sanity: rendered count is much less than 60.

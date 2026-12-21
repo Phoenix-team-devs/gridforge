@@ -9,11 +9,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- `exportedRows: 'filteredAndSorted' | 'all'` chooses which rows an export writes: the rows the grid shows (default) or every row in data order. Set it for every format with `config.export.exportedRows`, for one format with `config.export.formats.{csv,excel,pdf}.exportedRows`, or for one call with `export({ exportedRows })`; the call wins over its format's setting, which wins over the general one. New types: `ExportConfig`, `ExportFormatConfig`, `ExportedRows`.
+- A new `exportedRows` option chooses which rows an export writes: `'filteredAndSorted'` (the default, the rows the grid shows) or `'all'`. Set it for every format in `config.export.exportedRows`, for one format in `config.export.formats`, or on a single `export()` call ([#27](https://github.com/Phoenix-team-devs/gridforge/issues/27)).
 
 ### Fixed
 
-- Export now writes the rows the grid shows, in the order they are shown: rows hidden by a filter are left out, and a sorted grid exports in its sorted order. It used to write every row in data order.
+- With pinned columns, screen readers now read each row once, across the left, middle and right parts, and accessibility checkers no longer report errors on the grid ([#12](https://github.com/Phoenix-team-devs/gridforge/issues/12)).
+- VoiceOver (macOS Chrome) can now move up and down a column ([#12](https://github.com/Phoenix-team-devs/gridforge/issues/12)).
+- A `config.layout.headerHeight` below the theme's header height no longer lets the header cells overlap the first row.
+
+### Changed
+
+- **Breaking:** `rowHeight` and `headerHeight` moved from `config.virtualization` to `config.layout`, because they size rows and the header with or without virtualization. The old keys are no longer read: use `config.layout.rowHeight` and `config.layout.headerHeight`.
+- With `textOverflow.header: 'wrap'`, an explicit `config.layout.headerHeight` is now the exact header height, and wrapped text beyond it is clipped. Before, the header grew past it. To keep the growing header, remove `headerHeight`.
+- The `role="grid"` attribute and its `aria-*` attributes (including the `config.accessibility.label` name) moved from `.gf-container` to the scroll area inside it, or to the first pinned pane. The `data-*` attributes stay on `.gf-container`. If your code selects `[role="grid"]` to read them, select `.gf-container` instead.
+- With pinned columns, a query scoped to `[role="grid"]` (for example Testing Library's `within(getByRole('grid'))`) only finds the first pane's rows and cells. Query from `.gf-container` instead.
+- CSV, Excel and PDF exports now leave out rows hidden by a filter and follow the grid's sort order. They used to write every row in data order; set `exportedRows: 'all'` to keep that ([#27](https://github.com/Phoenix-team-devs/gridforge/issues/27)).
+
+## [0.10.0] - 2026-12-16
+
+### Changed
+
+- **Breaking:** `@tanstack/react-table` is no longer a peer dependency. The grid has its own table model, and its types keep TanStack Table v8's names (`ColumnDef`, `Row`, `Column`, `Header`, `Table`, `SortingFn`, `SortingState` and others), exported from `@gridforge/react`. Sorting, filtering, column order and header groups work as before. You can remove `@tanstack/react-table` from your app unless your own code imports it.
+- **Breaking:** the `row`, `column`, `header` and `table` objects a custom renderer receives now have only what the grid uses: ids, values, `original`, sizes, header groups, sorting, the global filter, column order, and a few helpers such as `row.getLeafRows()`, `column.getIndex()` and `table.getRowCount()`. TanStack's row selection, expansion, grouping, pinning, sizing, visibility, pagination, faceting and column filter methods are gone. They did not change what the grid shows. Calling one now fails to type-check and throws.
+- Instead of those methods, read pinning from the `pinned` field of your own column definitions, widths from `column.getSize()`, and filters from `ref.getFilterModel()`. Row selection has no public read API yet.
+- Column keys the grid never used (`enableHiding`, `enablePinning`, `filterFn` and similar) are still accepted and ignored.
+
+### Fixed
+
 - Toggling the built-in checkbox editor and then clicking another cell now saves the toggle, like a text edit. It used to restore the old value. Enter, Tab, Escape and a click outside the grid are unchanged.
 
 ## [0.9.3] - 2026-12-13

@@ -125,7 +125,7 @@ describe('Grid column virtualization — Path 2 reorder hit-test under virtualiz
           onCellChange={() => {}}
           onColumnOrderChanged={onColumnOrderChanged}
           config={{
-            virtualization: { enabled: true, rowHeight: 32 },
+            virtualization: { enabled: true }, layout: { rowHeight: 32 },
             columnVirtualization: { enabled: true, overscan: 2, activationColumnCount: 50 },
             columnReorder: { enabled: true },
           }}

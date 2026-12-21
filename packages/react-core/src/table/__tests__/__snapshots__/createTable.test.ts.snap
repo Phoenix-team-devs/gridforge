@@ -1,0 +1,438 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`createTable matches TanStack Table v8.21.3 > column order puts the listed ids first, the rest after 1`] = `
+{
+  "cells": [
+    "[["0_code","A0","A0","A0"],["0_name","item 10","item 10","item 10"],["0_id","p0","p0","p0"],["0_age",null,null,null],["0_born",null,null,null],["0_address_city","Oslo","Oslo","Oslo"],["0_active",true,true,"true"],["0_actions",null,null,"edit"]]",
+    "[["1_code","A13","A13","A13"],["1_name","Item 2","Item 2","Item 2"],["1_id","p1","p1","p1"],["1_age",7,7,"7"],["1_born","2000-02-03T00:00:00.000Z","2000-02-03T00:00:00.000Z","<String(value)>"],["1_address_city","Rome","Rome","Rome"],["1_active",false,false,"false"],["1_actions",null,null,"edit"]]",
+    "[["2_code","A6","A6","A6"],["2_name","item 1","item 1","item 1"],["2_id","p2","p2","p2"],["2_age",3,3,"3"],["2_born","2000-03-06T00:00:00.000Z","2000-03-06T00:00:00.000Z","<String(value)>"],["2_address_city","Lima","Lima","Lima"],["2_active",true,true,"true"],["2_actions",null,null,"edit"]]",
+    "[["3_code","A19","A19","A19"],["3_name","beta","beta","beta"],["3_id","p3","p3","p3"],["3_age",10,10,"10"],["3_born","2000-01-09T00:00:00.000Z","2000-01-09T00:00:00.000Z","<String(value)>"],["3_address_city","Kyiv","Kyiv","Kyiv"],["3_active",false,false,"false"],["3_actions",null,null,"edit"]]",
+  ],
+  "headers": [
+    "[["1_Details_2_more_code",1,0],["1_name_2_name_name",1,0],["1_id_2_id_id",1,0],["1_Details_2_age_age",3,0],["1_active_2_active_active",1,0],["1_actions_2_actions_actions",1,0]]",
+    "[["2_more_code",1,0],["2_name_name",1,0],["2_id_id",1,0],["2_age_age",1,0],["2_born_born",1,0],["2_more_address_city",1,0],["2_active_active",1,0],["2_actions_actions",1,0]]",
+    "[["code",1,0],["name",1,0],["id",1,0],["age",1,0],["born",1,0],["address_city",1,0],["active",1,0],["actions",1,0]]",
+  ],
+  "leafOrder": "code name id age born address_city active actions",
+  "preSorted": "0 1 2 3 4 5 6 7 8 9 10 11 12 13 14",
+  "rows": "0@0 1@1 2@2 3@3 4@4 5@5 6@6 7@7 8@8 9@9 10@10 11@11 12@12 13@13 14@14",
+  "sort": "["name",false,-1,"asc","alphanumeric"] ["Details",false,-1,"desc",null] ["age",false,-1,"asc","basic"] ["born",false,-1,"desc","datetime"] ["more",false,-1,"desc",null] ["address_city",false,-1,"asc","text"] ["code",false,-1,"asc","alphanumeric"] ["active",false,-1,"desc","basic"] ["actions",false,-1,"desc",null] ["id",false,-1,"asc","textCaseSensitive"]",
+}
+`;
+
+exports[`createTable matches TanStack Table v8.21.3 > columns, nested header groups, default sizes and default renderers 1`] = `
+{
+  "cells": [
+    "[["0_name","item 10","item 10","item 10"],["0_age",null,null,null],["0_born",null,null,null],["0_address_city","Oslo","Oslo","Oslo"],["0_code","A0","A0","A0"],["0_active",true,true,"true"],["0_actions",null,null,"edit"],["0_id","p0","p0","p0"]]",
+    "[["1_name","Item 2","Item 2","Item 2"],["1_age",7,7,"7"],["1_born","2000-02-03T00:00:00.000Z","2000-02-03T00:00:00.000Z","<String(value)>"],["1_address_city","Rome","Rome","Rome"],["1_code","A13","A13","A13"],["1_active",false,false,"false"],["1_actions",null,null,"edit"],["1_id","p1","p1","p1"]]",
+    "[["2_name","item 1","item 1","item 1"],["2_age",3,3,"3"],["2_born","2000-03-06T00:00:00.000Z","2000-03-06T00:00:00.000Z","<String(value)>"],["2_address_city","Lima","Lima","Lima"],["2_code","A6","A6","A6"],["2_active",true,true,"true"],["2_actions",null,null,"edit"],["2_id","p2","p2","p2"]]",
+    "[["3_name","beta","beta","beta"],["3_age",10,10,"10"],["3_born","2000-01-09T00:00:00.000Z","2000-01-09T00:00:00.000Z","<String(value)>"],["3_address_city","Kyiv","Kyiv","Kyiv"],["3_code","A19","A19","A19"],["3_active",false,false,"false"],["3_actions",null,null,"edit"],["3_id","p3","p3","p3"]]",
+  ],
+  "columns": [
+    "{"id":"name","depth":0,"leaves":["name"],"size":220,"canSort":true,"canMulti":true,"canGlobal":true,"visible":true,"autoDir":"asc","firstDir":"asc","sorted":false,"sortIndex":-1,"next":"asc","sortingFn":"alphanumeric","def":{"size":220,"minSize":40,"maxSize":9007199254740991,"sortingFn":"alphanumeric","sortUndefined":1}}",
+    "{"id":"Details","depth":0,"leaves":["age","born","address_city","code"],"size":150,"canSort":false,"canMulti":false,"canGlobal":false,"visible":true,"autoDir":"desc","firstDir":"desc","sorted":false,"sortIndex":-1,"next":"desc","sortingFn":null,"def":{"size":150,"minSize":20,"maxSize":9007199254740991,"sortingFn":"auto","sortUndefined":1}}",
+    "{"id":"age","depth":1,"parent":"Details","leaves":["age"],"size":150,"canSort":true,"canMulti":true,"canGlobal":true,"visible":true,"autoDir":"desc","firstDir":"asc","sorted":false,"sortIndex":-1,"next":"asc","sortingFn":"basic","def":{"size":150,"minSize":20,"maxSize":9007199254740991,"sortingFn":"auto","sortUndefined":"last"}}",
+    "{"id":"born","depth":1,"parent":"Details","leaves":["born"],"size":20,"canSort":true,"canMulti":true,"canGlobal":true,"visible":true,"autoDir":"desc","firstDir":"desc","sorted":false,"sortIndex":-1,"next":"desc","sortingFn":"datetime","def":{"size":5,"minSize":20,"maxSize":9007199254740991,"sortingFn":"datetime","sortUndefined":-1}}",
+    "{"id":"more","depth":1,"parent":"Details","leaves":["address_city","code"],"size":150,"canSort":false,"canMulti":false,"canGlobal":false,"visible":true,"autoDir":"desc","firstDir":"desc","sorted":false,"sortIndex":-1,"next":"desc","sortingFn":null,"def":{"size":150,"minSize":20,"maxSize":9007199254740991,"sortingFn":"auto","sortUndefined":1}}",
+    "{"id":"address_city","depth":2,"parent":"more","leaves":["address_city"],"size":90,"canSort":true,"canMulti":true,"canGlobal":true,"visible":true,"autoDir":"asc","firstDir":"asc","sorted":false,"sortIndex":-1,"next":"asc","sortingFn":"text","def":{"size":400,"minSize":20,"maxSize":90,"sortingFn":"text","sortUndefined":1}}",
+    "{"id":"code","depth":2,"parent":"more","leaves":["code"],"size":150,"canSort":true,"canMulti":true,"canGlobal":true,"visible":true,"autoDir":"asc","firstDir":"asc","sorted":false,"sortIndex":-1,"next":"asc","sortingFn":"alphanumeric","def":{"size":150,"minSize":20,"maxSize":9007199254740991,"sortingFn":"auto","sortUndefined":1}}",
+    "{"id":"active","depth":0,"leaves":["active"],"size":150,"canSort":true,"canMulti":false,"canGlobal":true,"visible":true,"autoDir":"desc","firstDir":"desc","sorted":false,"sortIndex":-1,"next":"desc","sortingFn":"basic","def":{"size":150,"minSize":20,"maxSize":9007199254740991,"sortingFn":"basic","sortUndefined":false}}",
+    "{"id":"actions","depth":0,"leaves":["actions"],"size":150,"canSort":false,"canMulti":false,"canGlobal":false,"visible":true,"autoDir":"desc","firstDir":"desc","sorted":false,"sortIndex":-1,"next":"desc","sortingFn":null,"def":{"size":150,"minSize":20,"maxSize":9007199254740991,"sortingFn":"auto","sortUndefined":1}}",
+    "{"id":"id","depth":0,"leaves":["id"],"size":150,"canSort":false,"canMulti":true,"canGlobal":true,"visible":true,"autoDir":"asc","firstDir":"asc","sorted":false,"sortIndex":-1,"next":"asc","sortingFn":"textCaseSensitive","def":{"size":150,"minSize":20,"maxSize":9007199254740991,"sortingFn":"textCaseSensitive","sortUndefined":1}}",
+  ],
+  "core": 15,
+  "flatHeaders": "1_name_2_name_name 1_Details_2_age_age 1_active_2_active_active 1_actions_2_actions_actions 1_id_2_id_id 2_name_name 2_age_age 2_born_born 2_more_address_city 2_active_active 2_actions_actions 2_id_id name age born address_city code active actions id",
+  "headerDetail": [
+    "{"id":"0","depth":0,"headers":[{"id":"1_name_2_name_name","index":0,"depth":1,"column":"name","colSpan":1,"rowSpan":0,"isPlaceholder":true,"placeholderId":"0","size":220,"group":"0","sub":["2_name_name"],"leaves":["name","2_name_name","1_name_2_name_name"],"rendered":"Name"},{"id":"1_Details_2_age_age","index":1,"depth":1,"column":"Details","colSpan":4,"rowSpan":0,"isPlaceholder":false,"size":410,"group":"0","sub":["2_age_age","2_born_born","2_more_address_city"],"leaves":["age","2_age_age","born","2_born_born","address_city","code","2_more_address_city","1_Details_2_age_age"],"rendered":"Details"},{"id":"1_active_2_active_active","index":2,"depth":1,"column":"active","colSpan":1,"rowSpan":0,"isPlaceholder":true,"placeholderId":"0","size":150,"group":"0","sub":["2_active_active"],"leaves":["active","2_active_active","1_active_2_active_active"],"rendered":"active"},{"id":"1_actions_2_actions_actions","index":3,"depth":1,"column":"actions","colSpan":1,"rowSpan":0,"isPlaceholder":true,"placeholderId":"0","size":150,"group":"0","sub":["2_actions_actions"],"leaves":["actions","2_actions_actions","1_actions_2_actions_actions"],"rendered":"Actions"},{"id":"1_id_2_id_id","index":4,"depth":1,"column":"id","colSpan":1,"rowSpan":0,"isPlaceholder":true,"placeholderId":"0","size":150,"group":"0","sub":["2_id_id"],"leaves":["id","2_id_id","1_id_2_id_id"],"rendered":"id"}]}",
+    "{"id":"1","depth":1,"headers":[{"id":"2_name_name","index":0,"depth":2,"column":"name","colSpan":1,"rowSpan":0,"isPlaceholder":true,"placeholderId":"0","size":220,"group":"1","sub":["name"],"leaves":["name","2_name_name"],"rendered":"Name"},{"id":"2_age_age","index":1,"depth":2,"column":"age","colSpan":1,"rowSpan":0,"isPlaceholder":true,"placeholderId":"0","size":150,"group":"1","sub":["age"],"leaves":["age","2_age_age"],"rendered":"age"},{"id":"2_born_born","index":2,"depth":2,"column":"born","colSpan":1,"rowSpan":0,"isPlaceholder":true,"placeholderId":"0","size":20,"group":"1","sub":["born"],"leaves":["born","2_born_born"],"rendered":"born"},{"id":"2_more_address_city","index":3,"depth":2,"column":"more","colSpan":2,"rowSpan":0,"isPlaceholder":false,"size":240,"group":"1","sub":["address_city","code"],"leaves":["address_city","code","2_more_address_city"],"rendered":"More"},{"id":"2_active_active","index":4,"depth":2,"column":"active","colSpan":1,"rowSpan":0,"isPlaceholder":true,"placeholderId":"0","size":150,"group":"1","sub":["active"],"leaves":["active","2_active_active"],"rendered":"active"},{"id":"2_actions_actions","index":5,"depth":2,"column":"actions","colSpan":1,"rowSpan":0,"isPlaceholder":true,"placeholderId":"0","size":150,"group":"1","sub":["actions"],"leaves":["actions","2_actions_actions"],"rendered":"Actions"},{"id":"2_id_id","index":6,"depth":2,"column":"id","colSpan":1,"rowSpan":0,"isPlaceholder":true,"placeholderId":"0","size":150,"group":"1","sub":["id"],"leaves":["id","2_id_id"],"rendered":"id"}]}",
+    "{"id":"2","depth":2,"headers":[{"id":"name","index":0,"depth":3,"column":"name","colSpan":1,"rowSpan":0,"isPlaceholder":false,"size":220,"group":"2","sub":[],"leaves":["name"],"rendered":"Name"},{"id":"age","index":1,"depth":3,"column":"age","colSpan":1,"rowSpan":0,"isPlaceholder":false,"size":150,"group":"2","sub":[],"leaves":["age"],"rendered":"age"},{"id":"born","index":2,"depth":3,"column":"born","colSpan":1,"rowSpan":0,"isPlaceholder":false,"size":20,"group":"2","sub":[],"leaves":["born"],"rendered":"born"},{"id":"address_city","index":3,"depth":3,"column":"address_city","colSpan":1,"rowSpan":0,"isPlaceholder":false,"size":90,"group":"2","sub":[],"leaves":["address_city"],"rendered":"address.city"},{"id":"code","index":4,"depth":3,"column":"code","colSpan":1,"rowSpan":0,"isPlaceholder":false,"size":150,"group":"2","sub":[],"leaves":["code"],"rendered":"code"},{"id":"active","index":5,"depth":3,"column":"active","colSpan":1,"rowSpan":0,"isPlaceholder":false,"size":150,"group":"2","sub":[],"leaves":["active"],"rendered":"active"},{"id":"actions","index":6,"depth":3,"column":"actions","colSpan":1,"rowSpan":0,"isPlaceholder":false,"size":150,"group":"2","sub":[],"leaves":["actions"],"rendered":"Actions"},{"id":"id","index":7,"depth":3,"column":"id","colSpan":1,"rowSpan":0,"isPlaceholder":false,"size":150,"group":"2","sub":[],"leaves":["id"],"rendered":"id"}]}",
+  ],
+  "headers": [
+    "[["1_name_2_name_name",1,0],["1_Details_2_age_age",4,0],["1_active_2_active_active",1,0],["1_actions_2_actions_actions",1,0],["1_id_2_id_id",1,0]]",
+    "[["2_name_name",1,0],["2_age_age",1,0],["2_born_born",1,0],["2_more_address_city",2,0],["2_active_active",1,0],["2_actions_actions",1,0],["2_id_id",1,0]]",
+    "[["name",1,0],["age",1,0],["born",1,0],["address_city",1,0],["code",1,0],["active",1,0],["actions",1,0],["id",1,0]]",
+  ],
+  "leafOrder": "name age born address_city code active actions id",
+  "preSorted": "0 1 2 3 4 5 6 7 8 9 10 11 12 13 14",
+  "rows": "0@0 1@1 2@2 3@3 4@4 5@5 6@6 7@7 8@8 9@9 10@10 11@11 12@12 13@13 14@14",
+  "sort": "["name",false,-1,"asc","alphanumeric"] ["Details",false,-1,"desc",null] ["age",false,-1,"asc","basic"] ["born",false,-1,"desc","datetime"] ["more",false,-1,"desc",null] ["address_city",false,-1,"asc","text"] ["code",false,-1,"asc","alphanumeric"] ["active",false,-1,"desc","basic"] ["actions",false,-1,"desc",null] ["id",false,-1,"asc","textCaseSensitive"]",
+  "visibleLeaf": "name age born address_city code active actions id",
+}
+`;
+
+exports[`createTable matches TanStack Table v8.21.3 > sorting [{"id":"active","desc":false}] 1`] = `
+{
+  "cells": [
+    "[["1_name","Item 2","Item 2","Item 2"],["1_age",7,7,"7"],["1_born","2000-02-03T00:00:00.000Z","2000-02-03T00:00:00.000Z","<String(value)>"],["1_address_city","Rome","Rome","Rome"],["1_code","A13","A13","A13"],["1_active",false,false,"false"],["1_actions",null,null,"edit"],["1_id","p1","p1","p1"]]",
+    "[["3_name","beta","beta","beta"],["3_age",10,10,"10"],["3_born","2000-01-09T00:00:00.000Z","2000-01-09T00:00:00.000Z","<String(value)>"],["3_address_city","Kyiv","Kyiv","Kyiv"],["3_code","A19","A19","A19"],["3_active",false,false,"false"],["3_actions",null,null,"edit"],["3_id","p3","p3","p3"]]",
+    "[["5_name","alpha","alpha","alpha"],["5_age",2,2,"2"],["5_born",null,null,null],["5_address_city","Rome","Rome","Rome"],["5_code","A5","A5","A5"],["5_active",false,false,"false"],["5_actions",null,null,"edit"],["5_id","p5","p5","p5"]]",
+    "[["7_name","gamma 3b","gamma 3b","gamma 3b"],["7_age",5,5,"5"],["7_born","2000-02-21T00:00:00.000Z","2000-02-21T00:00:00.000Z","<String(value)>"],["7_address_city","Kyiv","Kyiv","Kyiv"],["7_code","A11","A11","A11"],["7_active",false,false,"false"],["7_actions",null,null,"edit"],["7_id","p7","p7","p7"]]",
+  ],
+  "headers": [
+    "[["1_name_2_name_name",1,0],["1_Details_2_age_age",4,0],["1_active_2_active_active",1,0],["1_actions_2_actions_actions",1,0],["1_id_2_id_id",1,0]]",
+    "[["2_name_name",1,0],["2_age_age",1,0],["2_born_born",1,0],["2_more_address_city",2,0],["2_active_active",1,0],["2_actions_actions",1,0],["2_id_id",1,0]]",
+    "[["name",1,0],["age",1,0],["born",1,0],["address_city",1,0],["code",1,0],["active",1,0],["actions",1,0],["id",1,0]]",
+  ],
+  "leafOrder": "name age born address_city code active actions id",
+  "preSorted": "0 1 2 3 4 5 6 7 8 9 10 11 12 13 14",
+  "rows": "1@1 3@3 5@5 7@7 9@9 11@11 13@13 0@0 2@2 4@4 6@6 8@8 10@10 12@12 14@14",
+  "sort": "["name",false,-1,"asc","alphanumeric"] ["Details",false,-1,"desc",null] ["age",false,-1,"asc","basic"] ["born",false,-1,"desc","datetime"] ["more",false,-1,"desc",null] ["address_city",false,-1,"asc","text"] ["code",false,-1,"asc","alphanumeric"] ["active","asc",0,false,"basic"] ["actions",false,-1,"desc",null] ["id",false,-1,"asc","textCaseSensitive"]",
+}
+`;
+
+exports[`createTable matches TanStack Table v8.21.3 > sorting [{"id":"active","desc":true},{"id":"name","desc":false},{"id":"age","desc":true}] 1`] = `
+{
+  "cells": [
+    "[["8_name","","",""],["8_age",null,null,null],["8_born","2000-03-24T00:00:00.000Z","2000-03-24T00:00:00.000Z","<String(value)>"],["8_address_city","Oslo","Oslo","Oslo"],["8_code","A4","A4","A4"],["8_active",true,true,"true"],["8_actions",null,null,"edit"],["8_id","p8","p8","p8"]]",
+    "[["14_name","Alpha","Alpha","Alpha"],["14_age",10,10,"10"],["14_born","2000-03-14T00:00:00.000Z","2000-03-14T00:00:00.000Z","<String(value)>"],["14_address_city","Lima","Lima","Lima"],["14_code","A2","A2","A2"],["14_active",true,true,"true"],["14_actions",null,null,"edit"],["14_id","p14","p14","p14"]]",
+    "[["4_name","Alpha","Alpha","Alpha"],["4_age",null,null,null],["4_born","2000-02-12T00:00:00.000Z","2000-02-12T00:00:00.000Z","<String(value)>"],["4_address_city","Oslo","Oslo","Oslo"],["4_code","A12","A12","A12"],["4_active",true,true,"true"],["4_actions",null,null,"edit"],["4_id","p4","p4","p4"]]",
+    "[["2_name","item 1","item 1","item 1"],["2_age",3,3,"3"],["2_born","2000-03-06T00:00:00.000Z","2000-03-06T00:00:00.000Z","<String(value)>"],["2_address_city","Lima","Lima","Lima"],["2_code","A6","A6","A6"],["2_active",true,true,"true"],["2_actions",null,null,"edit"],["2_id","p2","p2","p2"]]",
+  ],
+  "headers": [
+    "[["1_name_2_name_name",1,0],["1_Details_2_age_age",4,0],["1_active_2_active_active",1,0],["1_actions_2_actions_actions",1,0],["1_id_2_id_id",1,0]]",
+    "[["2_name_name",1,0],["2_age_age",1,0],["2_born_born",1,0],["2_more_address_city",2,0],["2_active_active",1,0],["2_actions_actions",1,0],["2_id_id",1,0]]",
+    "[["name",1,0],["age",1,0],["born",1,0],["address_city",1,0],["code",1,0],["active",1,0],["actions",1,0],["id",1,0]]",
+  ],
+  "leafOrder": "name age born address_city code active actions id",
+  "preSorted": "0 1 2 3 4 5 6 7 8 9 10 11 12 13 14",
+  "rows": "8@8 14@14 4@4 2@2 12@12 6@6 10@10 0@0 5@5 3@3 13@13 7@7 9@9 1@1 11@11",
+  "sort": "["name","asc",1,"desc","alphanumeric"] ["Details",false,-1,"desc",null] ["age","desc",2,false,"basic"] ["born",false,-1,"desc","datetime"] ["more",false,-1,"desc",null] ["address_city",false,-1,"asc","text"] ["code",false,-1,"asc","alphanumeric"] ["active","desc",0,"asc","basic"] ["actions",false,-1,"desc",null] ["id",false,-1,"asc","textCaseSensitive"]",
+}
+`;
+
+exports[`createTable matches TanStack Table v8.21.3 > sorting [{"id":"address_city","desc":false}] 1`] = `
+{
+  "cells": [
+    "[["1_name","Item 2","Item 2","Item 2"],["1_age",7,7,"7"],["1_born","2000-02-03T00:00:00.000Z","2000-02-03T00:00:00.000Z","<String(value)>"],["1_address_city","Rome","Rome","Rome"],["1_code","A13","A13","A13"],["1_active",false,false,"false"],["1_actions",null,null,"edit"],["1_id","p1","p1","p1"]]",
+    "[["5_name","alpha","alpha","alpha"],["5_age",2,2,"2"],["5_born",null,null,null],["5_address_city","Rome","Rome","Rome"],["5_code","A5","A5","A5"],["5_active",false,false,"false"],["5_actions",null,null,"edit"],["5_id","p5","p5","p5"]]",
+    "[["9_name","item 2","item 2","item 2"],["9_age",8,8,"8"],["9_born","2000-01-27T00:00:00.000Z","2000-01-27T00:00:00.000Z","<String(value)>"],["9_address_city","Rome","Rome","Rome"],["9_code","A17","A17","A17"],["9_active",false,false,"false"],["9_actions",null,null,"edit"],["9_id","p9","p9","p9"]]",
+    "[["13_name","beta","beta","beta"],["13_age",3,3,"3"],["13_born","2000-02-11T00:00:00.000Z","2000-02-11T00:00:00.000Z","<String(value)>"],["13_address_city","Rome","Rome","Rome"],["13_code","A9","A9","A9"],["13_active",false,false,"false"],["13_actions",null,null,"edit"],["13_id","p13","p13","p13"]]",
+  ],
+  "headers": [
+    "[["1_name_2_name_name",1,0],["1_Details_2_age_age",4,0],["1_active_2_active_active",1,0],["1_actions_2_actions_actions",1,0],["1_id_2_id_id",1,0]]",
+    "[["2_name_name",1,0],["2_age_age",1,0],["2_born_born",1,0],["2_more_address_city",2,0],["2_active_active",1,0],["2_actions_actions",1,0],["2_id_id",1,0]]",
+    "[["name",1,0],["age",1,0],["born",1,0],["address_city",1,0],["code",1,0],["active",1,0],["actions",1,0],["id",1,0]]",
+  ],
+  "leafOrder": "name age born address_city code active actions id",
+  "preSorted": "0 1 2 3 4 5 6 7 8 9 10 11 12 13 14",
+  "rows": "1@1 5@5 9@9 13@13 0@0 4@4 8@8 12@12 2@2 6@6 10@10 14@14 3@3 7@7 11@11",
+  "sort": "["name",false,-1,"asc","alphanumeric"] ["Details",false,-1,"desc",null] ["age",false,-1,"asc","basic"] ["born",false,-1,"desc","datetime"] ["more",false,-1,"desc",null] ["address_city","asc",0,"desc","text"] ["code",false,-1,"asc","alphanumeric"] ["active",false,-1,"desc","basic"] ["actions",false,-1,"desc",null] ["id",false,-1,"asc","textCaseSensitive"]",
+}
+`;
+
+exports[`createTable matches TanStack Table v8.21.3 > sorting [{"id":"address_city","desc":true},{"id":"born","desc":false}] 1`] = `
+{
+  "cells": [
+    "[["3_name","beta","beta","beta"],["3_age",10,10,"10"],["3_born","2000-01-09T00:00:00.000Z","2000-01-09T00:00:00.000Z","<String(value)>"],["3_address_city","Kyiv","Kyiv","Kyiv"],["3_code","A19","A19","A19"],["3_active",false,false,"false"],["3_actions",null,null,"edit"],["3_id","p3","p3","p3"]]",
+    "[["7_name","gamma 3b","gamma 3b","gamma 3b"],["7_age",5,5,"5"],["7_born","2000-02-21T00:00:00.000Z","2000-02-21T00:00:00.000Z","<String(value)>"],["7_address_city","Kyiv","Kyiv","Kyiv"],["7_code","A11","A11","A11"],["7_active",false,false,"false"],["7_actions",null,null,"edit"],["7_id","p7","p7","p7"]]",
+    "[["11_name","Item 2","Item 2","Item 2"],["11_age",0,0,"0"],["11_born","2000-03-05T00:00:00.000Z","2000-03-05T00:00:00.000Z","<String(value)>"],["11_address_city","Kyiv","Kyiv","Kyiv"],["11_code","A3","A3","A3"],["11_active",false,false,"false"],["11_actions",null,null,"edit"],["11_id","p11","p11","p11"]]",
+    "[["10_name","item 10","item 10","item 10"],["10_age",4,4,"4"],["10_born",null,null,null],["10_address_city","Lima","Lima","Lima"],["10_code","A10","A10","A10"],["10_active",true,true,"true"],["10_actions",null,null,"edit"],["10_id","p10","p10","p10"]]",
+  ],
+  "headers": [
+    "[["1_name_2_name_name",1,0],["1_Details_2_age_age",4,0],["1_active_2_active_active",1,0],["1_actions_2_actions_actions",1,0],["1_id_2_id_id",1,0]]",
+    "[["2_name_name",1,0],["2_age_age",1,0],["2_born_born",1,0],["2_more_address_city",2,0],["2_active_active",1,0],["2_actions_actions",1,0],["2_id_id",1,0]]",
+    "[["name",1,0],["age",1,0],["born",1,0],["address_city",1,0],["code",1,0],["active",1,0],["actions",1,0],["id",1,0]]",
+  ],
+  "leafOrder": "name age born address_city code active actions id",
+  "preSorted": "0 1 2 3 4 5 6 7 8 9 10 11 12 13 14",
+  "rows": "3@3 7@7 11@11 10@10 6@6 2@2 14@14 0@0 12@12 4@4 8@8 5@5 9@9 1@1 13@13",
+  "sort": "["name",false,-1,"asc","alphanumeric"] ["Details",false,-1,"desc",null] ["age",false,-1,"asc","basic"] ["born","asc",1,false,"datetime"] ["more",false,-1,"desc",null] ["address_city","desc",0,false,"text"] ["code",false,-1,"asc","alphanumeric"] ["active",false,-1,"desc","basic"] ["actions",false,-1,"desc",null] ["id",false,-1,"asc","textCaseSensitive"]",
+}
+`;
+
+exports[`createTable matches TanStack Table v8.21.3 > sorting [{"id":"age","desc":false}] 1`] = `
+{
+  "cells": [
+    "[["11_name","Item 2","Item 2","Item 2"],["11_age",0,0,"0"],["11_born","2000-03-05T00:00:00.000Z","2000-03-05T00:00:00.000Z","<String(value)>"],["11_address_city","Kyiv","Kyiv","Kyiv"],["11_code","A3","A3","A3"],["11_active",false,false,"false"],["11_actions",null,null,"edit"],["11_id","p11","p11","p11"]]",
+    "[["5_name","alpha","alpha","alpha"],["5_age",2,2,"2"],["5_born",null,null,null],["5_address_city","Rome","Rome","Rome"],["5_code","A5","A5","A5"],["5_active",false,false,"false"],["5_actions",null,null,"edit"],["5_id","p5","p5","p5"]]",
+    "[["2_name","item 1","item 1","item 1"],["2_age",3,3,"3"],["2_born","2000-03-06T00:00:00.000Z","2000-03-06T00:00:00.000Z","<String(value)>"],["2_address_city","Lima","Lima","Lima"],["2_code","A6","A6","A6"],["2_active",true,true,"true"],["2_actions",null,null,"edit"],["2_id","p2","p2","p2"]]",
+    "[["13_name","beta","beta","beta"],["13_age",3,3,"3"],["13_born","2000-02-11T00:00:00.000Z","2000-02-11T00:00:00.000Z","<String(value)>"],["13_address_city","Rome","Rome","Rome"],["13_code","A9","A9","A9"],["13_active",false,false,"false"],["13_actions",null,null,"edit"],["13_id","p13","p13","p13"]]",
+  ],
+  "headers": [
+    "[["1_name_2_name_name",1,0],["1_Details_2_age_age",4,0],["1_active_2_active_active",1,0],["1_actions_2_actions_actions",1,0],["1_id_2_id_id",1,0]]",
+    "[["2_name_name",1,0],["2_age_age",1,0],["2_born_born",1,0],["2_more_address_city",2,0],["2_active_active",1,0],["2_actions_actions",1,0],["2_id_id",1,0]]",
+    "[["name",1,0],["age",1,0],["born",1,0],["address_city",1,0],["code",1,0],["active",1,0],["actions",1,0],["id",1,0]]",
+  ],
+  "leafOrder": "name age born address_city code active actions id",
+  "preSorted": "0 1 2 3 4 5 6 7 8 9 10 11 12 13 14",
+  "rows": "11@11 5@5 2@2 13@13 10@10 7@7 1@1 9@9 6@6 3@3 14@14 0@0 4@4 8@8 12@12",
+  "sort": "["name",false,-1,"asc","alphanumeric"] ["Details",false,-1,"desc",null] ["age","asc",0,"desc","basic"] ["born",false,-1,"desc","datetime"] ["more",false,-1,"desc",null] ["address_city",false,-1,"asc","text"] ["code",false,-1,"asc","alphanumeric"] ["active",false,-1,"desc","basic"] ["actions",false,-1,"desc",null] ["id",false,-1,"asc","textCaseSensitive"]",
+}
+`;
+
+exports[`createTable matches TanStack Table v8.21.3 > sorting [{"id":"age","desc":true}] 1`] = `
+{
+  "cells": [
+    "[["3_name","beta","beta","beta"],["3_age",10,10,"10"],["3_born","2000-01-09T00:00:00.000Z","2000-01-09T00:00:00.000Z","<String(value)>"],["3_address_city","Kyiv","Kyiv","Kyiv"],["3_code","A19","A19","A19"],["3_active",false,false,"false"],["3_actions",null,null,"edit"],["3_id","p3","p3","p3"]]",
+    "[["14_name","Alpha","Alpha","Alpha"],["14_age",10,10,"10"],["14_born","2000-03-14T00:00:00.000Z","2000-03-14T00:00:00.000Z","<String(value)>"],["14_address_city","Lima","Lima","Lima"],["14_code","A2","A2","A2"],["14_active",true,true,"true"],["14_actions",null,null,"edit"],["14_id","p14","p14","p14"]]",
+    "[["6_name","item 02","item 02","item 02"],["6_age",9,9,"9"],["6_born","2000-01-18T00:00:00.000Z","2000-01-18T00:00:00.000Z","<String(value)>"],["6_address_city","Lima","Lima","Lima"],["6_code","A18","A18","A18"],["6_active",true,true,"true"],["6_actions",null,null,"edit"],["6_id","p6","p6","p6"]]",
+    "[["9_name","item 2","item 2","item 2"],["9_age",8,8,"8"],["9_born","2000-01-27T00:00:00.000Z","2000-01-27T00:00:00.000Z","<String(value)>"],["9_address_city","Rome","Rome","Rome"],["9_code","A17","A17","A17"],["9_active",false,false,"false"],["9_actions",null,null,"edit"],["9_id","p9","p9","p9"]]",
+  ],
+  "headers": [
+    "[["1_name_2_name_name",1,0],["1_Details_2_age_age",4,0],["1_active_2_active_active",1,0],["1_actions_2_actions_actions",1,0],["1_id_2_id_id",1,0]]",
+    "[["2_name_name",1,0],["2_age_age",1,0],["2_born_born",1,0],["2_more_address_city",2,0],["2_active_active",1,0],["2_actions_actions",1,0],["2_id_id",1,0]]",
+    "[["name",1,0],["age",1,0],["born",1,0],["address_city",1,0],["code",1,0],["active",1,0],["actions",1,0],["id",1,0]]",
+  ],
+  "leafOrder": "name age born address_city code active actions id",
+  "preSorted": "0 1 2 3 4 5 6 7 8 9 10 11 12 13 14",
+  "rows": "3@3 14@14 6@6 9@9 1@1 7@7 10@10 2@2 13@13 5@5 11@11 0@0 4@4 8@8 12@12",
+  "sort": "["name",false,-1,"asc","alphanumeric"] ["Details",false,-1,"desc",null] ["age","desc",0,false,"basic"] ["born",false,-1,"desc","datetime"] ["more",false,-1,"desc",null] ["address_city",false,-1,"asc","text"] ["code",false,-1,"asc","alphanumeric"] ["active",false,-1,"desc","basic"] ["actions",false,-1,"desc",null] ["id",false,-1,"asc","textCaseSensitive"]",
+}
+`;
+
+exports[`createTable matches TanStack Table v8.21.3 > sorting [{"id":"born","desc":false}] 1`] = `
+{
+  "cells": [
+    "[["0_name","item 10","item 10","item 10"],["0_age",null,null,null],["0_born",null,null,null],["0_address_city","Oslo","Oslo","Oslo"],["0_code","A0","A0","A0"],["0_active",true,true,"true"],["0_actions",null,null,"edit"],["0_id","p0","p0","p0"]]",
+    "[["5_name","alpha","alpha","alpha"],["5_age",2,2,"2"],["5_born",null,null,null],["5_address_city","Rome","Rome","Rome"],["5_code","A5","A5","A5"],["5_active",false,false,"false"],["5_actions",null,null,"edit"],["5_id","p5","p5","p5"]]",
+    "[["10_name","item 10","item 10","item 10"],["10_age",4,4,"4"],["10_born",null,null,null],["10_address_city","Lima","Lima","Lima"],["10_code","A10","A10","A10"],["10_active",true,true,"true"],["10_actions",null,null,"edit"],["10_id","p10","p10","p10"]]",
+    "[["12_name","item 1","item 1","item 1"],["12_age",null,null,null],["12_born","2000-01-08T00:00:00.000Z","2000-01-08T00:00:00.000Z","<String(value)>"],["12_address_city","Oslo","Oslo","Oslo"],["12_code","A16","A16","A16"],["12_active",true,true,"true"],["12_actions",null,null,"edit"],["12_id","p12","p12","p12"]]",
+  ],
+  "headers": [
+    "[["1_name_2_name_name",1,0],["1_Details_2_age_age",4,0],["1_active_2_active_active",1,0],["1_actions_2_actions_actions",1,0],["1_id_2_id_id",1,0]]",
+    "[["2_name_name",1,0],["2_age_age",1,0],["2_born_born",1,0],["2_more_address_city",2,0],["2_active_active",1,0],["2_actions_actions",1,0],["2_id_id",1,0]]",
+    "[["name",1,0],["age",1,0],["born",1,0],["address_city",1,0],["code",1,0],["active",1,0],["actions",1,0],["id",1,0]]",
+  ],
+  "leafOrder": "name age born address_city code active actions id",
+  "preSorted": "0 1 2 3 4 5 6 7 8 9 10 11 12 13 14",
+  "rows": "0@0 5@5 10@10 12@12 3@3 6@6 9@9 1@1 13@13 4@4 7@7 11@11 2@2 14@14 8@8",
+  "sort": "["name",false,-1,"asc","alphanumeric"] ["Details",false,-1,"desc",null] ["age",false,-1,"asc","basic"] ["born","asc",0,false,"datetime"] ["more",false,-1,"desc",null] ["address_city",false,-1,"asc","text"] ["code",false,-1,"asc","alphanumeric"] ["active",false,-1,"desc","basic"] ["actions",false,-1,"desc",null] ["id",false,-1,"asc","textCaseSensitive"]",
+}
+`;
+
+exports[`createTable matches TanStack Table v8.21.3 > sorting [{"id":"born","desc":true}] 1`] = `
+{
+  "cells": [
+    "[["8_name","","",""],["8_age",null,null,null],["8_born","2000-03-24T00:00:00.000Z","2000-03-24T00:00:00.000Z","<String(value)>"],["8_address_city","Oslo","Oslo","Oslo"],["8_code","A4","A4","A4"],["8_active",true,true,"true"],["8_actions",null,null,"edit"],["8_id","p8","p8","p8"]]",
+    "[["14_name","Alpha","Alpha","Alpha"],["14_age",10,10,"10"],["14_born","2000-03-14T00:00:00.000Z","2000-03-14T00:00:00.000Z","<String(value)>"],["14_address_city","Lima","Lima","Lima"],["14_code","A2","A2","A2"],["14_active",true,true,"true"],["14_actions",null,null,"edit"],["14_id","p14","p14","p14"]]",
+    "[["2_name","item 1","item 1","item 1"],["2_age",3,3,"3"],["2_born","2000-03-06T00:00:00.000Z","2000-03-06T00:00:00.000Z","<String(value)>"],["2_address_city","Lima","Lima","Lima"],["2_code","A6","A6","A6"],["2_active",true,true,"true"],["2_actions",null,null,"edit"],["2_id","p2","p2","p2"]]",
+    "[["11_name","Item 2","Item 2","Item 2"],["11_age",0,0,"0"],["11_born","2000-03-05T00:00:00.000Z","2000-03-05T00:00:00.000Z","<String(value)>"],["11_address_city","Kyiv","Kyiv","Kyiv"],["11_code","A3","A3","A3"],["11_active",false,false,"false"],["11_actions",null,null,"edit"],["11_id","p11","p11","p11"]]",
+  ],
+  "headers": [
+    "[["1_name_2_name_name",1,0],["1_Details_2_age_age",4,0],["1_active_2_active_active",1,0],["1_actions_2_actions_actions",1,0],["1_id_2_id_id",1,0]]",
+    "[["2_name_name",1,0],["2_age_age",1,0],["2_born_born",1,0],["2_more_address_city",2,0],["2_active_active",1,0],["2_actions_actions",1,0],["2_id_id",1,0]]",
+    "[["name",1,0],["age",1,0],["born",1,0],["address_city",1,0],["code",1,0],["active",1,0],["actions",1,0],["id",1,0]]",
+  ],
+  "leafOrder": "name age born address_city code active actions id",
+  "preSorted": "0 1 2 3 4 5 6 7 8 9 10 11 12 13 14",
+  "rows": "8@8 14@14 2@2 11@11 7@7 4@4 13@13 1@1 9@9 6@6 3@3 12@12 0@0 5@5 10@10",
+  "sort": "["name",false,-1,"asc","alphanumeric"] ["Details",false,-1,"desc",null] ["age",false,-1,"asc","basic"] ["born","desc",0,"asc","datetime"] ["more",false,-1,"desc",null] ["address_city",false,-1,"asc","text"] ["code",false,-1,"asc","alphanumeric"] ["active",false,-1,"desc","basic"] ["actions",false,-1,"desc",null] ["id",false,-1,"asc","textCaseSensitive"]",
+}
+`;
+
+exports[`createTable matches TanStack Table v8.21.3 > sorting [{"id":"code","desc":true}] 1`] = `
+{
+  "cells": [
+    "[["3_name","beta","beta","beta"],["3_age",10,10,"10"],["3_born","2000-01-09T00:00:00.000Z","2000-01-09T00:00:00.000Z","<String(value)>"],["3_address_city","Kyiv","Kyiv","Kyiv"],["3_code","A19","A19","A19"],["3_active",false,false,"false"],["3_actions",null,null,"edit"],["3_id","p3","p3","p3"]]",
+    "[["6_name","item 02","item 02","item 02"],["6_age",9,9,"9"],["6_born","2000-01-18T00:00:00.000Z","2000-01-18T00:00:00.000Z","<String(value)>"],["6_address_city","Lima","Lima","Lima"],["6_code","A18","A18","A18"],["6_active",true,true,"true"],["6_actions",null,null,"edit"],["6_id","p6","p6","p6"]]",
+    "[["9_name","item 2","item 2","item 2"],["9_age",8,8,"8"],["9_born","2000-01-27T00:00:00.000Z","2000-01-27T00:00:00.000Z","<String(value)>"],["9_address_city","Rome","Rome","Rome"],["9_code","A17","A17","A17"],["9_active",false,false,"false"],["9_actions",null,null,"edit"],["9_id","p9","p9","p9"]]",
+    "[["12_name","item 1","item 1","item 1"],["12_age",null,null,null],["12_born","2000-01-08T00:00:00.000Z","2000-01-08T00:00:00.000Z","<String(value)>"],["12_address_city","Oslo","Oslo","Oslo"],["12_code","A16","A16","A16"],["12_active",true,true,"true"],["12_actions",null,null,"edit"],["12_id","p12","p12","p12"]]",
+  ],
+  "headers": [
+    "[["1_name_2_name_name",1,0],["1_Details_2_age_age",4,0],["1_active_2_active_active",1,0],["1_actions_2_actions_actions",1,0],["1_id_2_id_id",1,0]]",
+    "[["2_name_name",1,0],["2_age_age",1,0],["2_born_born",1,0],["2_more_address_city",2,0],["2_active_active",1,0],["2_actions_actions",1,0],["2_id_id",1,0]]",
+    "[["name",1,0],["age",1,0],["born",1,0],["address_city",1,0],["code",1,0],["active",1,0],["actions",1,0],["id",1,0]]",
+  ],
+  "leafOrder": "name age born address_city code active actions id",
+  "preSorted": "0 1 2 3 4 5 6 7 8 9 10 11 12 13 14",
+  "rows": "3@3 6@6 9@9 12@12 1@1 4@4 7@7 10@10 13@13 2@2 5@5 8@8 11@11 14@14 0@0",
+  "sort": "["name",false,-1,"asc","alphanumeric"] ["Details",false,-1,"desc",null] ["age",false,-1,"asc","basic"] ["born",false,-1,"desc","datetime"] ["more",false,-1,"desc",null] ["address_city",false,-1,"asc","text"] ["code","desc",0,false,"alphanumeric"] ["active",false,-1,"desc","basic"] ["actions",false,-1,"desc",null] ["id",false,-1,"asc","textCaseSensitive"]",
+}
+`;
+
+exports[`createTable matches TanStack Table v8.21.3 > sorting [{"id":"id","desc":false}] 1`] = `
+{
+  "cells": [
+    "[["0_name","item 10","item 10","item 10"],["0_age",null,null,null],["0_born",null,null,null],["0_address_city","Oslo","Oslo","Oslo"],["0_code","A0","A0","A0"],["0_active",true,true,"true"],["0_actions",null,null,"edit"],["0_id","p0","p0","p0"]]",
+    "[["1_name","Item 2","Item 2","Item 2"],["1_age",7,7,"7"],["1_born","2000-02-03T00:00:00.000Z","2000-02-03T00:00:00.000Z","<String(value)>"],["1_address_city","Rome","Rome","Rome"],["1_code","A13","A13","A13"],["1_active",false,false,"false"],["1_actions",null,null,"edit"],["1_id","p1","p1","p1"]]",
+    "[["2_name","item 1","item 1","item 1"],["2_age",3,3,"3"],["2_born","2000-03-06T00:00:00.000Z","2000-03-06T00:00:00.000Z","<String(value)>"],["2_address_city","Lima","Lima","Lima"],["2_code","A6","A6","A6"],["2_active",true,true,"true"],["2_actions",null,null,"edit"],["2_id","p2","p2","p2"]]",
+    "[["3_name","beta","beta","beta"],["3_age",10,10,"10"],["3_born","2000-01-09T00:00:00.000Z","2000-01-09T00:00:00.000Z","<String(value)>"],["3_address_city","Kyiv","Kyiv","Kyiv"],["3_code","A19","A19","A19"],["3_active",false,false,"false"],["3_actions",null,null,"edit"],["3_id","p3","p3","p3"]]",
+  ],
+  "headers": [
+    "[["1_name_2_name_name",1,0],["1_Details_2_age_age",4,0],["1_active_2_active_active",1,0],["1_actions_2_actions_actions",1,0],["1_id_2_id_id",1,0]]",
+    "[["2_name_name",1,0],["2_age_age",1,0],["2_born_born",1,0],["2_more_address_city",2,0],["2_active_active",1,0],["2_actions_actions",1,0],["2_id_id",1,0]]",
+    "[["name",1,0],["age",1,0],["born",1,0],["address_city",1,0],["code",1,0],["active",1,0],["actions",1,0],["id",1,0]]",
+  ],
+  "leafOrder": "name age born address_city code active actions id",
+  "preSorted": "0 1 2 3 4 5 6 7 8 9 10 11 12 13 14",
+  "rows": "0@0 1@1 2@2 3@3 4@4 5@5 6@6 7@7 8@8 9@9 10@10 11@11 12@12 13@13 14@14",
+  "sort": "["name",false,-1,"asc","alphanumeric"] ["Details",false,-1,"desc",null] ["age",false,-1,"asc","basic"] ["born",false,-1,"desc","datetime"] ["more",false,-1,"desc",null] ["address_city",false,-1,"asc","text"] ["code",false,-1,"asc","alphanumeric"] ["active",false,-1,"desc","basic"] ["actions",false,-1,"desc",null] ["id","asc",0,"desc","textCaseSensitive"]",
+}
+`;
+
+exports[`createTable matches TanStack Table v8.21.3 > sorting [{"id":"missing","desc":false}] 1`] = `
+{
+  "cells": [
+    "[["0_name","item 10","item 10","item 10"],["0_age",null,null,null],["0_born",null,null,null],["0_address_city","Oslo","Oslo","Oslo"],["0_code","A0","A0","A0"],["0_active",true,true,"true"],["0_actions",null,null,"edit"],["0_id","p0","p0","p0"]]",
+    "[["1_name","Item 2","Item 2","Item 2"],["1_age",7,7,"7"],["1_born","2000-02-03T00:00:00.000Z","2000-02-03T00:00:00.000Z","<String(value)>"],["1_address_city","Rome","Rome","Rome"],["1_code","A13","A13","A13"],["1_active",false,false,"false"],["1_actions",null,null,"edit"],["1_id","p1","p1","p1"]]",
+    "[["2_name","item 1","item 1","item 1"],["2_age",3,3,"3"],["2_born","2000-03-06T00:00:00.000Z","2000-03-06T00:00:00.000Z","<String(value)>"],["2_address_city","Lima","Lima","Lima"],["2_code","A6","A6","A6"],["2_active",true,true,"true"],["2_actions",null,null,"edit"],["2_id","p2","p2","p2"]]",
+    "[["3_name","beta","beta","beta"],["3_age",10,10,"10"],["3_born","2000-01-09T00:00:00.000Z","2000-01-09T00:00:00.000Z","<String(value)>"],["3_address_city","Kyiv","Kyiv","Kyiv"],["3_code","A19","A19","A19"],["3_active",false,false,"false"],["3_actions",null,null,"edit"],["3_id","p3","p3","p3"]]",
+  ],
+  "headers": [
+    "[["1_name_2_name_name",1,0],["1_Details_2_age_age",4,0],["1_active_2_active_active",1,0],["1_actions_2_actions_actions",1,0],["1_id_2_id_id",1,0]]",
+    "[["2_name_name",1,0],["2_age_age",1,0],["2_born_born",1,0],["2_more_address_city",2,0],["2_active_active",1,0],["2_actions_actions",1,0],["2_id_id",1,0]]",
+    "[["name",1,0],["age",1,0],["born",1,0],["address_city",1,0],["code",1,0],["active",1,0],["actions",1,0],["id",1,0]]",
+  ],
+  "leafOrder": "name age born address_city code active actions id",
+  "preSorted": "0 1 2 3 4 5 6 7 8 9 10 11 12 13 14",
+  "rows": "0@0 1@1 2@2 3@3 4@4 5@5 6@6 7@7 8@8 9@9 10@10 11@11 12@12 13@13 14@14",
+  "sort": "["name",false,-1,"asc","alphanumeric"] ["Details",false,-1,"desc",null] ["age",false,-1,"asc","basic"] ["born",false,-1,"desc","datetime"] ["more",false,-1,"desc",null] ["address_city",false,-1,"asc","text"] ["code",false,-1,"asc","alphanumeric"] ["active",false,-1,"desc","basic"] ["actions",false,-1,"desc",null] ["id",false,-1,"asc","textCaseSensitive"]",
+}
+`;
+
+exports[`createTable matches TanStack Table v8.21.3 > sorting [{"id":"name","desc":false}] 1`] = `
+{
+  "cells": [
+    "[["8_name","","",""],["8_age",null,null,null],["8_born","2000-03-24T00:00:00.000Z","2000-03-24T00:00:00.000Z","<String(value)>"],["8_address_city","Oslo","Oslo","Oslo"],["8_code","A4","A4","A4"],["8_active",true,true,"true"],["8_actions",null,null,"edit"],["8_id","p8","p8","p8"]]",
+    "[["4_name","Alpha","Alpha","Alpha"],["4_age",null,null,null],["4_born","2000-02-12T00:00:00.000Z","2000-02-12T00:00:00.000Z","<String(value)>"],["4_address_city","Oslo","Oslo","Oslo"],["4_code","A12","A12","A12"],["4_active",true,true,"true"],["4_actions",null,null,"edit"],["4_id","p4","p4","p4"]]",
+    "[["5_name","alpha","alpha","alpha"],["5_age",2,2,"2"],["5_born",null,null,null],["5_address_city","Rome","Rome","Rome"],["5_code","A5","A5","A5"],["5_active",false,false,"false"],["5_actions",null,null,"edit"],["5_id","p5","p5","p5"]]",
+    "[["14_name","Alpha","Alpha","Alpha"],["14_age",10,10,"10"],["14_born","2000-03-14T00:00:00.000Z","2000-03-14T00:00:00.000Z","<String(value)>"],["14_address_city","Lima","Lima","Lima"],["14_code","A2","A2","A2"],["14_active",true,true,"true"],["14_actions",null,null,"edit"],["14_id","p14","p14","p14"]]",
+  ],
+  "headers": [
+    "[["1_name_2_name_name",1,0],["1_Details_2_age_age",4,0],["1_active_2_active_active",1,0],["1_actions_2_actions_actions",1,0],["1_id_2_id_id",1,0]]",
+    "[["2_name_name",1,0],["2_age_age",1,0],["2_born_born",1,0],["2_more_address_city",2,0],["2_active_active",1,0],["2_actions_actions",1,0],["2_id_id",1,0]]",
+    "[["name",1,0],["age",1,0],["born",1,0],["address_city",1,0],["code",1,0],["active",1,0],["actions",1,0],["id",1,0]]",
+  ],
+  "leafOrder": "name age born address_city code active actions id",
+  "preSorted": "0 1 2 3 4 5 6 7 8 9 10 11 12 13 14",
+  "rows": "8@8 4@4 5@5 14@14 3@3 13@13 7@7 2@2 12@12 1@1 6@6 9@9 11@11 0@0 10@10",
+  "sort": "["name","asc",0,"desc","alphanumeric"] ["Details",false,-1,"desc",null] ["age",false,-1,"asc","basic"] ["born",false,-1,"desc","datetime"] ["more",false,-1,"desc",null] ["address_city",false,-1,"asc","text"] ["code",false,-1,"asc","alphanumeric"] ["active",false,-1,"desc","basic"] ["actions",false,-1,"desc",null] ["id",false,-1,"asc","textCaseSensitive"]",
+}
+`;
+
+exports[`createTable matches TanStack Table v8.21.3 > sorting [{"id":"name","desc":true}] 1`] = `
+{
+  "cells": [
+    "[["0_name","item 10","item 10","item 10"],["0_age",null,null,null],["0_born",null,null,null],["0_address_city","Oslo","Oslo","Oslo"],["0_code","A0","A0","A0"],["0_active",true,true,"true"],["0_actions",null,null,"edit"],["0_id","p0","p0","p0"]]",
+    "[["10_name","item 10","item 10","item 10"],["10_age",4,4,"4"],["10_born",null,null,null],["10_address_city","Lima","Lima","Lima"],["10_code","A10","A10","A10"],["10_active",true,true,"true"],["10_actions",null,null,"edit"],["10_id","p10","p10","p10"]]",
+    "[["1_name","Item 2","Item 2","Item 2"],["1_age",7,7,"7"],["1_born","2000-02-03T00:00:00.000Z","2000-02-03T00:00:00.000Z","<String(value)>"],["1_address_city","Rome","Rome","Rome"],["1_code","A13","A13","A13"],["1_active",false,false,"false"],["1_actions",null,null,"edit"],["1_id","p1","p1","p1"]]",
+    "[["6_name","item 02","item 02","item 02"],["6_age",9,9,"9"],["6_born","2000-01-18T00:00:00.000Z","2000-01-18T00:00:00.000Z","<String(value)>"],["6_address_city","Lima","Lima","Lima"],["6_code","A18","A18","A18"],["6_active",true,true,"true"],["6_actions",null,null,"edit"],["6_id","p6","p6","p6"]]",
+  ],
+  "headers": [
+    "[["1_name_2_name_name",1,0],["1_Details_2_age_age",4,0],["1_active_2_active_active",1,0],["1_actions_2_actions_actions",1,0],["1_id_2_id_id",1,0]]",
+    "[["2_name_name",1,0],["2_age_age",1,0],["2_born_born",1,0],["2_more_address_city",2,0],["2_active_active",1,0],["2_actions_actions",1,0],["2_id_id",1,0]]",
+    "[["name",1,0],["age",1,0],["born",1,0],["address_city",1,0],["code",1,0],["active",1,0],["actions",1,0],["id",1,0]]",
+  ],
+  "leafOrder": "name age born address_city code active actions id",
+  "preSorted": "0 1 2 3 4 5 6 7 8 9 10 11 12 13 14",
+  "rows": "0@0 10@10 1@1 6@6 9@9 11@11 2@2 12@12 7@7 3@3 13@13 4@4 5@5 14@14 8@8",
+  "sort": "["name","desc",0,false,"alphanumeric"] ["Details",false,-1,"desc",null] ["age",false,-1,"asc","basic"] ["born",false,-1,"desc","datetime"] ["more",false,-1,"desc",null] ["address_city",false,-1,"asc","text"] ["code",false,-1,"asc","alphanumeric"] ["active",false,-1,"desc","basic"] ["actions",false,-1,"desc",null] ["id",false,-1,"asc","textCaseSensitive"]",
+}
+`;
+
+exports[`createTable matches TanStack Table v8.21.3 > sorting a filtered model, and a custom comparator registered by key 1`] = `
+{
+  "cells": [
+    "[["0_name","item 10","item 10","item 10"],["0_age",null,null,null],["0_born",null,null,null],["0_address_city","Oslo","Oslo","Oslo"],["0_code","A0","A0","A0"],["0_codeNum","A0","A0","A0"],["0_actions",null,null,"edit"],["0_id","p0","p0","p0"]]",
+    "[["11_name","Item 2","Item 2","Item 2"],["11_age",0,0,"0"],["11_born","2000-03-05T00:00:00.000Z","2000-03-05T00:00:00.000Z","<String(value)>"],["11_address_city","Kyiv","Kyiv","Kyiv"],["11_code","A3","A3","A3"],["11_codeNum","A3","A3","A3"],["11_actions",null,null,"edit"],["11_id","p11","p11","p11"]]",
+    "[["2_name","item 1","item 1","item 1"],["2_age",3,3,"3"],["2_born","2000-03-06T00:00:00.000Z","2000-03-06T00:00:00.000Z","<String(value)>"],["2_address_city","Lima","Lima","Lima"],["2_code","A6","A6","A6"],["2_codeNum","A6","A6","A6"],["2_actions",null,null,"edit"],["2_id","p2","p2","p2"]]",
+    "[["10_name","item 10","item 10","item 10"],["10_age",4,4,"4"],["10_born",null,null,null],["10_address_city","Lima","Lima","Lima"],["10_code","A10","A10","A10"],["10_codeNum","A10","A10","A10"],["10_actions",null,null,"edit"],["10_id","p10","p10","p10"]]",
+  ],
+  "headers": [
+    "[["1_name_2_name_name",1,0],["1_Details_2_age_age",4,0],["1_codeNum_2_codeNum_codeNum",1,0],["1_actions_2_actions_actions",1,0],["1_id_2_id_id",1,0]]",
+    "[["2_name_name",1,0],["2_age_age",1,0],["2_born_born",1,0],["2_more_address_city",2,0],["2_codeNum_codeNum",1,0],["2_actions_actions",1,0],["2_id_id",1,0]]",
+    "[["name",1,0],["age",1,0],["born",1,0],["address_city",1,0],["code",1,0],["codeNum",1,0],["actions",1,0],["id",1,0]]",
+  ],
+  "leafOrder": "name age born address_city code codeNum actions id",
+  "preSorted": "0 1 2 6 9 10 11 12",
+  "rows": "0@0 11@11 2@2 10@10 1@1 12@12 9@9 6@6",
+  "sort": "["name",false,-1,"asc","alphanumeric"] ["Details",false,-1,"desc",null] ["age",false,-1,"asc","basic"] ["born",false,-1,"desc","datetime"] ["more",false,-1,"desc",null] ["address_city",false,-1,"asc","text"] ["code",false,-1,"asc","basic"] ["codeNum","asc",0,"desc","custom"] ["actions",false,-1,"desc",null] ["id",false,-1,"asc","textCaseSensitive"]",
+}
+`;
+
+exports[`createTable matches TanStack Table v8.21.3 > the auto comparator picks text, alphanumeric, datetime or basic from the rows 1`] = `
+{
+  "cells": [
+    "[["8_name","","",""],["8_age",null,null,null],["8_born","2000-03-24T00:00:00.000Z","2000-03-24T00:00:00.000Z","<String(value)>"],["8_address_city","Oslo","Oslo","Oslo"],["8_code","A4","A4","A4"],["8_active",true,true,"true"],["8_actions",null,null,"edit"],["8_id","p8","p8","p8"]]",
+    "[["4_name","Alpha","Alpha","Alpha"],["4_age",null,null,null],["4_born","2000-02-12T00:00:00.000Z","2000-02-12T00:00:00.000Z","<String(value)>"],["4_address_city","Oslo","Oslo","Oslo"],["4_code","A12","A12","A12"],["4_active",true,true,"true"],["4_actions",null,null,"edit"],["4_id","p4","p4","p4"]]",
+    "[["5_name","alpha","alpha","alpha"],["5_age",2,2,"2"],["5_born",null,null,null],["5_address_city","Rome","Rome","Rome"],["5_code","A5","A5","A5"],["5_active",false,false,"false"],["5_actions",null,null,"edit"],["5_id","p5","p5","p5"]]",
+    "[["14_name","Alpha","Alpha","Alpha"],["14_age",10,10,"10"],["14_born","2000-03-14T00:00:00.000Z","2000-03-14T00:00:00.000Z","<String(value)>"],["14_address_city","Lima","Lima","Lima"],["14_code","A2","A2","A2"],["14_active",true,true,"true"],["14_actions",null,null,"edit"],["14_id","p14","p14","p14"]]",
+  ],
+  "headers": [
+    "[["1_name_2_name_name",1,0],["1_Details_2_age_age",4,0],["1_active_2_active_active",1,0],["1_actions_2_actions_actions",1,0],["1_id_2_id_id",1,0]]",
+    "[["2_name_name",1,0],["2_age_age",1,0],["2_born_born",1,0],["2_more_address_city",2,0],["2_active_active",1,0],["2_actions_actions",1,0],["2_id_id",1,0]]",
+    "[["name",1,0],["age",1,0],["born",1,0],["address_city",1,0],["code",1,0],["active",1,0],["actions",1,0],["id",1,0]]",
+  ],
+  "leafOrder": "name age born address_city code active actions id",
+  "preSorted": "0 1 2 3 4 5 6 7 8 9 10 11 12 13 14",
+  "rows": "8@8 4@4 5@5 14@14 3@3 13@13 7@7 2@2 12@12 1@1 6@6 9@9 11@11 0@0 10@10",
+  "sort": "["name","asc",0,"desc","alphanumeric"] ["Details",false,-1,"desc",null] ["age",false,-1,"asc","basic"] ["born",false,-1,"desc","datetime"] ["more",false,-1,"desc",null] ["address_city",false,-1,"asc","text"] ["code",false,-1,"asc","alphanumeric"] ["active",false,-1,"desc","basic"] ["actions",false,-1,"desc",null] ["id",false,-1,"asc","alphanumeric"]",
+}
+`;
+
+exports[`createTable matches TanStack Table v8.21.3 > the auto comparator picks text, alphanumeric, datetime or basic from the rows 2`] = `
+{
+  "cells": [
+    "[["0_name","item 10","item 10","item 10"],["0_age",null,null,null],["0_born",null,null,null],["0_address_city","Oslo","Oslo","Oslo"],["0_code","A0","A0","A0"],["0_active",true,true,"true"],["0_actions",null,null,"edit"],["0_id","p0","p0","p0"]]",
+    "[["5_name","alpha","alpha","alpha"],["5_age",2,2,"2"],["5_born",null,null,null],["5_address_city","Rome","Rome","Rome"],["5_code","A5","A5","A5"],["5_active",false,false,"false"],["5_actions",null,null,"edit"],["5_id","p5","p5","p5"]]",
+    "[["10_name","item 10","item 10","item 10"],["10_age",4,4,"4"],["10_born",null,null,null],["10_address_city","Lima","Lima","Lima"],["10_code","A10","A10","A10"],["10_active",true,true,"true"],["10_actions",null,null,"edit"],["10_id","p10","p10","p10"]]",
+    "[["12_name","item 1","item 1","item 1"],["12_age",null,null,null],["12_born","2000-01-08T00:00:00.000Z","2000-01-08T00:00:00.000Z","<String(value)>"],["12_address_city","Oslo","Oslo","Oslo"],["12_code","A16","A16","A16"],["12_active",true,true,"true"],["12_actions",null,null,"edit"],["12_id","p12","p12","p12"]]",
+  ],
+  "headers": [
+    "[["1_name_2_name_name",1,0],["1_Details_2_age_age",4,0],["1_active_2_active_active",1,0],["1_actions_2_actions_actions",1,0],["1_id_2_id_id",1,0]]",
+    "[["2_name_name",1,0],["2_age_age",1,0],["2_born_born",1,0],["2_more_address_city",2,0],["2_active_active",1,0],["2_actions_actions",1,0],["2_id_id",1,0]]",
+    "[["name",1,0],["age",1,0],["born",1,0],["address_city",1,0],["code",1,0],["active",1,0],["actions",1,0],["id",1,0]]",
+  ],
+  "leafOrder": "name age born address_city code active actions id",
+  "preSorted": "0 1 2 3 4 5 6 7 8 9 10 11 12 13 14",
+  "rows": "0@0 5@5 10@10 12@12 3@3 6@6 9@9 1@1 13@13 4@4 7@7 11@11 2@2 14@14 8@8",
+  "sort": "["name",false,-1,"asc","alphanumeric"] ["Details",false,-1,"desc",null] ["age",false,-1,"asc","basic"] ["born","asc",0,false,"datetime"] ["more",false,-1,"desc",null] ["address_city",false,-1,"asc","text"] ["code",false,-1,"asc","alphanumeric"] ["active",false,-1,"desc","basic"] ["actions",false,-1,"desc",null] ["id",false,-1,"asc","alphanumeric"]",
+}
+`;
+
+exports[`createTable matches TanStack Table v8.21.3 > the auto comparator picks text, alphanumeric, datetime or basic from the rows 3`] = `
+{
+  "cells": [
+    "[["0_name","item 10","item 10","item 10"],["0_age",null,null,null],["0_born",null,null,null],["0_address_city","Oslo","Oslo","Oslo"],["0_code","A0","A0","A0"],["0_active",true,true,"true"],["0_actions",null,null,"edit"],["0_id","p0","p0","p0"]]",
+    "[["7_name","gamma 3b","gamma 3b","gamma 3b"],["7_age",5,5,"5"],["7_born","2000-02-21T00:00:00.000Z","2000-02-21T00:00:00.000Z","<String(value)>"],["7_address_city","Kyiv","Kyiv","Kyiv"],["7_code","A11","A11","A11"],["7_active",false,false,"false"],["7_actions",null,null,"edit"],["7_id","p7","p7","p7"]]",
+    "[["4_name","Alpha","Alpha","Alpha"],["4_age",null,null,null],["4_born","2000-02-12T00:00:00.000Z","2000-02-12T00:00:00.000Z","<String(value)>"],["4_address_city","Oslo","Oslo","Oslo"],["4_code","A12","A12","A12"],["4_active",true,true,"true"],["4_actions",null,null,"edit"],["4_id","p4","p4","p4"]]",
+    "[["1_name","Item 2","Item 2","Item 2"],["1_age",7,7,"7"],["1_born","2000-02-03T00:00:00.000Z","2000-02-03T00:00:00.000Z","<String(value)>"],["1_address_city","Rome","Rome","Rome"],["1_code","A13","A13","A13"],["1_active",false,false,"false"],["1_actions",null,null,"edit"],["1_id","p1","p1","p1"]]",
+  ],
+  "headers": [
+    "[["1_name_2_name_name",1,0],["1_Details_2_age_age",4,0],["1_active_2_active_active",1,0],["1_actions_2_actions_actions",1,0],["1_id_2_id_id",1,0]]",
+    "[["2_name_name",1,0],["2_age_age",1,0],["2_born_born",1,0],["2_more_address_city",2,0],["2_active_active",1,0],["2_actions_actions",1,0],["2_id_id",1,0]]",
+    "[["name",1,0],["age",1,0],["born",1,0],["address_city",1,0],["code",1,0],["active",1,0],["actions",1,0],["id",1,0]]",
+  ],
+  "leafOrder": "name age born address_city code active actions id",
+  "preSorted": "0 1 2 3 4 5 6 7 8",
+  "rows": "0@0 7@7 4@4 1@1 6@6 3@3 8@8 5@5 2@2",
+  "sort": "["name",false,-1,"asc","basic"] ["Details",false,-1,"desc",null] ["age",false,-1,"asc","basic"] ["born",false,-1,"desc","datetime"] ["more",false,-1,"desc",null] ["address_city",false,-1,"asc","text"] ["code","asc",0,"desc","basic"] ["active",false,-1,"desc","basic"] ["actions",false,-1,"desc",null] ["id",false,-1,"asc","basic"]",
+}
+`;
+
+exports[`createTable matches TanStack Table v8.21.3 > the global filter keeps the same rows and row objects 1`] = `
+{
+  "cells": [
+    "[["0_name","item 10","item 10","item 10"],["0_age",null,null,null],["0_born",null,null,null],["0_address_city","Oslo","Oslo","Oslo"],["0_code","A0","A0","A0"],["0_active",true,true,"true"],["0_actions",null,null,"edit"],["0_id","p0","p0","p0"]]",
+    "[["1_name","Item 2","Item 2","Item 2"],["1_age",7,7,"7"],["1_born","2000-02-03T00:00:00.000Z","2000-02-03T00:00:00.000Z","<String(value)>"],["1_address_city","Rome","Rome","Rome"],["1_code","A13","A13","A13"],["1_active",false,false,"false"],["1_actions",null,null,"edit"],["1_id","p1","p1","p1"]]",
+    "[["2_name","item 1","item 1","item 1"],["2_age",3,3,"3"],["2_born","2000-03-06T00:00:00.000Z","2000-03-06T00:00:00.000Z","<String(value)>"],["2_address_city","Lima","Lima","Lima"],["2_code","A6","A6","A6"],["2_active",true,true,"true"],["2_actions",null,null,"edit"],["2_id","p2","p2","p2"]]",
+    "[["6_name","item 02","item 02","item 02"],["6_age",9,9,"9"],["6_born","2000-01-18T00:00:00.000Z","2000-01-18T00:00:00.000Z","<String(value)>"],["6_address_city","Lima","Lima","Lima"],["6_code","A18","A18","A18"],["6_active",true,true,"true"],["6_actions",null,null,"edit"],["6_id","p6","p6","p6"]]",
+  ],
+  "headers": [
+    "[["1_name_2_name_name",1,0],["1_Details_2_age_age",4,0],["1_active_2_active_active",1,0],["1_actions_2_actions_actions",1,0],["1_id_2_id_id",1,0]]",
+    "[["2_name_name",1,0],["2_age_age",1,0],["2_born_born",1,0],["2_more_address_city",2,0],["2_active_active",1,0],["2_actions_actions",1,0],["2_id_id",1,0]]",
+    "[["name",1,0],["age",1,0],["born",1,0],["address_city",1,0],["code",1,0],["active",1,0],["actions",1,0],["id",1,0]]",
+  ],
+  "leafOrder": "name age born address_city code active actions id",
+  "preSorted": "0 1 2 6 9 10 11 12",
+  "rows": "0@0 1@1 2@2 6@6 9@9 10@10 11@11 12@12",
+  "sort": "["name",false,-1,"asc","alphanumeric"] ["Details",false,-1,"desc",null] ["age",false,-1,"asc","basic"] ["born",false,-1,"desc","datetime"] ["more",false,-1,"desc",null] ["address_city",false,-1,"asc","text"] ["code",false,-1,"asc","basic"] ["active",false,-1,"desc","basic"] ["actions",false,-1,"desc",null] ["id",false,-1,"asc","textCaseSensitive"]",
+}
+`;
+
+exports[`createTable matches TanStack Table v8.21.3 > toggleSorting steps through asc, desc, removed; multi adds and toggles 1`] = `
+[
+  "[{"id":"name","desc":false}]",
+  "[{"id":"name","desc":true}]",
+  "[]",
+  "[{"id":"age","desc":false}]",
+  "[{"id":"age","desc":false},{"id":"name","desc":false}]",
+  "[{"id":"age","desc":false},{"id":"name","desc":false},{"id":"born","desc":true}]",
+  "[{"id":"age","desc":true},{"id":"name","desc":false},{"id":"born","desc":true}]",
+  "[{"id":"name","desc":false},{"id":"born","desc":true}]",
+  "[{"id":"active","desc":true}]",
+  "[{"id":"active","desc":true},{"id":"name","desc":true}]",
+  "[{"id":"code","desc":false}]",
+  "[{"id":"code","desc":false}]",
+]
+`;

@@ -40,8 +40,8 @@ import { cloneTree, resolveColumnAxis } from './features/headerFilter';
 import { hasOrAcrossColumns } from './features/headerFilter/orAcrossColumns';
 import { QuickFilterBar } from './features/quickFilter/QuickFilterBar';
 import {
-  tanstackSortingStateToModel,
-  modelToTanstackSortingState,
+  sortingStateToModel,
+  modelToSortingState,
   sortModelsEqual,
 } from './features/sorting/sortingAdapters';
 import {
@@ -59,7 +59,7 @@ import {
   reconcilePinDelta,
   type ConsumerPane,
 } from './features/columnReorder/pinDelta';
-import type { ColumnOrderState } from '@tanstack/react-table';
+import type { ColumnOrderState } from '@gridforge/react-core/table/types';
 import { DEFAULT_HEADER_HEIGHT } from '@gridforge/core';
 import { ClipboardManager } from './features/clipboard/ClipboardManager';
 import { ExportManager } from './features/export/ExportManager';
@@ -92,6 +92,7 @@ import { isDataCellVisibleInScrollCenter } from './utils/gridScrollUtils';
 import { useGridStatus } from './a11y/useGridStatus';
 import { GridStatusRegion } from './a11y/GridStatusRegion';
 import { gridMessages } from './a11y/gridMessages';
+import type { GridAriaAttributes } from './a11y/paneRows';
 import { GridErrorBoundary } from './components/GridErrorBoundary';
 import { ColumnWindowBoundary } from './components/ColumnWindowBoundary';
 import { GridErrorFallback } from './components/GridErrorFallback';
@@ -108,6 +109,16 @@ const NO_INTERACTIONS: GridInteractionResult = {};
  * The old unified-scroll path handles non-pinned virtualized and non-virtualized.
  */
 const THREE_PANE_ENABLED = true;
+
+// Per-instance suffix for the pinned panes' row ids (see `rowIdPrefix`). The counter lives on
+// `globalThis` so two copies of the library on one page never hand out the same number.
+const GRID_INSTANCE_COUNTER_KEY = Symbol.for('gridforge.gridInstanceCounter');
+const nextGridInstanceId = (): number => {
+  const g = globalThis as unknown as Record<symbol, number | undefined>;
+  return (g[GRID_INSTANCE_COUNTER_KEY] = (g[GRID_INSTANCE_COUNTER_KEY] ?? 0) + 1);
+};
+const noopSubscribe = () => () => {};
+const emptyServerSnapshot = () => '';
 
 /**
  * Prefix-sum of column left offsets, read from an explicit width map.
@@ -183,6 +194,19 @@ const GridForgeInner = forwardRef<GridRef, GridForgeProps>(
       );
     }
     const rowCount = typeof rows === 'number' ? rows : rows.length;
+    // Prefix for the pinned panes' row ids that `aria-owns` points at (a11y/paneRows). Letters
+    // and digits only: `useId`'s `:r1:` / `«r1»` break unquoted `[aria-owns~=id]` selectors. `useId`
+    // is unique only within one React root (separately hydrated roots repeat the same ids), so on
+    // the client each grid instance also appends its own counter. The server snapshot is empty, so
+    // server markup and the hydration render agree; React re-renders with the client value right
+    // after hydrating.
+    const rowIdInstanceRef = useRef<string | null>(null);
+    const rowIdInstance = React.useSyncExternalStore(
+      noopSubscribe,
+      () => (rowIdInstanceRef.current ??= `i${nextGridInstanceId()}`),
+      emptyServerSnapshot
+    );
+    const rowIdPrefix = `gfid${React.useId().replace(/[^a-zA-Z0-9]/g, '')}${rowIdInstance}`;
     // Every change the grid makes (edit, paste, cut, fill, undo) goes through here and
     // is recorded (RAW row, column, value written). `useGridTable` keeps the sorted order for the
     // next data change in which those cells hold the written values (applied now, later or in a
@@ -359,11 +383,11 @@ const GridForgeInner = forwardRef<GridRef, GridForgeProps>(
 
     // Column-order state hoisted from `useGridTable`
     // (the renderer pipeline must *consume* `state.columnOrder` BEFORE
-    // pinned-pane partitioning, not just write it into TanStack). Hoisting
+    // pinned-pane partitioning, not just write it into the table model). Hoisting
     // the state here makes it available upstream of `useGridPremiumEngine`
     // so the engine sees the reordered column array. The same state is
-    // passed into `useGridTable` below, keeping TanStack in sync.
-    // Empty array means "fall back to natural array order" (TanStack
+    // passed into `useGridTable` below, keeping the table model in sync.
+    // Empty array means "fall back to natural array order" (the table model's
     // treats this as unset).
     const [columnOrder, setColumnOrder] = useState<ColumnOrderState>([]);
 
@@ -517,7 +541,7 @@ const GridForgeInner = forwardRef<GridRef, GridForgeProps>(
 
     // Reconciliation: when the natural column id set drifts (column added,
     // removed, or renamed), filter the stored order to known ids and append
-    // any new ids in their natural array-order positions. Keeps TanStack
+    // any new ids in their natural array-order positions. Keeps the table model's
     // `state.columnOrder` consistent with the live column set. Reads the
     // latest stored order via a ref so this effect can run on every
     // `columnsWithSelectionNatural` change without depending on
@@ -575,7 +599,7 @@ const GridForgeInner = forwardRef<GridRef, GridForgeProps>(
     );
 
     // Filter tree state lives here, above the module hook; the Pro module reads it for its licence
-    // gate. The API and the header UI write through `commitFilterTree`; `useGridTable` applies it. Its TanStack `onGlobalFilterChange` (reachable through
+    // gate. The API and the header UI write through `commitFilterTree`; `useGridTable` applies it. Its table-model `onGlobalFilterChange` (reachable through
     // `cell.getContext().table` in renderCell) runs the same OR-across-columns check.
     const [filterModel, setFilterModel] = useState<FilterExpression>(EMPTY_FILTER_MODEL);
     // Turning `config.headerFilter.enabled` off clears a non-empty stored filter model,
@@ -1422,7 +1446,7 @@ const GridForgeInner = forwardRef<GridRef, GridForgeProps>(
       interactionIdRef,
       editStartMode,
       getVisualColIdx: (id: string) => globalColumnIndexById.get(id) ?? 0,
-      // useGridColumns' cell function reads TanStack `row.index`
+      // useGridColumns' cell function reads the table model's `row.index`
       // (RAW); thread the canonical RAW → DISPLAY map so its engine-canonical
       // sites (isFocused / isInRange / onCellFocus / onStartEdit / onValueChange)
       // see DISPLAY values. The hook keeps RAW only for the consumer-facing
@@ -1608,11 +1632,11 @@ const GridForgeInner = forwardRef<GridRef, GridForgeProps>(
     // no-op transitions (same-shape models). Independent of the SR announcement
     // effect above (which keeps its existing "last entry" behavior).
     const prevSortingModelRef = useRef<SortModelEntry[]>(
-      tanstackSortingStateToModel(sorting)
+      sortingStateToModel(sorting)
     );
     const onSortChangedMountedRef = useRef(false);
     useEffect(() => {
-      const newModel = tanstackSortingStateToModel(sorting);
+      const newModel = sortingStateToModel(sorting);
       const prevModel = prevSortingModelRef.current;
       if (!onSortChangedMountedRef.current) {
         onSortChangedMountedRef.current = true;
@@ -1650,7 +1674,7 @@ const GridForgeInner = forwardRef<GridRef, GridForgeProps>(
     }, [unifiedNavColumnIds, onColumnOrderChanged]);
 
     // Derive per-column SR announcements from the
-    // `FilterExpression` tree rather than TanStack's `columnFilters` array
+    // `FilterExpression` tree rather than the table model's `columnFilters` array
     // (which is now always empty — the tree drives `globalFilter`). The
     // effect walks the tree, builds a map of `columnId → first leaf`, and
     // diffs against the previous map. Multi-leaf-per-column trees announce
@@ -1757,7 +1781,7 @@ const GridForgeInner = forwardRef<GridRef, GridForgeProps>(
     // stale pixel positions.
     //
     // Mirrors the `columnOrderKey` clear above (around line 950) — same pattern,
-    // different trigger. Uses reference equality on `sorting` (TanStack's
+    // different trigger. Uses reference equality on `sorting` (the table model's
     // controlled-state array is stable when content is unchanged) and
     // `isFilterExpressionEqual` for the filter tree (mirrors the
     // `onFilterChanged` callback pattern just above). Primes `null` refs on
@@ -1978,11 +2002,21 @@ const GridForgeInner = forwardRef<GridRef, GridForgeProps>(
     // independently of the body and on every render path — a wrapped header clips the same
     // way whether or not rows are virtualized. This covers the header
     // as well as the row.
+    //
+    // An explicit `config.layout.headerHeight` wins over growth: the header is then
+    // exactly that tall on every path and wrapped text beyond it is clipped. Without it the
+    // header starts at the theme height and grows to its tallest wrapped label. "Explicit" is
+    // the engine's rule (`resolveVirtualHeightPx`): a finite number; anything else falls back to
+    // the theme, so `effectiveVirtualizationConfig.headerHeight` (always filled) cannot tell.
+    const explicitHeaderHeight = config?.layout?.headerHeight;
+    const hasExplicitHeaderHeight =
+      typeof explicitHeaderHeight === 'number' && Number.isFinite(explicitHeaderHeight);
     const headerAutoHeightActive = useMemo(
       () =>
-        config?.textOverflow?.header === 'wrap' ||
-        resolvedColumns.some((c) => c.meta?.textOverflow?.header === 'wrap'),
-      [config?.textOverflow?.header, resolvedColumns]
+        !hasExplicitHeaderHeight &&
+        (config?.textOverflow?.header === 'wrap' ||
+          resolvedColumns.some((c) => c.meta?.textOverflow?.header === 'wrap')),
+      [hasExplicitHeaderHeight, config?.textOverflow?.header, resolvedColumns]
     );
 
     // Column width is the other input to wrapping, and it changes without the container
@@ -2271,7 +2305,7 @@ const GridForgeInner = forwardRef<GridRef, GridForgeProps>(
     setSortingRef.current = setSorting;
     const setColumnOrderRef = useRef(setColumnOrder);
     setColumnOrderRef.current = setColumnOrder;
-    // The door for the API below and the header UI (`useGridTable`'s TanStack
+    // The door for the API below and the header UI (`useGridTable`'s table-model
     // `onGlobalFilterChange` runs the same check, see the `filterModel` state comment).
     // Without a module that accepts it (`GridModule.acceptsOrAcrossColumns`, `@gridforge/react-pro`)
     // a model that combines different columns with OR is refused: no state write, so rows,
@@ -2393,7 +2427,7 @@ const GridForgeInner = forwardRef<GridRef, GridForgeProps>(
     // Drag-reorder hook. Wires the pointer-event state machine onto the header
     // cells via `getDragHandleProps(columnId)`. Mid-drag state is held in the
     // hook; on `pointerup` it calls our `commit` callback which writes through
-    // to TanStack `state.columnOrder` via `setColumnOrderRef`.
+    // to the table model's `state.columnOrder` via `setColumnOrderRef`.
     const getPaneRootForReorder = useCallback(
       (pane: DragPane): HTMLElement | null => {
         if (pane === 'left') return leftPaneRef.current ?? leftHeaderRef.current;
@@ -2796,12 +2830,12 @@ const GridForgeInner = forwardRef<GridRef, GridForgeProps>(
         setSortModel: (model: SortModelEntry[] | null | undefined) => {
           if (model == null) return;
           if (!Array.isArray(model)) return;
-          const next = modelToTanstackSortingState(model, sortableIdsRef.current);
+          const next = modelToSortingState(model, sortableIdsRef.current);
           setSortingRef.current(next);
         },
         getSortModel: (): SortModelEntry[] => {
           const state = tableRef.current.getState().sorting;
-          return tanstackSortingStateToModel(state);
+          return sortingStateToModel(state);
         },
         setColumnOrder: (order: string[] | null | undefined) => {
           // When `config.columnReorder.enabled === false`, the call is a
@@ -2995,11 +3029,13 @@ const GridForgeInner = forwardRef<GridRef, GridForgeProps>(
       [engineState, engineCommands, imperativeCallbacks, handleStartEdit]
     );
 
+    // A handle the app keeps (`const grid = ref.current`) outlives later renders, so `export`
+    // reads the latest committed context instead of the one its handle was created with.
+    const latestExportRef = useRef<((options: unknown) => Promise<unknown>) | undefined>(undefined);
     React.useImperativeHandle(
       ref,
-      () => ({
-        ...imperativeRefApi,
-        export: createExport({
+      () => {
+        latestExportRef.current = createExport({
           getCellValue,
           columns: enhancedColumns,
           rowCount,
@@ -3009,8 +3045,12 @@ const GridForgeInner = forwardRef<GridRef, GridForgeProps>(
           // Read only by export; the cast keeps the public `ExportContext` type unchanged.
           filteredRowIndices: displayToRaw as number[],
           formulasEnabled,
-        }) as (options: unknown) => Promise<unknown>,
-      }),
+        }) as (options: unknown) => Promise<unknown>;
+        return {
+          ...imperativeRefApi,
+          export: (options: unknown) => latestExportRef.current!(options),
+        };
+      },
       [
         imperativeRefApi,
         createExport,
@@ -3325,8 +3365,20 @@ const GridForgeInner = forwardRef<GridRef, GridForgeProps>(
           : undefined;
     /* Explicit pixel height for the scrollable section so Safari resolves height and overflow works */
     const scrollSectionHeightPx = containerHeight != null && containerHeight > 0 ? containerHeight : undefined;
+    const hasExactHeaderHeight = hasExplicitHeaderHeight && explicitHeaderHeight >= 0;
     const containerStyle = {
       position: style?.position ?? 'relative',
+      // An explicit header height is also the header cells' floor (base.css `.gf-header-cell`),
+      // so a value below the theme height does not leave the cells hanging over row 0, and the
+      // title row clips a cell its padding keeps taller (base.css `.gf-header-title-row`). Always
+      // written (`initial` = unset, so the CSS fallback applies): custom properties inherit,
+      // and a grid nested in this one's cells must not take this grid's values.
+      ['--gf-header-cell-min-height' as string]: hasExactHeaderHeight
+        ? `${explicitHeaderHeight}px`
+        : 'initial',
+      ['--gf-header-title-row-overflow' as string]: hasExactHeaderHeight ? 'clip' : 'initial',
+      // The clip would cut the keyboard focus ring drawn outside a header cell: draw it inside.
+      ['--gf-header-cell-focus-offset' as string]: hasExactHeaderHeight ? '-2px' : 'initial',
       ...config?.styles?.container,
       ...style,
       ...(scrollSectionHeightPx != null && {
@@ -3344,30 +3396,32 @@ const GridForgeInner = forwardRef<GridRef, GridForgeProps>(
       height: scrollSectionHeightPx != null ? scrollSectionHeightPx : '100%',
       WebkitOverflowScrolling: 'auto',
     };
+    // ARIA grid pattern.
+    // `aria-rowcount` is the total logical row count (incl. virtualized rows that aren't
+    // currently in the DOM). `aria-colcount` includes the row-checkbox column when row
+    // selection is active — `unifiedNavColumnIds` already reflects the visual column
+    // sequence post-pinning, including any system column.
+    const gridAria: GridAriaAttributes = {
+      role: 'grid',
+      // The app names the grid; an empty, spaces-only or non-string value leaves the attribute off.
+      'aria-label':
+        typeof config?.accessibility?.label === 'string'
+          ? config.accessibility.label.trim() || undefined
+          : undefined,
+      'aria-rowcount': rowCount,
+      'aria-colcount': unifiedNavColumnIds.length,
+      'aria-multiselectable':
+        effectiveSelectionConfig.row === 'multi' || effectiveSelectionConfig.cell === 'multi'
+          ? true
+          : undefined,
+    };
+    const threePaneLayout =
+      THREE_PANE_ENABLED && unifiedLayout.hasPinned && pinnedGroupWidths != null;
     const gridTree = (
       <div
         ref={containerRef}
         className={containerClassName}
         style={containerStyle}
-        // ARIA grid pattern.
-        // `aria-rowcount` is the total logical row count (incl. virtualized rows that aren't
-        // currently in the DOM). `aria-colcount` includes the row-checkbox column when row
-        // selection is active — `unifiedNavColumnIds` already reflects the visual column
-        // sequence post-pinning, including any system column.
-        role="grid"
-        // The app names the grid; an empty, spaces-only or non-string value leaves the attribute off.
-        aria-label={
-          typeof config?.accessibility?.label === 'string'
-            ? config.accessibility.label.trim() || undefined
-            : undefined
-        }
-        aria-rowcount={rowCount}
-        aria-colcount={unifiedNavColumnIds.length}
-        aria-multiselectable={
-          effectiveSelectionConfig.row === 'multi' || effectiveSelectionConfig.cell === 'multi'
-            ? true
-            : undefined
-        }
         // Container-level interaction-state data attributes. CSS keys off these for global toggles + selection-
         // mode-scoped rules. `data-show-*` mirror `config.appearance` flags; the
         // selection / drag attributes mirror engine state. This attribute set is the public
@@ -3416,15 +3470,24 @@ const GridForgeInner = forwardRef<GridRef, GridForgeProps>(
             onCommit={setQuickFilterTextState}
           />
         )}
-        <div className="gf-table-wrapper">
+        <div
+          className="gf-table-wrapper"
+          // The grid role sits on the element that holds the header and body rows: the scroll
+          // container (UnifiedScrollLayout) or, with pinned columns, the pane whose rows own the
+          // other panes' rows (PaneLayout, a11y/paneRows). A grid may own only rows and rowgroups,
+          // so the live regions, the status bar, the quick-filter bar and the synthetic scroll
+          // bars stay outside it.
+        >
           <ColumnWindowBoundary options={columnWindowOptions} apiRef={columnWindowApiRef}>
-          {(columnWindow) => THREE_PANE_ENABLED && unifiedLayout.hasPinned && pinnedGroupWidths != null ? (
+          {(columnWindow) => threePaneLayout && pinnedGroupWidths != null ? (
             /* ═══ Paths 1 & 4: three-pane layout with pinned columns ════════════════════════
                Path 1 (isVirtualized=true): three PooledVirtualRowRenderer instances driven by
                  a shared useSharedPoolCoordinator (one pool window across left/center/right).
                Path 4 (isVirtualized=false): normal-flow body with NonVirtualRowRenderer.
                Scroll sync handled by handlePaneScroll / isScrollSyncingRef. */
             <PinnedPaneLayout
+              gridAria={gridAria}
+              rowIdPrefix={rowIdPrefix}
               isVirtualized={effectiveVirtualizationConfig.enabled}
               leftPaneRef={leftPaneRef}
               centerPaneRefCallback={centerPaneRefCallback}
@@ -3545,6 +3608,7 @@ const GridForgeInner = forwardRef<GridRef, GridForgeProps>(
               scrollableRefCallback={unifiedScrollableRefCallback}
               unifiedHeaderRef={unifiedHeaderRef}
               unifiedScrollStyle={unifiedScrollStyle}
+              gridAria={gridAria}
               syntheticVScrollRef={syntheticVScrollRef}
               syntheticHScrollRef={syntheticHScrollRef}
               scrollbarInnerHeight={

@@ -137,7 +137,7 @@ describe('Grid column virtualization — Path 2 (virtual rows, no pinned columns
         columns={cols}
         getCellValue={getCellValue(rows)}
         onCellChange={() => {}}
-        config={{ virtualization: { enabled: true, rowHeight: 32 } }}
+        config={{ virtualization: { enabled: true }, layout: { rowHeight: 32 } }}
         style={{ width: 600, height: 300 }}
       />
     );
@@ -173,7 +173,7 @@ describe('Grid column virtualization — Path 2 (virtual rows, no pinned columns
         getCellValue={getCellValue(rows)}
         onCellChange={() => {}}
         // No `config.columnVirtualization`: feature is dormant (default-off).
-        config={{ virtualization: { enabled: true, rowHeight: 32 } }}
+        config={{ virtualization: { enabled: true }, layout: { rowHeight: 32 } }}
         style={{ width: 900, height: 300 }}
       />
     );
@@ -187,8 +187,8 @@ describe('Grid column virtualization — Path 2 (virtual rows, no pinned columns
       '.gf-unified-header-row [role="row"] > div[aria-hidden="true"]'
     );
     expect(headerSpacers.length).toBe(0);
-    // aria-colcount on .gf-container equals total column count.
-    const root = container.querySelector('.gf-container');
+    // aria-colcount on the grid element equals total column count.
+    const root = container.querySelector('[role="grid"]');
     expect(root?.getAttribute('aria-colcount')).toBe('10');
   });
 
@@ -207,7 +207,7 @@ describe('Grid column virtualization — Path 2 (virtual rows, no pinned columns
           getCellValue={getCellValue(rows)}
           onCellChange={() => {}}
           config={{
-            virtualization: { enabled: true, rowHeight: 32 },
+            virtualization: { enabled: true }, layout: { rowHeight: 32 },
             columnVirtualization: { enabled: true, overscan: 2, activationColumnCount: 50 },
           }}
           style={{ width: 900, height: 400 }}
@@ -220,7 +220,7 @@ describe('Grid column virtualization — Path 2 (virtual rows, no pinned columns
       expect(columnHeaders.length).toBeGreaterThanOrEqual(6);
       expect(columnHeaders.length).toBeLessThanOrEqual(14);
       // aria-colcount must still equal 60 (the FULL visible-column count).
-      const root = container.querySelector('.gf-container');
+      const root = container.querySelector('[role="grid"]');
       expect(root?.getAttribute('aria-colcount')).toBe('60');
       // Far-off-window header cell (e.g. c40) should be ABSENT from the DOM.
       const farHeader = container.querySelector('[data-column-id="c40"]');
@@ -245,7 +245,7 @@ describe('Grid column virtualization — Path 2 (virtual rows, no pinned columns
           getCellValue={getCellValue(rows)}
           onCellChange={() => {}}
           config={{
-            virtualization: { enabled: true, rowHeight: 32 },
+            virtualization: { enabled: true }, layout: { rowHeight: 32 },
             columnVirtualization: { enabled: true, overscan: 2, activationColumnCount: 50 },
           }}
           style={{ width: 900, height: 400 }}
@@ -324,7 +324,7 @@ describe('Grid column virtualization — Path 2 (virtual rows, no pinned columns
           getCellValue={getCellValue(rows)}
           onCellChange={() => {}}
           config={{
-            virtualization: { enabled: true, rowHeight: 32 },
+            virtualization: { enabled: true }, layout: { rowHeight: 32 },
             columnVirtualization: { enabled: true, overscan: 2, activationColumnCount: 50 },
           }}
           style={{ width: 900, height: 400 }}
@@ -362,7 +362,7 @@ describe('Grid column virtualization — Path 2 (virtual rows, no pinned columns
           getCellValue={getCellValue(rows)}
           onCellChange={() => {}}
           config={{
-            virtualization: { enabled: true, rowHeight: 32 },
+            virtualization: { enabled: true }, layout: { rowHeight: 32 },
             columnVirtualization: { enabled: true, overscan: 2, activationColumnCount: 50 },
           }}
           style={{ width: 900, height: 400 }}
@@ -396,7 +396,7 @@ describe('Grid column virtualization — Path 2 (virtual rows, no pinned columns
   // -------------------------------------------------------------------------
   // Test 16 — aria-colcount equals total visible-column count, NOT rendered count
   // -------------------------------------------------------------------------
-  it('aria-colcount on .gf-container equals total visible-column count, NOT rendered count', () => {
+  it('aria-colcount on the grid element equals total visible-column count, NOT rendered count', () => {
     const teardown = patchClientSize(isUnifiedScroll, 900, 400);
     try {
       const cols = makeColumns(60, 150);
@@ -408,13 +408,13 @@ describe('Grid column virtualization — Path 2 (virtual rows, no pinned columns
           getCellValue={getCellValue(rows)}
           onCellChange={() => {}}
           config={{
-            virtualization: { enabled: true, rowHeight: 32 },
+            virtualization: { enabled: true }, layout: { rowHeight: 32 },
             columnVirtualization: { enabled: true, overscan: 2, activationColumnCount: 50 },
           }}
           style={{ width: 900, height: 400 }}
         />
       );
-      const root = container.querySelector('.gf-container');
+      const root = container.querySelector('[role="grid"]');
       // 60 columns total — aria-colcount must equal 60, NOT the rendered count.
       expect(root?.getAttribute('aria-colcount')).toBe('60');
       // Sanity: rendered count is < 60.
@@ -443,7 +443,7 @@ describe('Grid column virtualization — Path 2 (virtual rows, no pinned columns
           getCellValue={getCellValue(rows)}
           onCellChange={() => {}}
           config={{
-            virtualization: { enabled: true, rowHeight: 32 },
+            virtualization: { enabled: true }, layout: { rowHeight: 32 },
           }}
           style={{ width: 1500, height: 400 }}
         />

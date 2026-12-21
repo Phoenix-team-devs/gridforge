@@ -163,7 +163,7 @@ interface UseGridColumnsOptions<TData = any> {
   getVisualColIdx?: (columnId: string) => number;
   /**
    * RAW → DISPLAY row-index translator. The
-   * engine canonical for row fields is DISPLAY space. TanStack's
+   * engine canonical for row fields is DISPLAY space. The table model's
    * `row.index` is RAW; this hook's cell function uses the translated
    * DISPLAY value for every engine-canonical site (isFocused / isInRange
    * comparison against engine.focused / engine.rangeSelection, runtime
@@ -330,10 +330,9 @@ export function useGridColumns<TData = any>(
       // `column.headerFilter === true` OR `column.filter != null` activates
       // the header-filter surface. The actual filter execution lives in the
       // new globalFilter slot — the per-column `filterFn` is no
-      // longer used (TanStack `columnFilters` will be empty; the tree drives
-      // `globalFilter`). `enableColumnFilter: true` is kept set so
-      // `header.column.getCanFilter()` returns `true` for legacy code paths
-      // that still consult it.
+      // longer used (the table model's `columnFilters` will be empty; the tree drives
+      // `globalFilter`). `enableColumnFilter: true` is kept set on the column
+      // definition for code that reads it there.
       const headerFilterActivated =
         (column as any).headerFilter === true ||
         (column as any).filter != null;
@@ -365,7 +364,7 @@ export function useGridColumns<TData = any>(
         // The per-column `filterFn` is replaced by the centralized
         // `globalFilterFn` in `useGridTable` that evaluates the entire
         // FilterExpression tree. The per-column `columnFilters` array stays
-        // empty (TanStack's default `columnFilters` model is bypassed for
+        // empty (the table model's default `columnFilters` model is bypassed for
         // this feature).
         filterFn: undefined,
         sortDescFirst: false,
@@ -374,7 +373,7 @@ export function useGridColumns<TData = any>(
           const row = context.row ?? context;
           const value = typeof context.getValue === 'function' ? context.getValue() : undefined;
           // Engine canonical for row fields is DISPLAY space.
-          // TanStack's `row.index` is RAW (the source-data array position).
+          // The table model's `row.index` is RAW (the source-data array position).
           // Resolve DISPLAY via the `rawToDisplay` map for every engine-
           // canonical site below; preserve RAW only for the consumer-facing
           // `FormatContext.rowIndex` so the documented `rows[rowIndex]`

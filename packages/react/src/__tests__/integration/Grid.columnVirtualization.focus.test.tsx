@@ -118,7 +118,7 @@ describe('Grid column virtualization — Path 2 focus reveal', () => {
           }
           onCellChange={() => {}}
           config={{
-            virtualization: { enabled: true, rowHeight: 32 },
+            virtualization: { enabled: true }, layout: { rowHeight: 32 },
             columnVirtualization: { enabled: true, overscan: 2, activationColumnCount: 50 },
             selection: { cell: 'single', row: 'none' },
           }}
