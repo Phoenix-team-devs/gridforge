@@ -140,4 +140,24 @@ describe('focus without a pointer reveals a cell cut off by a pinned column', ()
     await frames();
     expect(centre.scrollLeft).toBe(40);
   });
+
+  it.each(['left', 'right'] as const)(
+    'reveals the whole tracked cell when Tab leaves the header into the body (pinned %s)',
+    async (side) => {
+      const { centre, cell } = setup(side);
+      // The engine tracks this cell, then focus moves to the last header stop and the pane is scrolled.
+      act(() => void fireEvent.focus(cell));
+      await frames();
+      const headers = Array.from(
+        centre.ownerDocument.querySelectorAll<HTMLElement>('.gf-header-cell')
+      ).filter((h) => h.tabIndex === 0);
+      const lastHeader = headers[headers.length - 1] as HTMLElement;
+      act(() => lastHeader.focus());
+      centre.scrollLeft = 40;
+      act(() => void fireEvent.keyDown(lastHeader, { key: 'Tab' }));
+      await frames();
+      if (side === 'left') await waitFor(() => expect(centre.scrollLeft).toBe(0));
+      else await waitFor(() => expect(centre.scrollLeft).toBeGreaterThan(40));
+    }
+  );
 });

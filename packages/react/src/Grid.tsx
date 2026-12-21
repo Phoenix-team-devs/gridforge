@@ -3300,7 +3300,10 @@ const GridForgeInner = forwardRef<GridRef, GridForgeProps>(
           // the header walk scrolls the grid horizontally (Shift+Tab onto the last
           // header), and the engine's tracked row may have been scrolled away
           // vertically. No-op when the cell is already visible.
-          scrollCellIntoViewIfHidden(engineFocused.rowIndex, engineFocused.columnId);
+          // Tab entry has no pointer, so a cell cut off by a pinned column is revealed whole.
+          scrollCellIntoViewIfHidden(engineFocused.rowIndex, engineFocused.columnId, {
+            whole: true,
+          });
           focusCellAt(engineFocused.rowIndex, engineFocused.columnId);
           return;
         }
