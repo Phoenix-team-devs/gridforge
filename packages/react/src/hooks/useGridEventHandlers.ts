@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useRef } from 'react';
 import type React from 'react';
 import {
   useGridInteractions,
@@ -46,11 +46,16 @@ interface UseGridEventHandlersOptions {
    * Same scroll-into-view helper, called by `handleCellFocus` so browser-native focus
    * paths (Tab from a header filter input, Tab from any non-cell focusable, programmatic
    * focus from outside the engine) reveal the cell when it's offscreen. Idempotent
-   * (`isDataCellVisibleInScrollCenter` short-circuits when partially visible).
+   * (a partly visible cell is left alone after a pointer press, and in a grid without
+   * pinned columns; otherwise it is revealed whole).
    * Engine-driven focus paths already scroll via `afterNavigate` and
    * skip `handleCellFocus` via `programmaticFocusActiveRef`, so this never double-fires.
    */
-  scrollCellIntoViewIfHidden?: (rowIndex: number, columnId: string) => void;
+  scrollCellIntoViewIfHidden?: (
+    rowIndex: number,
+    columnId: string,
+    opts?: { whole?: boolean }
+  ) => void;
   /** True while focusCellDom is firing a programmatic .focus(); handleCellFocus uses it to skip the engine round-trip. */
   programmaticFocusActiveRef: React.MutableRefObject<boolean>;
   /** Imperatively toggles gf-cell-focused; called by mousedown so chrome moves before click/up fires. */
@@ -136,6 +141,18 @@ export function useGridEventHandlers({
     },
     [getCanEditCell, onStartEdit, cellRangePointer, afterStartEdit]
   );
+
+  // True between a mousedown and the end of its task, so the focus event the browser fires for
+  // that press is told apart from focus that arrives without a pointer (screen reader, Tab).
+  // Set in the capture phase on the grid root: a control inside a cell may stop mousedown (the
+  // checkbox cell, a custom renderer), and its focus still comes from the pointer.
+  const pointerPressRef = useRef(false);
+  const handlePointerPressCapture = useCallback(() => {
+    pointerPressRef.current = true;
+    setTimeout(() => {
+      pointerPressRef.current = false;
+    }, 0);
+  }, []);
 
   // DOM wrapper: only call engine behavior after button/target checks. Pass detail so second
   // mousedown of double-click still sets lastMouseDown (click then sees same-cell, dblclick can start edit).
@@ -262,7 +279,8 @@ export function useGridEventHandlers({
       rowIndex: number,
       columnId: string,
       colIdx: number,
-      event?: React.MouseEvent | React.FocusEvent
+      event?: React.MouseEvent | React.FocusEvent,
+      fromPointer?: boolean
     ) => {
       // Skip when this focus event was triggered by focusCellDom's programmatic .focus().
       // Without this guard, queued rAF-scheduled focus calls for stale rows fire after the
@@ -310,11 +328,13 @@ export function useGridEventHandlers({
       // When focus arrives via a path that bypasses the engine
       // (Tab from header filter, Tab from any non-cell focusable, etc.), the engine's
       // `afterNavigate` scroll-reveal hasn't run. Invoke the same scroll helper here
-      // so the focused cell is brought into view if it's offscreen. Idempotent — no-op
-      // for already-visible cells, so mouse clicks on visible cells don't re-scroll.
+      // so the focused cell is brought into view if it's offscreen. No-op for a wholly
+      // visible cell, so mouse clicks on visible cells don't re-scroll.
       // Engine-driven focus skipped via the `programmaticFocusActiveRef` early return
       // above, so no double-scroll. WCAG 2.4.11 (Focus Not Obscured).
-      scrollCellIntoViewIfHidden?.(rowIndex, columnId);
+      // A cell the pointer pressed is left in place when partly visible; focus that arrives
+      // without a pointer press reveals the whole cell, so its focus ring is not cut off.
+      scrollCellIntoViewIfHidden?.(rowIndex, columnId, { whole: !(fromPointer || pointerPressRef.current) });
     },
     [
       cellClickBehavior,
@@ -329,6 +349,7 @@ export function useGridEventHandlers({
 
   return {
     handleStartEdit,
+    handlePointerPressCapture,
     handleCellMouseDown,
     handleFocusCell,
     handleFocusCellAfterBodyClick,

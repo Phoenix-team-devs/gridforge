@@ -88,7 +88,10 @@ import { usePaneScrollSync } from './hooks/usePaneScrollSync';
 import { useEditCallbacks } from './hooks/useEditCallbacks';
 import { useGridEventHandlers } from './hooks/useGridEventHandlers';
 import { useKeyboardContext } from './hooks/useKeyboardContext';
-import { isDataCellVisibleInScrollCenter } from './utils/gridScrollUtils';
+import {
+  isDataCellVisibleInScrollCenter,
+  isDataCellWhollyVisibleHorizontally,
+} from './utils/gridScrollUtils';
 import { useGridStatus } from './a11y/useGridStatus';
 import { GridStatusRegion } from './a11y/GridStatusRegion';
 import { gridMessages } from './a11y/gridMessages';
@@ -860,12 +863,14 @@ const GridForgeInner = forwardRef<GridRef, GridForgeProps>(
 
     // Stable ref pattern (same as afterCommitEffectRef): implementation is assigned
     // after usePaneScrollSync once handleScrollToCell is available.
-    const scrollCellIntoViewIfHiddenRef = useRef<(rowIndex: number, columnId: string) => void>(
+    const scrollCellIntoViewIfHiddenRef = useRef<
+      (rowIndex: number, columnId: string, opts?: { whole?: boolean }) => void
+    >(
       () => {}
     );
     const scrollCellIntoViewIfHidden = useCallback(
-      (rowIndex: number, columnId: string) =>
-        scrollCellIntoViewIfHiddenRef.current(rowIndex, columnId),
+      (rowIndex: number, columnId: string, opts?: { whole?: boolean }) =>
+        scrollCellIntoViewIfHiddenRef.current(rowIndex, columnId, opts),
       []
     );
     // Same ref pattern for handleScrollToCell — used by `useGridEventHandlers` for the fresh-grid Tab-from-outside redirect
@@ -1177,6 +1182,7 @@ const GridForgeInner = forwardRef<GridRef, GridForgeProps>(
       handleClearSelectionBeforeEdit,
       handleCellClick,
       handleCellFocus,
+      handlePointerPressCapture,
     } = useGridEventHandlers({
       engineState,
       engineCommands,
@@ -1346,7 +1352,8 @@ const GridForgeInner = forwardRef<GridRef, GridForgeProps>(
         // cellClickBehavior into an early-return and skip clearSelection. Right-click is a
         // fresh deliberate gesture, not a shift-range extension — reset them before focusing.
         cellRangePointer.resetShiftGesture();
-        handleCellFocus(rowIndex, columnId, colIdx);
+        // `true`: a right-click is a pointer press even where `contextmenu` fires after mouseup (Windows, Linux).
+        handleCellFocus(rowIndex, columnId, colIdx, undefined, true);
         // handleCellFocus updates the engine's focused-cell ref via cellClickBehavior,
         // but does not bump focus-chrome state. When there is no range to clear (single
         // focused cell case), clearSelection does not change the range state and
@@ -2193,20 +2200,28 @@ const GridForgeInner = forwardRef<GridRef, GridForgeProps>(
     // Assign the scrollCellIntoViewIfHidden implementation now that handleScrollToCell
     // is available. The stable useCallback wrapper (defined earlier) reads from this ref
     // so useGridEventHandlers and useKeyboardContext can receive a stable reference.
-    scrollCellIntoViewIfHiddenRef.current = (rowIndex: number, columnId: string) => {
+    scrollCellIntoViewIfHiddenRef.current = (
+      rowIndex: number,
+      columnId: string,
+      opts?: { whole?: boolean }
+    ) => {
       const scrollEl = scrollableRef.current;
       const cellEl = containerRef.current?.querySelector(
         `[data-row-index="${rowIndex}"][data-column-id="${columnId}"]`
       ) as HTMLElement | null;
-      // If cell is at least partially visible, leave it in place.
+      const { leftPaneWidth, rightPaneWidth, leftPinnedIds, rightPinnedIds } = pinnedLayoutRef.current;
+      // If cell is at least partially visible, leave it in place. With `whole` (focus that did not
+      // come from a pointer press) a centre cell cut off by a pinned column is revealed too. Only
+      // when a pinned column exists: without one the behaviour is the one it always was.
+      const wholeCell = opts?.whole && (leftPinnedIds.size > 0 || rightPinnedIds.size > 0);
       if (
         cellEl &&
         scrollEl &&
-        isDataCellVisibleInScrollCenter(
-          cellEl,
-          scrollEl,
-          pinnedLayoutRef.current.leftPaneWidth,
-          pinnedLayoutRef.current.rightPaneWidth
+        isDataCellVisibleInScrollCenter(cellEl, scrollEl, leftPaneWidth, rightPaneWidth) &&
+        !(
+          wholeCell &&
+          scrollEl.contains(cellEl) &&
+          !isDataCellWhollyVisibleHorizontally(cellEl, scrollEl, leftPaneWidth, rightPaneWidth)
         )
       ) {
         return;
@@ -3286,7 +3301,10 @@ const GridForgeInner = forwardRef<GridRef, GridForgeProps>(
           // the header walk scrolls the grid horizontally (Shift+Tab onto the last
           // header), and the engine's tracked row may have been scrolled away
           // vertically. No-op when the cell is already visible.
-          scrollCellIntoViewIfHidden(engineFocused.rowIndex, engineFocused.columnId);
+          // Tab entry has no pointer, so a cell cut off by a pinned column is revealed whole.
+          scrollCellIntoViewIfHidden(engineFocused.rowIndex, engineFocused.columnId, {
+            whole: true,
+          });
           focusCellAt(engineFocused.rowIndex, engineFocused.columnId);
           return;
         }
@@ -3410,6 +3428,7 @@ const GridForgeInner = forwardRef<GridRef, GridForgeProps>(
     const gridTree = (
       <div
         ref={containerRef}
+        onMouseDownCapture={handlePointerPressCapture}
         className={containerClassName}
         style={containerStyle}
         // Container-level interaction-state data attributes. CSS keys off these for global toggles + selection-
