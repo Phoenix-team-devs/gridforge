@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- A new `exportedRows` option chooses which rows an export writes: `'filteredAndSorted'` (the default, the rows the grid shows) or `'all'`. Set it for every format in `config.export.exportedRows`, for one format in `config.export.formats`, or on a single `export()` call ([#27](https://github.com/Phoenix-team-devs/gridforge/issues/27)).
+- A new `exportedRows` option chooses which rows an export writes: `'filteredAndSorted'` (the default, the rows the grid shows) or `'all'`. Set it for every format in `config.export.exportedRows`, for one format in `config.export.csv`, `config.export.xlsx` or `config.export.pdf` (an object there also opts Excel or PDF export in), or on a single `export()` call ([#27](https://github.com/Phoenix-team-devs/gridforge/issues/27)).
 
 ### Fixed
 

@@ -46,8 +46,8 @@ export interface ExportOptions {
 
   /**
    * Which rows this export writes: `'filteredAndSorted'` (the rows the grid shows, in displayed
-   * order) or `'all'` (every row, in data order). Overrides `config.export.formats[format]` and
-   * `config.export.exportedRows`; absent, those decide (default `'filteredAndSorted'`).
+   * order) or `'all'` (every row, in data order). Overrides the format's own setting
+   * (`config.export.csv`, `xlsx` for `excel`, or `pdf`) and `config.export.exportedRows`; absent, those decide (default `'filteredAndSorted'`).
    */
   exportedRows?: ExportedRows;
 

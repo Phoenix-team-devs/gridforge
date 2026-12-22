@@ -29,23 +29,33 @@ describe('resolveExportRowIndices', () => {
     expect(resolve(format, { exportedRows: 'filteredAndSorted' })).toEqual(shown);
   });
 
+  // Excel is `xlsx` in config.
+  const key = (format: ExportFormat) => (format === 'excel' ? 'xlsx' : format);
+
+  it('a boolean opt-in sets no rows, so the general setting applies', () => {
+    for (const value of [true, false]) {
+      expect(resolve('excel', { exportedRows: 'all', xlsx: value })).toEqual(all);
+      expect(resolve('pdf', { exportedRows: 'all', pdf: value })).toEqual(all);
+    }
+  });
+
   it.each<ExportFormat>(['csv', 'excel', 'pdf'])(
     '%s: its own format setting wins over the general one',
     (format) => {
       expect(
         resolve(format, {
           exportedRows: 'filteredAndSorted',
-          formats: { [format]: { exportedRows: 'all' } },
+          [key(format)]: { exportedRows: 'all' },
         })
       ).toEqual(all);
       expect(
         resolve(format, {
           exportedRows: 'all',
-          formats: { [format]: { exportedRows: 'filteredAndSorted' } },
+          [key(format)]: { exportedRows: 'filteredAndSorted' },
         })
       ).toEqual(shown);
       // A format setting without a value falls back to the general one.
-      expect(resolve(format, { exportedRows: 'all', formats: { [format]: {} } })).toEqual(all);
+      expect(resolve(format, { exportedRows: 'all', [key(format)]: {} })).toEqual(all);
     }
   );
 
@@ -53,8 +63,10 @@ describe('resolveExportRowIndices', () => {
     "%s: another format's setting is ignored",
     (format) => {
       const others = (['csv', 'excel', 'pdf'] as const).filter((f) => f !== format);
-      const formats = Object.fromEntries(others.map((f) => [f, { exportedRows: 'all' as const }]));
-      expect(resolve(format, { formats })).toEqual(shown);
+      const blocks = Object.fromEntries(
+        others.map((f) => [key(f), { exportedRows: 'all' as const }])
+      );
+      expect(resolve(format, blocks)).toEqual(shown);
     }
   );
 
@@ -63,12 +75,12 @@ describe('resolveExportRowIndices', () => {
     (format) => {
       const settings: ExportConfig = {
         exportedRows: 'filteredAndSorted',
-        formats: { [format]: { exportedRows: 'filteredAndSorted' } },
+        [key(format)]: { exportedRows: 'filteredAndSorted' },
       };
       expect(resolve(format, settings, 'all')).toEqual(all);
       const allSettings: ExportConfig = {
         exportedRows: 'all',
-        formats: { [format]: { exportedRows: 'all' } },
+        [key(format)]: { exportedRows: 'all' },
       };
       expect(resolve(format, allSettings, 'filteredAndSorted')).toEqual(shown);
     }
@@ -79,7 +91,7 @@ describe('resolveExportRowIndices', () => {
     (value) => {
       const bad = value as ExportConfig['exportedRows'];
       expect(resolve('csv', undefined, bad)).toEqual(shown);
-      expect(resolve('csv', { formats: { csv: { exportedRows: bad } } })).toEqual(shown);
+      expect(resolve('csv', { csv: { exportedRows: bad } })).toEqual(shown);
       expect(resolve('csv', { exportedRows: bad })).toEqual(shown);
     }
   );

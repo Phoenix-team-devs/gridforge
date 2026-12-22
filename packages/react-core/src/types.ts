@@ -930,8 +930,8 @@ export interface GridConfig<TData = any> {
   className?: string;
   licenseKey?: string | null;
   /**
-   * Export settings: which rows an export writes (`exportedRows` and `formats`, every tier,
-   * CSV included) and the Pro opt-ins `xlsx` and `pdf`.
+   * Export settings: which rows an export writes (`exportedRows`, and `csv`, `xlsx` or `pdf`
+   * for one format; every tier, CSV included). `xlsx` and `pdf` are also the Pro opt-ins.
    * Excel and PDF default to disabled; consumers must opt in explicitly. Without
    * the opt-in the export factory returns an error result mentioning the missing
    * config field, regardless of license tier. With opt-in on Basic, the export
@@ -1009,21 +1009,20 @@ export interface ExportFormatConfig {
 
 /** `config.export`. */
 export interface ExportConfig {
-  /** Opt-in for Excel export (Pro). Default false. */
-  xlsx?: boolean;
-  /** Opt-in for PDF export (Pro). Default false. */
-  pdf?: boolean;
   /**
-   * Which rows every export writes (default `'filteredAndSorted'`). A per-format setting in
-   * `formats` overrides it, and the `exportedRows` option of one `export(...)` call overrides both.
+   * Which rows every export writes (default `'filteredAndSorted'`). A format's own setting
+   * overrides it, and the `exportedRows` option of one `export(...)` call overrides both.
    */
   exportedRows?: ExportedRows;
-  /** Per-format settings, keyed by the `format` names of `export(...)`. */
-  formats?: {
-    csv?: ExportFormatConfig;
-    excel?: ExportFormatConfig;
-    pdf?: ExportFormatConfig;
-  };
+  /** CSV settings. CSV needs no opt-in. */
+  csv?: ExportFormatConfig;
+  /**
+   * Opt-in for Excel export (Pro), `format: 'excel'` in `export(...)`. `true`, or an object that
+   * opts in and sets Excel's own settings. Default false.
+   */
+  xlsx?: boolean | ExportFormatConfig;
+  /** Opt-in for PDF export (Pro): `true`, or an object that opts in and sets PDF's own settings. Default false. */
+  pdf?: boolean | ExportFormatConfig;
 }
 
 export type SelectionChangeHandler = (selection: RangeSelection | null) => void;

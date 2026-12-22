@@ -21,7 +21,7 @@ const CHUNK_SIZE = 1000;
 
 /**
  * The raw row indices one export writes, in order. The call's `exportedRows` wins, then the
- * format's setting in `config.export.formats`, then `config.export.exportedRows`; the default is
+ * format's setting (`config.export.csv` / `xlsx` / `pdf`), then `config.export.exportedRows`; the default is
  * the rows the grid shows (`filteredRowIndices`). Only `'all'` is every row in data order; any other
  * value (a typo from plain JavaScript) keeps the shown rows, so hidden rows are never written by mistake.
  */
@@ -30,9 +30,11 @@ export function resolveExportRowIndices(
   options: Pick<ExportOptions, 'format' | 'exportedRows'>
 ): number[] {
   const exportConfig = context.config?.export;
+  // Excel is `xlsx` in config. `true` or `false` there is only the opt-in and sets no rows.
+  const own = exportConfig?.[options.format === 'excel' ? 'xlsx' : options.format];
   const exportedRows =
     options.exportedRows ??
-    exportConfig?.formats?.[options.format]?.exportedRows ??
+    (typeof own === 'object' ? own?.exportedRows : undefined) ??
     exportConfig?.exportedRows ??
     'filteredAndSorted';
   if (exportedRows !== 'all' && context.filteredRowIndices) {

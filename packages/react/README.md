@@ -871,7 +871,7 @@ It can be set at three levels; the most specific one wins:
   config={{
     export: {
       exportedRows: 'all', // every format
-      formats: { pdf: { exportedRows: 'filteredAndSorted' } }, // overrides it for PDF
+      csv: { exportedRows: 'filteredAndSorted' }, // overrides it for CSV
     },
   }}
 />
@@ -880,7 +880,9 @@ It can be set at three levels; the most specific one wins:
 await gridRef.current?.export({ format: 'csv', exportedRows: 'filteredAndSorted' });
 ```
 
-`config.export.formats` takes `csv`, `excel` and `pdf`, the same names as `format`.
+The per-format blocks are `config.export.csv`, `config.export.xlsx` (for `format: 'excel'`) and
+`config.export.pdf`. `xlsx` and `pdf` are also the Pro opt-ins: `true` or an object opts the format in,
+so `pdf: { exportedRows: 'all' }` enables PDF export as well.
 
 CSV export is built in and needs no opt-in. Excel (`.xlsx`) and PDF export are Pro features (see the
 [Pro README](../react-pro/README.md#export-excel-and-pdf-pro)). Without `@gridforge/react-pro`,

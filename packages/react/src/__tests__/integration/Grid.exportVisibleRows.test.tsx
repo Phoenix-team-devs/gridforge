@@ -243,20 +243,21 @@ describe('exportedRows: which rows an export writes', () => {
   it('a per-format setting overrides config.export.exportedRows, both ways', async () => {
     let grid = await filteredAndSortedGrid({
       exportedRows: 'filteredAndSorted',
-      formats: { csv: { exportedRows: 'all' } },
+      csv: { exportedRows: 'all' },
     });
     expect(await exportedNames(grid())).toEqual(all);
     cleanup();
     grid = await filteredAndSortedGrid({
       exportedRows: 'all',
-      formats: { csv: { exportedRows: 'filteredAndSorted' } },
+      csv: { exportedRows: 'filteredAndSorted' },
     });
     expect(await exportedNames(grid())).toEqual(shown);
   });
 
   it("another format's setting does not change CSV", async () => {
     const grid = await filteredAndSortedGrid({
-      formats: { excel: { exportedRows: 'all' }, pdf: { exportedRows: 'all' } },
+      xlsx: { exportedRows: 'all' },
+      pdf: { exportedRows: 'all' },
     });
     expect(await exportedNames(grid())).toEqual(shown);
   });
@@ -264,13 +265,13 @@ describe('exportedRows: which rows an export writes', () => {
   it('the export call overrides the per-format and the general setting, both ways', async () => {
     let grid = await filteredAndSortedGrid({
       exportedRows: 'filteredAndSorted',
-      formats: { csv: { exportedRows: 'filteredAndSorted' } },
+      csv: { exportedRows: 'filteredAndSorted' },
     });
     expect(await exportedNames(grid(), 'all')).toEqual(all);
     cleanup();
     grid = await filteredAndSortedGrid({
       exportedRows: 'all',
-      formats: { csv: { exportedRows: 'all' } },
+      csv: { exportedRows: 'all' },
     });
     expect(await exportedNames(grid(), 'filteredAndSorted')).toEqual(shown);
   });
