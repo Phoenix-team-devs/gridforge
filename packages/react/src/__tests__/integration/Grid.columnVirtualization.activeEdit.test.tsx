@@ -121,7 +121,7 @@ describe('Grid column virtualization — Path 2 active-edit pinnedColumnId reser
           }
           onCellChange={onCellChange}
           config={{
-            virtualization: { enabled: true, rowHeight: 32 },
+            virtualization: { enabled: true }, layout: { rowHeight: 32 },
             columnVirtualization: { enabled: true, overscan: 2, activationColumnCount: 50 },
             editing: { enabled: true, activation: ['double-click'] },
           }}

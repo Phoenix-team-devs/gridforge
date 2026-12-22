@@ -106,7 +106,7 @@ describe('Grid.headerFilter.path1 — virtual + pinned (popover layout)', () => 
         getCellValue={getCellValue}
         onCellChange={() => {}}
         config={{
-          virtualization: { enabled: true, rowHeight: 32 },
+          virtualization: { enabled: true }, layout: { rowHeight: 32 },
           pinnedColumns: { left: ['id'], right: ['flag'] },
           headerFilter: { layout: 'popover' },
         }}
@@ -136,7 +136,7 @@ describe('Grid.headerFilter.path1 — virtual + pinned (popover layout)', () => 
         getCellValue={getCellValue}
         onCellChange={() => {}}
         config={{
-          virtualization: { enabled: true, rowHeight: 32 },
+          virtualization: { enabled: true }, layout: { rowHeight: 32 },
           pinnedColumns: { left: ['id'], right: ['flag'] },
           headerFilter: { layout: 'popover' },
         }}
@@ -174,7 +174,7 @@ describe('Grid.headerFilter.path1 — virtual + pinned (inline layout)', () => {
         getCellValue={getCellValue}
         onCellChange={() => {}}
         config={{
-          virtualization: { enabled: true, rowHeight: 32 },
+          virtualization: { enabled: true }, layout: { rowHeight: 32 },
           pinnedColumns: { left: ['id'], right: ['flag'] },
           headerFilter: { layout: 'inline' },
         }}

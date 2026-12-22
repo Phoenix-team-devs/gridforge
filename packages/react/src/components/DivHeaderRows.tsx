@@ -706,6 +706,7 @@ export function DivHeaderRows({
           <React.Fragment key={headerGroup.id}>
             <div
               ref={headerRowRefCallback}
+              className="gf-header-title-row"
               // On the pinned layout only the owner pane's row is a `row`; it owns the other
               // panes' rows (a11y/paneRows).
               {...paneRowAttrs(ariaRowLink, `h${groupIndex}`)}

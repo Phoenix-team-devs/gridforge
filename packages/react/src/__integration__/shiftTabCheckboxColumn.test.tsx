@@ -60,7 +60,8 @@ describe.each([
   ['non-virtual renderer', false],
   ['pooled virtual renderer', true],
 ] as const)('Shift+Tab onto the row-checkbox column — %s', (_label, virtualized) => {
-  const virtualization = { enabled: virtualized, rowHeight: 40, overscan: 2 };
+  const virtualization = { enabled: virtualized, overscan: 2 };
+  const layout = { rowHeight: 40 };
   it('native focus on the checkbox cell, with no key press, moves the engine ring with it — one ring, not two', () => {
     const { container } = render(
       <GridForge
@@ -68,7 +69,7 @@ describe.each([
         columns={columns}
         getCellValue={getCellValue}
         onCellChange={() => {}}
-        config={{ selection: { row: 'multi', cell: 'multi' }, virtualization }}
+        config={{ selection: { row: 'multi', cell: 'multi' }, virtualization, layout }}
       />
     );
     clickCell(cellAt(container, 1, 'id'));
@@ -92,7 +93,7 @@ describe.each([
         columns={columns}
         getCellValue={getCellValue}
         onCellChange={() => {}}
-        config={{ selection: { row: 'multi' }, virtualization }}
+        config={{ selection: { row: 'multi' }, virtualization, layout }}
       />
     );
     const cell = cellAt(container, 1, CHECKBOX);
@@ -107,7 +108,7 @@ describe.each([
         columns={columns}
         getCellValue={getCellValue}
         onCellChange={() => {}}
-        config={{ selection: { row: 'multi' }, virtualization }}
+        config={{ selection: { row: 'multi' }, virtualization, layout }}
       />
     );
     clickCell(cellAt(container, 1, 'name'));
@@ -128,7 +129,7 @@ describe.each([
         columns={columns}
         getCellValue={getCellValue}
         onCellChange={() => {}}
-        config={{ selection: { row: 'multi' }, virtualization }}
+        config={{ selection: { row: 'multi' }, virtualization, layout }}
       />
     );
     clickCell(cellAt(container, 1, 'id'));

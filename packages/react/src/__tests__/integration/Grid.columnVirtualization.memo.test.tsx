@@ -123,7 +123,7 @@ describe('Grid column virtualization — Path 2 PooledVirtualRowRenderer memo lo
           }
           onCellChange={() => {}}
           config={{
-            virtualization: { enabled: true, rowHeight: 32 },
+            virtualization: { enabled: true }, layout: { rowHeight: 32 },
             columnVirtualization: { enabled: true, overscan: 2, activationColumnCount: 50 },
           }}
           style={{ width: 900, height: 400 }}
@@ -202,7 +202,7 @@ describe('Grid column virtualization — Path 2 PooledVirtualRowRenderer memo lo
           }
           onCellChange={() => {}}
           config={{
-            virtualization: { enabled: true, rowHeight: 32 },
+            virtualization: { enabled: true }, layout: { rowHeight: 32 },
             columnVirtualization: { enabled: true, overscan: 2, activationColumnCount: 50 },
           }}
           style={{ width: 900, height: 400 }}
@@ -225,7 +225,7 @@ describe('Grid column virtualization — Path 2 PooledVirtualRowRenderer memo lo
             }
             onCellChange={() => {}}
             config={{
-              virtualization: { enabled: true, rowHeight: 32 },
+              virtualization: { enabled: true }, layout: { rowHeight: 32 },
               columnVirtualization: { enabled: true, overscan: 2, activationColumnCount: 50 },
             }}
             style={{ width: 900, height: 400 }}

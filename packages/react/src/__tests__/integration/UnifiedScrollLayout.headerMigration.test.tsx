@@ -85,7 +85,7 @@ describe('UnifiedScrollLayout header migration (Path A) — Path 2', () => {
         onCellChange={() => {}}
         config={{
           // Force Path 2 (virtual rows, no pinned columns).
-          virtualization: { enabled: true, rowHeight: 32 },
+          virtualization: { enabled: true }, layout: { rowHeight: 32 },
         }}
         style={{ width: 600, height: 300 }}
       />

@@ -95,7 +95,7 @@ describe('Grid.headerFilter.path2 — virtual, no pinned (layout: both)', () => 
         getCellValue={getCellValue}
         onCellChange={() => {}}
         config={{
-          virtualization: { enabled: true, rowHeight: 32 },
+          virtualization: { enabled: true }, layout: { rowHeight: 32 },
           headerFilter: { layout: 'both' },
         }}
         style={{ width: 800, height: 400 }}
@@ -123,7 +123,7 @@ describe('Grid.headerFilter.path2 — virtual, no pinned (layout: both)', () => 
         getCellValue={getCellValue}
         onCellChange={() => {}}
         config={{
-          virtualization: { enabled: true, rowHeight: 32 },
+          virtualization: { enabled: true }, layout: { rowHeight: 32 },
           headerFilter: { layout: 'both' },
         }}
         style={{ width: 800, height: 400 }}

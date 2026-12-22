@@ -563,7 +563,7 @@ describe('Column header CSS affordances', () => {
         onCellChange={() => {}}
         config={{
           pinnedColumns: { left: ['id'] },
-          virtualization: { enabled: false, rowHeight: 40 },
+          virtualization: { enabled: false }, layout: { rowHeight: 40 },
         }}
       />
     );

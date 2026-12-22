@@ -71,7 +71,7 @@ describe('column-reorder-dnd', () => {
         config={{
           columnReorder: { enabled: true },
           pinnedColumns: { left: ['a'] },
-          virtualization: { enabled: true, rowHeight: 32 },
+          virtualization: { enabled: true }, layout: { rowHeight: 32 },
         }}
         style={{ width: 500, height: 200 }}
       />
@@ -94,7 +94,7 @@ describe('column-reorder-dnd', () => {
         onColumnOrderChanged={onColumnOrderChanged}
         config={{
           columnReorder: { enabled: true },
-          virtualization: { enabled: true, rowHeight: 32 },
+          virtualization: { enabled: true }, layout: { rowHeight: 32 },
         }}
         style={{ width: 500, height: 200 }}
       />
@@ -189,7 +189,7 @@ describe('column-reorder-dnd', () => {
         onCellChange={() => {}}
         config={{
           columnReorder: { enabled: true },
-          virtualization: { enabled: true, rowHeight: 32 },
+          virtualization: { enabled: true }, layout: { rowHeight: 32 },
         }}
         style={{ width: 500, height: 200 }}
       />
