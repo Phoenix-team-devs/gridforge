@@ -1218,6 +1218,12 @@ td.gf-table-cell {
 }
 
 /* A developer's own control inside a custom editor fills the cell like a built-in editor. */
+/* The frame takes focus only from a press on the developer's content; the cell already shows
+   the editing ring. */
+.gf-cell-editor-custom:focus {
+  outline: none;
+}
+
 .gf-cell-editor-custom {
   flex: 1 1 auto;
   min-width: 0;

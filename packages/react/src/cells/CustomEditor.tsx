@@ -174,6 +174,9 @@ export const CustomEditor = forwardRef<EditorHandle, CustomEditorProps>(function
     <div
       ref={frameRef}
       className="gf-cell-editor-custom"
+      // Focusable, so a press on the editor's own text focuses the frame and not the cell: the
+      // browser's default (text selection, drag) is kept and Enter / Tab / Escape still reach it.
+      tabIndex={-1}
       onKeyDown={handleKeyDown}
       onFocus={onFocusReceived}
       onBlur={onBlur}

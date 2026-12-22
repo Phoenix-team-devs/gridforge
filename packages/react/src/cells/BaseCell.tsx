@@ -9,6 +9,8 @@ interface BaseCellProps {
   onDoubleClick?: (e?: React.MouseEvent) => void;
   onFocus?: (e: React.FocusEvent<HTMLDivElement>) => void;
   onMouseEnter?: (e: React.MouseEvent) => void;
+  onKeyDown?: (e: React.KeyboardEvent<HTMLDivElement>) => void;
+  onBlur?: (e: React.FocusEvent<HTMLDivElement>) => void;
   onContextMenu?: (e: React.MouseEvent) => void;
   children?: React.ReactNode;
   isEditing?: boolean;
@@ -73,6 +75,8 @@ export const BaseCell = memo<BaseCellProps>(
     onDoubleClick,
     onFocus,
     onMouseEnter,
+    onKeyDown,
+    onBlur,
     onContextMenu,
     children,
     dataRowIndex,
@@ -144,6 +148,8 @@ export const BaseCell = memo<BaseCellProps>(
         onDoubleClick={(e) => onDoubleClick?.(e)}
         onFocus={onFocus}
         onMouseEnter={onMouseEnter}
+        onKeyDown={onKeyDown}
+        onBlur={onBlur}
         onContextMenu={onContextMenu}
         // Inside the custom shell the shell is the one focusable gridcell: a click on this nested cell
         // focuses the shell, not an unnamed inner element.

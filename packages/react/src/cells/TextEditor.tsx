@@ -498,6 +498,7 @@ export const TextEditor = forwardRef<EditorHandle, TextEditorProps>(
 
     return (
       <div
+        data-gf-text-editor=""
         className={className}
         style={{
           display: 'flex',

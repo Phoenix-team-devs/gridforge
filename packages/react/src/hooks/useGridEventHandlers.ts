@@ -166,15 +166,15 @@ export function useGridEventHandlers({
       // Like a press on the control, it starts no cell gesture: the one-cell range a press
       // schedules would be drawn around the open editor as a second, thin ring.
       if (inEditingCell) {
-        const focusable = target.closest(
-          'input, textarea, select, button, a[href], area[href], summary, iframe, audio[controls], video[controls], [contenteditable], [tabindex]'
-        );
-        // Only keep focus where it is when the editor already has it; an editor that took no
-        // focus lets the press focus the cell, so the keyboard never stays outside the grid.
-        if (
-          focusable?.classList.contains('gf-cell') &&
-          focusable.contains(document.activeElement)
-        ) {
+        // Only on the grid's own boxes: a developer's content (a `renderEditCell` editor, or
+        // what it puts around `renderDefaultEditor()`) keeps the default, so its text can be
+        // selected. And only when the editor has focus; an editor that took none lets the press
+        // focus the cell, so the keyboard never stays outside the grid.
+        // The icon prefix is matched with its children: the press lands on the icon's `svg`.
+        const onGridBox =
+          target.matches('.gf-cell, .gf-cell-boolean-editor, .gf-datepicker-editor, [data-gf-text-editor]') ||
+          !!target.closest('.gf-cf-icon-prefix');
+        if (onGridBox && target.closest('.gf-cell')?.contains(document.activeElement)) {
           e.preventDefault();
         }
         return;
