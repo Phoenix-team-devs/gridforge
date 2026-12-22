@@ -7,18 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Fixed
+### Added
 
-- With pinned columns, screen readers now read each row once, across the left, middle and right parts, and accessibility checkers no longer report errors on the grid ([#12](https://github.com/Phoenix-team-devs/gridforge/issues/12)).
-- VoiceOver (macOS Chrome) can now move up and down a column ([#12](https://github.com/Phoenix-team-devs/gridforge/issues/12)).
-- A `config.layout.headerHeight` below the theme's header height no longer lets the header cells overlap the first row.
+- New `exportedRows` option: `'filteredAndSorted'` (default) exports the rows the grid shows, `'all'` exports every row. Set it in `config.export`, in `config.export.csv`, or on one `export()` call ([#27](https://github.com/Phoenix-team-devs/gridforge/issues/27)).
 
 ### Changed
 
-- **Breaking:** `rowHeight` and `headerHeight` moved from `config.virtualization` to `config.layout`, because they size rows and the header with or without virtualization. The old keys are no longer read: use `config.layout.rowHeight` and `config.layout.headerHeight`.
-- With `textOverflow.header: 'wrap'`, an explicit `config.layout.headerHeight` is now the exact header height, and wrapped text beyond it is clipped. Before, the header grew past it. To keep the growing header, remove `headerHeight`.
-- The `role="grid"` attribute and its `aria-*` attributes (including the `config.accessibility.label` name) moved from `.gf-container` to the scroll area inside it, or to the first pinned pane. The `data-*` attributes stay on `.gf-container`. If your code selects `[role="grid"]` to read them, select `.gf-container` instead.
-- With pinned columns, a query scoped to `[role="grid"]` (for example Testing Library's `within(getByRole('grid'))`) only finds the first pane's rows and cells. Query from `.gf-container` instead.
+- CSV export now leaves out rows hidden by a filter and follows the sort order. To export every row in data order as before, set `exportedRows: 'all'` ([#27](https://github.com/Phoenix-team-devs/gridforge/issues/27)).
+- **Breaking:** `rowHeight` and `headerHeight` moved from `config.virtualization` to `config.layout`; the old keys are no longer read. With `textOverflow.header: 'wrap'`, a set `headerHeight` is now exact and longer text is clipped; remove it to let the header grow.
+- `role="grid"` and its `aria-*` attributes moved from `.gf-container` to an element inside it. In your own code or tests, select `.gf-container` to read its `data-*` attributes or to find rows and cells: with pinned columns, `role="grid"` holds only the first pane's (this also affects Testing Library's `getByRole('grid')`). With left-pinned columns, read `aria-selected` and `aria-rowindex` from the left pane's row.
+
+### Fixed
+
+- With pinned columns, screen readers now read a row's pinned and unpinned cells as one row. Accessibility checkers no longer report errors for pinned columns or the inline header filters ([#12](https://github.com/Phoenix-team-devs/gridforge/issues/12)).
+- VoiceOver (macOS Chrome) can now move up and down a column, with or without pinned columns ([#12](https://github.com/Phoenix-team-devs/gridforge/issues/12)).
+- An `export()` call through a ref you saved earlier now writes the current data, not the data from when you saved it.
+- A `config.layout.headerHeight` below the theme's header height no longer lets the header overlap the first row.
 
 ## [0.10.0] - 2026-12-16
 
