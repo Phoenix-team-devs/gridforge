@@ -41,12 +41,15 @@ const rect = (left: number, right: number): DOMRect =>
 function setup(
   side: 'left' | 'right' | 'both' | 'none' = 'left',
   columnId = 'a',
-  hostRect?: DOMRect
+  hostRect?: DOMRect,
+  extra: Record<string, unknown> = {},
+  cols: GridColumn<Row>[] = columns
 ) {
   const view = render(
     <GridForge
       rows={rows}
-      columns={columns}
+      columns={cols}
+      {...extra}
       getCellValue={getCellValue}
       onCellChange={() => {}}
       config={
@@ -174,6 +177,39 @@ describe('focus without a pointer reveals a cell cut off by a pinned column', ()
       await frames();
       if (cutSide === 'left') await waitFor(() => expect(centre.scrollLeft).toBe(0));
       else await waitFor(() => expect(centre.scrollLeft).toBeGreaterThan(40));
+    }
+  );
+
+  // A control that stops mousedown (the built-in checkbox cell, an app's own renderCell control)
+  // still gets its focus from the pointer: a reveal between press and release loses the click.
+  const booleanColumns = columns.map((c) =>
+    c.id === 'a' ? { ...c, meta: { format: { type: 'boolean' } } } : c
+  ) as GridColumn<Row>[];
+  const stopper = {
+    renderCell: () => (
+      <button type="button" onMouseDown={(e) => e.stopPropagation()}>
+        app
+      </button>
+    ),
+  };
+
+  it.each([
+    ['built-in checkbox', 'left', 'input[type="checkbox"]', {}, booleanColumns],
+    ['built-in checkbox', 'right', 'input[type="checkbox"]', {}, booleanColumns],
+    ['renderCell control', 'left', 'button', stopper, columns],
+    ['renderCell control', 'right', 'button', stopper, columns],
+  ] as const)(
+    'leaves the cell in place when a %s that stops mousedown is pressed (pinned %s)',
+    async (_name, side, selector, extra, cols) => {
+      const { centre, cell } = setup(side, 'a', undefined, extra, cols);
+      const control = cell.querySelector(selector) as HTMLElement;
+      expect(control).not.toBeNull();
+      act(() => {
+        fireEvent.mouseDown(control, { button: 0, detail: 1 });
+        fireEvent.focus(control);
+      });
+      await frames();
+      expect(centre.scrollLeft).toBe(40);
     }
   );
 });

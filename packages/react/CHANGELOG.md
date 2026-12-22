@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - With pinned columns, screen readers now read each row once, across the left, middle and right parts, and accessibility checkers no longer report errors on the grid ([#12](https://github.com/Phoenix-team-devs/gridforge/issues/12)).
 - VoiceOver (macOS Chrome) can now move up and down a column ([#12](https://github.com/Phoenix-team-devs/gridforge/issues/12)).
 - A `config.layout.headerHeight` below the theme's header height no longer lets the header cells overlap the first row.
-- With pinned columns, a cell that is partly covered by a pinned column is now scrolled fully into view when focus reaches it without a mouse click ([#31](https://github.com/Phoenix-team-devs/gridforge/issues/31)). How a mouse click on a cell scrolls is unchanged.
+- With pinned columns, a cell that is partly covered by a pinned column is now scrolled fully into view when focus reaches it without a mouse click ([#31](https://github.com/Phoenix-team-devs/gridforge/issues/31)). How a mouse click on a cell, or on a checkbox or button inside it, scrolls is unchanged.
 
 ### Changed
 

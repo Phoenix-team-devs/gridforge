@@ -1182,6 +1182,7 @@ const GridForgeInner = forwardRef<GridRef, GridForgeProps>(
       handleClearSelectionBeforeEdit,
       handleCellClick,
       handleCellFocus,
+      handlePointerPressCapture,
     } = useGridEventHandlers({
       engineState,
       engineCommands,
@@ -3427,6 +3428,7 @@ const GridForgeInner = forwardRef<GridRef, GridForgeProps>(
     const gridTree = (
       <div
         ref={containerRef}
+        onMouseDownCapture={handlePointerPressCapture}
         className={containerClassName}
         style={containerStyle}
         // Container-level interaction-state data attributes. CSS keys off these for global toggles + selection-
