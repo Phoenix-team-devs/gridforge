@@ -707,6 +707,25 @@ export const EditorHost = memo<EditableCellProps>(
     // `renderEditCell` returned nothing, also after calling `renderDefaultEditor`).
     const useDeveloperFrame = customEditorNode != null && !defaultEditorUsed;
 
+    // A press on content around the wrapped editor leaves focus on the cell. Enter, Tab and Escape
+    // there go back to the editor's control, which then handles the same key as if it had kept focus;
+    // focus leaving the cell from there is the editor's blur, so a click outside the grid saves.
+    const handleWrappedEditorKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+      if (e.target !== e.currentTarget || !['Enter', 'Tab', 'Escape'].includes(e.key)) return;
+      // The built-in editor's own input, not one the developer put around it.
+      const control = e.currentTarget.querySelector<HTMLInputElement>(
+        '.gf-cell-boolean-checkbox, .gf-datepicker-input, [data-gf-text-editor] > input'
+      );
+      if (!control) return;
+      control.focus({ preventScroll: true });
+      e.preventDefault();
+      e.stopPropagation();
+      control.dispatchEvent(new KeyboardEvent('keydown', e.nativeEvent));
+    };
+    const handleWrappedEditorBlur = (e: React.FocusEvent<HTMLDivElement>) => {
+      if (e.target === e.currentTarget) handleBlur(e);
+    };
+
     // No change event fires when the wrapped editor opens, so an edit started by a
     // typed key or Delete (the editor opens on that key's buffer) would show `renderEditCell` the stored value until
     // the next key. Report the editor's value once, right after the edit lifecycle effect above has initialised it
@@ -788,6 +807,8 @@ export const EditorHost = memo<EditableCellProps>(
         onFocus={handleFocus}
         onDoubleClick={handleDoubleClick}
         onMouseEnter={onMouseEnter}
+        onKeyDown={defaultEditorUsed ? handleWrappedEditorKeyDown : undefined}
+        onBlur={defaultEditorUsed ? handleWrappedEditorBlur : undefined}
         onContextMenu={onContextMenu}
         style={cellStyle}
         dataRowIndex={rowIndex}
