@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- PDF export (Pro): `config.export.pdf` also accepts `{ overflow, pageOrder, repeatColumns }`, and `export({ format: 'pdf' })` takes the same keys. `overflow: 'fit'` (default) keeps every column on one page; `'paginate'` continues the rest on the following pages. New types: `PdfExportConfig`, `PdfOverflow`, `PdfPageOrder`.
+
+### Fixed
+
+- PDF export (Pro): columns with no width are no longer pushed off the page, and the page footer shows the real page total ([#37](https://github.com/Phoenix-team-devs/gridforge/issues/37)).
+
 ## [0.11.0] - 2026-12-22
 
 ### Added
