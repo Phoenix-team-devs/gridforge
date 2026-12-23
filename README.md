@@ -47,6 +47,7 @@ interaction. `getCellValue` reads a cell; `onCellChange` tells you about an edit
 | `packages/react`      | `@gridforge/react`, the grid component you install                      |
 | `packages/react-core` | the React engine underneath: state, selection, editing, virtualization  |
 | `packages/core`       | framework-free pieces: formatting, parsing, validation, filtering       |
+| `packages/react-pro`  | `@gridforge/react-pro`, the Pro features, under a commercial licence    |
 | `samples`             | runnable examples, one folder each, that install the published packages |
 
 `@gridforge/react-pro` adds the Pro features on top of `@gridforge/react`. The free packages never
