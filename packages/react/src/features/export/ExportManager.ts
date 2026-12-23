@@ -1,6 +1,6 @@
 import type { ExportFormat, ExportOptions, ExportResult, ExportRunContext, ExportData } from './types';
 import { CsvExporter } from './exporters/CsvExporter';
-import { collectExportData } from './utils/dataCollector';
+import { collectExportData, resolveExportRowIndices } from './utils/dataCollector';
 
 /** A format the manager can route to. CSV is built in; Excel and PDF are registered by Pro. */
 export interface FormatExporter {
@@ -61,7 +61,7 @@ export class ExportManager {
       options.onProgress?.({
         phase: 'collecting',
         percent: 0,
-        totalRows: context.rowCount,
+        totalRows: resolveExportRowIndices(context, options).length,
       });
 
       const data = await collectExportData(context, options);
