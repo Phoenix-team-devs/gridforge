@@ -1,8 +1,10 @@
 GridForge licences
 
-This repository holds packages and samples under the MIT licence. Each package folder carries its own
-LICENSE file, which is the one that applies to that package.
+This repository holds packages and samples under more than one licence. Each package folder carries
+its own LICENSE file, which is the one that applies to that package.
 
 - packages/core, packages/react-core, packages/react (@gridforge/core, @gridforge/react-core,
   @gridforge/react): MIT. See the LICENSE file in each folder.
+- packages/react-pro (@gridforge/react-pro): proprietary commercial software, not MIT. See
+  packages/react-pro/LICENSE.
 - samples: MIT. See samples/LICENSE.
