@@ -1,6 +1,9 @@
 export type {
   GridColumn,
   GridConfig,
+  PdfExportConfig,
+  PdfOverflow,
+  PdfPageOrder,
   GridAppearanceConfig,
   ContextMenuConfig,
   ContextMenuItemConfig,

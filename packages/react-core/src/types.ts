@@ -799,6 +799,34 @@ export interface ConditionalFormattingColorTokens {
   neutralEmphasis?: string;
 }
 
+/**
+ * What the PDF export does with columns that do not fit one page.
+ * - `'fit'` (default): every column stays on the one page, narrowed to fit.
+ * - `'paginate'`: columns keep their widths and the ones that do not fit continue on the
+ *   following pages.
+ */
+export type PdfOverflow = 'fit' | 'paginate';
+
+/**
+ * Page order when `overflow` is `'paginate'`.
+ * - `'down-then-across'` (default): every row of the first group of columns, then the next group.
+ * - `'across-then-down'`: the column groups of the first page of rows, then the next rows.
+ */
+export type PdfPageOrder = 'down-then-across' | 'across-then-down';
+
+/** Layout of the PDF export, set as `config.export.pdf` or per call. */
+export interface PdfExportConfig extends ExportFormatConfig {
+  /** How columns that do not fit one page are handled (default: `'fit'`). */
+  overflow?: PdfOverflow;
+  /** Page order for `overflow: 'paginate'` (default: `'down-then-across'`). Ignored otherwise. */
+  pageOrder?: PdfPageOrder;
+  /**
+   * Ids of columns repeated at the left of every page of columns, for `overflow: 'paginate'`
+   * (default: none). Ids that match no exported column are ignored, and only as many fit as take up to half the printable width. Ignored with `'fit'`.
+   */
+  repeatColumns?: string[];
+}
+
 export interface GridConfig<TData = any> {
   editing?: EditingConfig;
   /**
@@ -1021,8 +1049,11 @@ export interface ExportConfig {
    * opts in and sets Excel's own settings. Default false.
    */
   xlsx?: boolean | ExportFormatConfig;
-  /** Opt-in for PDF export (Pro): `true`, or an object that opts in and sets PDF's own settings. Default false. */
-  pdf?: boolean | ExportFormatConfig;
+  /**
+   * Opt-in for PDF export (Pro): `true`, or an object that opts in and sets PDF's own settings,
+   * including the page layout (`PdfExportConfig`). Options of one `export(...)` call win. Default false.
+   */
+  pdf?: boolean | PdfExportConfig;
 }
 
 export type SelectionChangeHandler = (selection: RangeSelection | null) => void;
