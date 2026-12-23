@@ -1122,11 +1122,18 @@ export interface HeaderRendererProps<TData = any> {
   isFocused: boolean;
 }
 
+/**
+ * A column's `meta[PLUGIN_HEADER_RENDERER]` draws its header cell while `column.header` stays the
+ * column's text name (announcements, filters, editor label, tooltip, export). Set by add-ons.
+ */
+export const PLUGIN_HEADER_RENDERER: unique symbol = Symbol.for('gridforge.headerRenderer') as any;
+
 export interface GridPlugin {
   name: string;
   version?: string;
   hooks?: {
-    onInit?: (config: GridConfig) => void;
+    /** `grid` has the methods of the grid's `ref`. */
+    onInit?: (config: GridConfig, grid: GridRef) => void;
     onDestroy?: () => void;
     onCellChange?: CellChangeHandler;
     onCellEditStart?: CellEditStartHandler;

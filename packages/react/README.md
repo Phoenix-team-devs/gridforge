@@ -449,8 +449,64 @@ columns={[
 />
 ```
 
-Plugins (`config.plugins`, `PluginManager`) are a Pro feature, see the
-[Pro README](../react-pro/README.md#plugins-pro). Without `@gridforge/react-pro` plugins do not run.
+## Plugins (Pro)
+
+A plugin hears cell changes and the start and end of each edit, and can draw cells and headers.
+Plugins are a Pro feature: without `import '@gridforge/react-pro'` they do not run.
+
+```tsx
+import { useState } from 'react';
+import { GridForge, type GridColumn, type GridPlugin } from '@gridforge/react';
+import '@gridforge/react-pro';
+import '@gridforge/react/styles';
+
+const initialRows = [{ name: 'Ada' }, { name: 'Alan' }];
+
+// `meta.pluginComponents` opts a column in to the plugin's `cell` and `header`.
+const columns: GridColumn[] = [
+  { id: 'name', accessorKey: 'name', header: 'Name', meta: { pluginComponents: true } },
+];
+
+const demo: GridPlugin = {
+  name: 'demo',
+  hooks: {
+    onInit: (config, grid) => console.log('init', config, grid.getSortModel()),
+    onCellChange: (rowIndex, columnId, value) => console.log('change', rowIndex, columnId, value),
+    onCellEditStart: (rowIndex, columnId) => console.log('edit start', rowIndex, columnId),
+    onCellEditEnd: (rowIndex, columnId, value, previousValue) =>
+      console.log('edit end', previousValue, value),
+    onDestroy: () => console.log('destroy'),
+  },
+  components: {
+    cell: ({ value }) => <strong>{String(value)}</strong>,
+    header: ({ column }) => <em>{String(column.id)}</em>,
+  },
+};
+
+export default function App() {
+  const [rows, setRows] = useState(initialRows);
+
+  return (
+    <GridForge
+      rows={rows}
+      columns={columns}
+      getCellValue={(row, columnId) => (rows[row] as any)[columnId]}
+      onCellChange={(row, columnId, value) =>
+        setRows((prev) => prev.map((r, i) => (i === row ? { ...r, [columnId]: value } : r)))
+      }
+      config={{
+        editing: { enabled: true, mode: 'inline', activation: ['double-click'] },
+        plugins: { list: [demo] },
+      }}
+    />
+  );
+}
+```
+
+To add and remove plugins at runtime, create one `PluginManager` (from `@gridforge/react-pro`)
+outside the component, pass it as `config.pluginManager`, and call `manager.register(demo)` or
+`manager.unregister('demo')`. The rules (start and stop order, several grids, failing hooks) are in
+the `@gridforge/react-pro` README, under "Plugins (Pro)".
 
 ## Editability
 

@@ -96,6 +96,7 @@ export type {
 } from './table/types';
 export type { GridDomRef } from './types';
 export type { GridRowRef } from './types';
+export { PLUGIN_HEADER_RENDERER } from './types';
 export { DEFAULT_HEADER_HEIGHT } from '@gridforge/core';
 
 export { GridProvider, useGridContext } from './GridContext';
