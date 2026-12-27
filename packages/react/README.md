@@ -481,6 +481,7 @@ Starting edit from the keyboard requires the matching entry in `config.editing.a
 | Key | Action |
 |-----|--------|
 | `Enter` | When `'enter'` is in `activation`: start editing on focused editable cell. When already editing, or when the cell is not editable: commit (if applicable) and move down/up in the column; `config.navigation.enterEdgeBehavior` (default `'stay'`) controls column boundaries only. Shift+Enter mirrors in reverse. |
+| `Alt+ArrowDown` (`Option+Down` on a Mac) | On a `date`, `datetime` or `time` input, in the header filter or in the cell editor: open the calendar and move focus into it. Arrows move, `Enter` picks and focus goes back to the input or the cell. In an Ok/Cancel calendar `Enter` picks and the calendar stays open: `Tab` to Ok and press `Enter`. |
 | `Escape` | Exit attempt while editing: cancel when `cancelOnEscape !== false`; commit when `cancelOnEscape === false` (stays editing if commit is invalid). |
 | `Tab` / `Shift+Tab` | Next / previous cell in the row; `config.navigation.tabEdgeBehavior` (default `'wrap-next-row'`) controls row ends only. When editing, Tab commits and then moves. Tab walks the cells in visual column order, pinned columns included. At the grid edge Tab / Shift+Tab leave the grid (`config.navigation.tabExitsGrid`, default `true`, WCAG 2.1.2 No Keyboard Trap); `false` keeps focus on the edge cell (Excel/Sheets convention). See "Tab and leaving the grid" below the table. |
 | Arrow keys | Navigate cells (behavior at boundaries set by `config.navigation.arrowKeyBehavior`, default: stay). |

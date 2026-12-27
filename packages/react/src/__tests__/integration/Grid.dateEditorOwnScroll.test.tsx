@@ -107,4 +107,60 @@ describe("date-like editor: the editor's own scroll does not end the edit", () =
     });
     expect(editorInput(container, 'birthDate')).toBeNull();
   });
+
+  // Focusing a control of the calendar can scroll the page; the grid itself did not move.
+  for (const inCalendar of [true, false]) {
+    it(`a page scroll ${inCalendar ? 'keeps' : 'still closes'} the editor with focus ${
+      inCalendar ? 'in the calendar' : 'on the input'
+    }`, () => {
+      const { container } = renderGrid();
+      openEditor(container, 'birthDate');
+      if (inCalendar) {
+        const portal = document.createElement('div');
+        portal.setAttribute('data-gf-datepicker-portal', 'true');
+        portal.setAttribute('data-gf-keyboard', '');
+        const button = portal.appendChild(document.createElement('button'));
+        document.body.appendChild(portal);
+        act(() => button.focus());
+      }
+      act(() => {
+        document.dispatchEvent(new Event('scroll'));
+      });
+      expect(editorInput(container, 'birthDate') !== null).toBe(inCalendar);
+      document.querySelectorAll('body > [data-gf-datepicker-portal]').forEach((n) => n.remove());
+    });
+  }
+
+  it('a scroll of the grid closes the editor even with focus in the calendar', () => {
+    const { container } = renderGrid();
+    openEditor(container, 'birthDate');
+    const portal = document.createElement('div');
+    portal.setAttribute('data-gf-datepicker-portal', 'true');
+    portal.setAttribute('data-gf-keyboard', '');
+    const button = portal.appendChild(document.createElement('button'));
+    document.body.appendChild(portal);
+    act(() => button.focus());
+    const scroller = container.querySelector('.gf-scrollable-section') as HTMLElement;
+    act(() => {
+      scroller.scrollTop = 200;
+      scroller.dispatchEvent(new Event('scroll'));
+    });
+    expect(editorInput(container, 'birthDate')).toBeNull();
+    portal.remove();
+  });
+
+  it('a page scroll still closes the editor of a calendar used with the mouse', () => {
+    const { container } = renderGrid();
+    openEditor(container, 'birthDate');
+    const portal = document.createElement('div');
+    portal.setAttribute('data-gf-datepicker-portal', 'true');
+    const button = portal.appendChild(document.createElement('button'));
+    document.body.appendChild(portal);
+    act(() => button.focus());
+    act(() => {
+      document.dispatchEvent(new Event('scroll'));
+    });
+    expect(editorInput(container, 'birthDate')).toBeNull();
+    portal.remove();
+  });
 });

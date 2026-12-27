@@ -36,7 +36,11 @@ import ReactDOM from 'react-dom';
 import 'react-datepicker/dist/react-datepicker.css';
 import { gridMessages } from '../a11y/gridMessages';
 import { getGridForgePortalRoot } from '../overlay/getPortalRoot';
-import { CalendarPicker, type CalendarPickerHandle } from './CalendarShellInput';
+import {
+  CalendarKeyDownContext,
+  CalendarPicker,
+  type CalendarPickerHandle,
+} from './CalendarShellInput';
 
 // Client-only layout effect (same as `CalendarShellInput`): the server render uses `useEffect`, so React
 // prints no useLayoutEffect-on-the-server warning when a portal is rendered during SSR.
@@ -86,7 +90,16 @@ export function DatePickerPopperPortal({
   const portalRoot = getGridForgePortalRoot();
   if (!portalRoot) return null;
   return ReactDOM.createPortal(
-    <div ref={tagRef} data-gf-datepicker-portal="true" style={{ display: 'contents' }}>
+    <div
+      ref={tagRef}
+      data-gf-datepicker-portal="true"
+      style={{ display: 'contents' }}
+      // A key pressed in the calendar (days, times, dropdowns, Ok/Cancel) is not a grid key:
+      // the grid would move the focused cell on it. Escape and Ctrl/Cmd shortcuts pass.
+      onKeyDown={(e) => {
+        if (e.key !== 'Escape' && !e.ctrlKey && !e.metaKey) e.stopPropagation();
+      }}
+    >
       {children}
     </div>,
     portalRoot,
@@ -111,8 +124,19 @@ export function CalendarWithFooterContainer({
   footer,
   onBodyMouseDown,
 }: CalendarWithFooterContainerProps): React.ReactElement {
+  const calendarKeyDown = React.useContext(CalendarKeyDownContext);
   return (
-    <div className="gf-datepicker-apply-shell">
+    <div
+      className="gf-datepicker-apply-shell"
+      // Ok and Cancel are not days, so the picker hands their keys to nobody: Escape on them
+      // goes to the input's handler like Escape on a day.
+      onKeyDown={(e) => {
+        const button = (e.target as Element).closest('[data-gf-keyboard] .gf-datepicker-apply-btn');
+        if (e.key === 'Escape' && button) {
+          calendarKeyDown?.(e);
+        }
+      }}
+    >
       <div
         className={`${className ?? ''} gf-datepicker-apply-body`.trim()}
         onMouseDown={() => {

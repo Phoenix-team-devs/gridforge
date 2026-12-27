@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Keys pressed inside an open date or time calendar no longer reach the grid or `document` key listeners (`Escape` and `Ctrl`/`Cmd` shortcuts still do).
+
+### Added
+
+- `Alt+ArrowDown` (`Option+Down` on a Mac) opens the `date`, `datetime` and `time` calendar from the header filter and the cell editor, and moves focus into it. A day or time picked there with the keyboard replaces text typed before it ([#44](https://github.com/Phoenix-team-devs/gridforge/issues/44)).
+
 ### Fixed
 
 - Clicking or double-clicking beside the checkbox of a `boolean` cell you are editing keeps the keyboard on the checkbox, so Space still toggles it. It also no longer draws a second, thin ring around the cell ([#20](https://github.com/Phoenix-team-devs/gridforge/issues/20)).
