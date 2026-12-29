@@ -12,6 +12,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A plugin's `onInit` is typed with a second argument, the methods of the grid's `ref` (`@gridforge/react-pro` passes it).
 - `PLUGIN_HEADER_RENDERER`: the header rows draw the renderer stored under this key, and `column.header` stays the column's text.
 
+## [0.12.0] - 2026-12-27
+
+### Added
+
+- PDF export (Pro): `config.export.pdf` also accepts `{ overflow, pageOrder, repeatColumns }`, and `export({ format: 'pdf' })` takes the same keys. `overflow: 'fit'` (default) keeps every column on one page; `'paginate'` continues the rest on the following pages. New types: `PdfExportConfig`, `PdfOverflow`, `PdfPageOrder`.
+
+### Fixed
+
+- Clicking or double-clicking beside the checkbox of a `boolean` cell you are editing keeps the keyboard on the checkbox, so Space still toggles it. It also no longer draws a second, thin ring around the cell ([#20](https://github.com/Phoenix-team-devs/gridforge/issues/20)).
+- Clicking empty space or your own text inside an open editor no longer stops Enter, Tab and Escape from working. This covers date cells, `renderEditCell` editors and content you put around `renderDefaultEditor()` ([#20](https://github.com/Phoenix-team-devs/gridforge/issues/20)).
+- PDF export (Pro): columns with no width are no longer pushed off the page, and the page footer shows the real page total ([#37](https://github.com/Phoenix-team-devs/gridforge/issues/37)).
+
 ## [0.11.0] - 2026-12-22
 
 ### Added
