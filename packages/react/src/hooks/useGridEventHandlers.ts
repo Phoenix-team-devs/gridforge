@@ -155,13 +155,30 @@ export function useGridEventHandlers({
         return;
       }
       const target = e.target as HTMLElement;
-      const earlyReturnInsideEditor = !!(
-        editingCell &&
-        editingCell.rowIndex === rowIndex &&
-        editingCell.columnId === columnId &&
-        target.closest('input, textarea, [contenteditable], .react-datepicker-wrapper')
-      );
+      const inEditingCell =
+        !!editingCell && editingCell.rowIndex === rowIndex && editingCell.columnId === columnId;
+      const earlyReturnInsideEditor =
+        inEditingCell &&
+        !!target.closest('input, textarea, [contenteditable], .react-datepicker-wrapper');
       if (earlyReturnInsideEditor) return;
+      // A press on the editing cell outside its control (the space around a checkbox) would
+      // focus the cell element itself: the editor stays open but no longer has the keyboard.
+      // Like a press on the control, it starts no cell gesture: the one-cell range a press
+      // schedules would be drawn around the open editor as a second, thin ring.
+      if (inEditingCell) {
+        // Only on the grid's own boxes: a developer's content (a `renderEditCell` editor, or
+        // what it puts around `renderDefaultEditor()`) keeps the default, so its text can be
+        // selected. And only when the editor has focus; an editor that took none lets the press
+        // focus the cell, so the keyboard never stays outside the grid.
+        // The icon prefix is matched with its children: the press lands on the icon's `svg`.
+        const onGridBox =
+          target.matches('.gf-cell, .gf-cell-boolean-editor, .gf-datepicker-editor, [data-gf-text-editor]') ||
+          !!target.closest('.gf-cf-icon-prefix');
+        if (onGridBox && target.closest('.gf-cell')?.contains(document.activeElement)) {
+          e.preventDefault();
+        }
+        return;
+      }
       cellMouseDownBehavior(
         rowIndex,
         columnId,

@@ -5,6 +5,9 @@ export type {
   GridData,
   GridColumn,
   GridConfig,
+  PdfExportConfig,
+  PdfOverflow,
+  PdfPageOrder,
   GridAppearanceConfig,
   GridForgeProps,
   EditingActivation,
@@ -86,6 +89,7 @@ export type { EditableCellProps } from './cells/EditableCell';
 export { QuickFilter } from './features/quickFilter/QuickFilter';
 export type { QuickFilterProps } from './features/quickFilter/QuickFilter';
 export type { QuickFilterConfig } from '@gridforge/react-core';
+export type { ExportConfig, ExportFormatConfig, ExportedRows } from '@gridforge/react-core';
 
 export { ThemeProvider, useTheme } from './theme/ThemeProvider';
 export {

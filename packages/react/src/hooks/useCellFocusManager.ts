@@ -324,7 +324,23 @@ export function useCellFocusManager({
       // the cell element (a custom renderCell cell is a different element in edit mode), and a
       // detached element cannot take focus, which dropped it to the page body.
       const runFocus = () => {
-        const current = queryHostAndCell()?.el ?? el;
+        const hit = queryHostAndCell();
+        const current = hit?.el ?? el;
+        // The guard at the top runs when the call is made, not when the frame runs. The second
+        // click of a double-click schedules this frame, then the double-click opens the editor
+        // and the editor takes focus: leave focus in that editor. An editor that took no focus
+        // (nothing focusable in it) still gets the cell, so focus never falls to the page body.
+        // A cancelled edit is not editing here either (see the guard at the top).
+        const nowEditing = opts?.editCancelled ? null : engineStateRef.current.editingCell;
+        const active = typeof document !== 'undefined' ? document.activeElement : null;
+        if (
+          nowEditing?.rowIndex === rowIndex &&
+          nowEditing.columnId === columnId &&
+          active &&
+          (hit?.host ?? current).contains(active)
+        ) {
+          return;
+        }
         safeFocus(current, current);
       };
       if (typeof requestAnimationFrame !== 'undefined') {
