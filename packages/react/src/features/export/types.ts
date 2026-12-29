@@ -1,4 +1,11 @@
-import type { GridColumn, GridConfig, GetCellValue } from '@gridforge/react-core';
+import type {
+  GridColumn,
+  GridConfig,
+  GetCellValue,
+  ExportedRows,
+  PdfOverflow,
+  PdfPageOrder,
+} from '@gridforge/react-core';
 import type { ColumnFormat } from '@gridforge/core';
 
 /**
@@ -44,6 +51,13 @@ export interface ExportOptions {
   /** Include column headers in export (default: true) */
   includeHeaders?: boolean;
 
+  /**
+   * Which rows this export writes: `'filteredAndSorted'` (the rows the grid shows, in displayed
+   * order) or `'all'` (every row, in data order). Overrides the format's own setting
+   * (`config.export.csv`, `xlsx` for `excel`, or `pdf`) and `config.export.exportedRows`; absent, those decide (default `'filteredAndSorted'`).
+   */
+  exportedRows?: ExportedRows;
+
   // Excel specific options
   /** Sheet name for Excel export (default: 'Sheet1') */
   sheetName?: string;
@@ -54,6 +68,25 @@ export interface ExportOptions {
 
   /** PDF page size (default: 'a4') */
   pageSize?: PdfPageSize;
+
+  /**
+   * What happens to columns that do not fit one page: `'fit'` (default) narrows them onto the
+   * one page, `'paginate'` keeps their widths and continues them on the following pages.
+   * Wins over `config.export.pdf.overflow`.
+   */
+  overflow?: PdfOverflow;
+
+  /**
+   * Page order with `overflow: 'paginate'` (default `'down-then-across'`). Wins over
+   * `config.export.pdf.pageOrder`.
+   */
+  pageOrder?: PdfPageOrder;
+
+  /**
+   * Ids of columns repeated on every page of columns, with `overflow: 'paginate'` (default none).
+   * Wins over `config.export.pdf.repeatColumns`. Only as many columns as fit in half the printable width are kept.
+   */
+  repeatColumns?: string[];
 
   /** Title to display at top of PDF */
   title?: string;
@@ -205,7 +238,10 @@ export interface ExportContext<TData = any, TRow = any> {
   /** Grid configuration */
   config?: GridConfig<TData>;
 
-  /** Optional: filtered row indices (for future filtering support) */
+  /**
+   * Row indices to export, in export order. The grid passes the rows it shows: what is left
+   * after filtering, in the displayed (sorted) order. Absent, every row is exported in data order.
+   */
   filteredRowIndices?: number[];
 
   /**

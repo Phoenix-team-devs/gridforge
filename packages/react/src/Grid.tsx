@@ -3029,19 +3029,28 @@ const GridForgeInner = forwardRef<GridRef, GridForgeProps>(
       [engineState, engineCommands, imperativeCallbacks, handleStartEdit]
     );
 
+    // A handle the app keeps (`const grid = ref.current`) outlives later renders, so `export`
+    // reads the latest committed context instead of the one its handle was created with.
+    const latestExportRef = useRef<((options: unknown) => Promise<unknown>) | undefined>(undefined);
     React.useImperativeHandle(
       ref,
-      () => ({
-        ...imperativeRefApi,
-        export: createExport({
+      () => {
+        latestExportRef.current = createExport({
           getCellValue,
           columns: enhancedColumns,
           rowCount,
           rows,
           config,
+          // The rows the grid shows, in the order it shows them (after filter and sort).
+          // Read only by export; the cast keeps the public `ExportContext` type unchanged.
+          filteredRowIndices: displayToRaw as number[],
           formulasEnabled,
-        }) as (options: unknown) => Promise<unknown>,
-      }),
+        }) as (options: unknown) => Promise<unknown>;
+        return {
+          ...imperativeRefApi,
+          export: (options: unknown) => latestExportRef.current!(options),
+        };
+      },
       [
         imperativeRefApi,
         createExport,
@@ -3049,6 +3058,7 @@ const GridForgeInner = forwardRef<GridRef, GridForgeProps>(
         enhancedColumns,
         rowCount,
         rows,
+        displayToRaw,
         config,
         formulasEnabled,
       ]
