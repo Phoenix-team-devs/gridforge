@@ -799,6 +799,34 @@ export interface ConditionalFormattingColorTokens {
   neutralEmphasis?: string;
 }
 
+/**
+ * What the PDF export does with columns that do not fit one page.
+ * - `'fit'` (default): every column stays on the one page, narrowed to fit.
+ * - `'paginate'`: columns keep their widths and the ones that do not fit continue on the
+ *   following pages.
+ */
+export type PdfOverflow = 'fit' | 'paginate';
+
+/**
+ * Page order when `overflow` is `'paginate'`.
+ * - `'down-then-across'` (default): every row of the first group of columns, then the next group.
+ * - `'across-then-down'`: the column groups of the first page of rows, then the next rows.
+ */
+export type PdfPageOrder = 'down-then-across' | 'across-then-down';
+
+/** Layout of the PDF export, set as `config.export.pdf` or per call. */
+export interface PdfExportConfig extends ExportFormatConfig {
+  /** How columns that do not fit one page are handled (default: `'fit'`). */
+  overflow?: PdfOverflow;
+  /** Page order for `overflow: 'paginate'` (default: `'down-then-across'`). Ignored otherwise. */
+  pageOrder?: PdfPageOrder;
+  /**
+   * Ids of columns repeated at the left of every page of columns, for `overflow: 'paginate'`
+   * (default: none). Ids that match no exported column are ignored, and only as many fit as take up to half the printable width. Ignored with `'fit'`.
+   */
+  repeatColumns?: string[];
+}
+
 export interface GridConfig<TData = any> {
   editing?: EditingConfig;
   /**
@@ -930,17 +958,15 @@ export interface GridConfig<TData = any> {
   className?: string;
   licenseKey?: string | null;
   /**
-   * Pro-tier export opt-in.
-   * Each format defaults to disabled; consumers must opt in explicitly. Without
+   * Export settings: which rows an export writes (`exportedRows`, and `csv`, `xlsx` or `pdf`
+   * for one format; every tier, CSV included). `xlsx` and `pdf` are also the Pro opt-ins.
+   * Excel and PDF default to disabled; consumers must opt in explicitly. Without
    * the opt-in the export factory returns an error result mentioning the missing
    * config field, regardless of license tier. With opt-in on Basic, the export
    * proceeds AND a `'export.xlsx'` / `'export.pdf'` feature violation is recorded
    * on the grid context (uniform activation rule).
    */
-  export?: {
-    xlsx?: boolean;
-    pdf?: boolean;
-  };
+  export?: ExportConfig;
   /**
    * Pro-tier formulas opt-in.
    * Default: undefined (opt-out). Gates BOTH runtime evaluation AND the violation
@@ -996,6 +1022,39 @@ export type CellEditCancelHandler<TData = any> = (
   columnId: string,
   row: Row<TData>
 ) => void;
+
+/**
+ * Which rows an export writes. `'filteredAndSorted'` (default): the rows the grid shows, in the
+ * order it shows them. `'all'`: every row, in data order, filter and sort ignored.
+ */
+export type ExportedRows = 'filteredAndSorted' | 'all';
+
+/** Export settings that apply to one format; they override the `config.export` ones. */
+export interface ExportFormatConfig {
+  /** Which rows this format writes. Absent: `config.export.exportedRows`. */
+  exportedRows?: ExportedRows;
+}
+
+/** `config.export`. */
+export interface ExportConfig {
+  /**
+   * Which rows every export writes (default `'filteredAndSorted'`). A format's own setting
+   * overrides it, and the `exportedRows` option of one `export(...)` call overrides both.
+   */
+  exportedRows?: ExportedRows;
+  /** CSV settings. CSV needs no opt-in. */
+  csv?: ExportFormatConfig;
+  /**
+   * Opt-in for Excel export (Pro), `format: 'excel'` in `export(...)`. `true`, or an object that
+   * opts in and sets Excel's own settings. Default false.
+   */
+  xlsx?: boolean | ExportFormatConfig;
+  /**
+   * Opt-in for PDF export (Pro): `true`, or an object that opts in and sets PDF's own settings,
+   * including the page layout (`PdfExportConfig`). Options of one `export(...)` call win. Default false.
+   */
+  pdf?: boolean | PdfExportConfig;
+}
 
 export type SelectionChangeHandler = (selection: RangeSelection | null) => void;
 
