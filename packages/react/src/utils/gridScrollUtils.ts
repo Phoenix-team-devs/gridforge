@@ -54,3 +54,19 @@ export function isDataCellVisibleInScrollCenter(
     rect.left   < effectiveRight
   );
 }
+
+/** Whether a cell lies wholly inside the horizontal scroll-center window (pinned bands excluded).
+ *  A cell wider than the window never qualifies. 0.5px slack absorbs sub-pixel rounding. */
+export function isDataCellWhollyVisibleHorizontally(
+  el: Element,
+  scrollCenter: HTMLElement,
+  leftPinnedWidth = 0,
+  rightPinnedWidth = 0,
+): boolean {
+  const rect = el.getBoundingClientRect();
+  const parentRect = scrollCenter.getBoundingClientRect();
+  return (
+    rect.left >= parentRect.left + leftPinnedWidth - 0.5 &&
+    rect.right <= parentRect.right - rightPinnedWidth + 0.5
+  );
+}
