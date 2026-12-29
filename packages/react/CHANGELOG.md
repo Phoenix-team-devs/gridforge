@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- Pinning a column to the left or right while the grid is scrolled down now shows its values at once; the column used to stay empty until you scrolled ([#32](https://github.com/Phoenix-team-devs/gridforge/issues/32)).
+- With a column already pinned on one side, pinning another on the other side while scrolled down now shows its values at once; it used to stay empty until you scrolled ([#32](https://github.com/Phoenix-team-devs/gridforge/issues/32)).
 
 ## [0.12.0] - 2026-12-27
 
