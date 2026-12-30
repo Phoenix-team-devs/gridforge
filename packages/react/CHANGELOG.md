@@ -10,7 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - A plugin's `onInit` is typed with a second argument, the methods of the grid's `ref` (`@gridforge/react-pro` passes it).
-- `PLUGIN_HEADER_RENDERER`: the header rows draw the renderer stored under this key, and `column.header` stays the column's text.
+
+### Fixed
+
+- The editing examples in the README now include `config.editing.activation`, so a pasted example lets you edit a cell by double-click, Enter or typing ([#33](https://github.com/Phoenix-team-devs/gridforge/issues/33)).
+- With a column already pinned on one side, pinning another on the other side while scrolled down now shows its values at once; it used to stay empty until you scrolled ([#32](https://github.com/Phoenix-team-devs/gridforge/issues/32)).
 
 ## [0.12.0] - 2026-12-27
 
