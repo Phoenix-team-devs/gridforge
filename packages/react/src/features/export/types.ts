@@ -1,4 +1,11 @@
-import type { GridColumn, GridConfig, GetCellValue, ExportedRows } from '@gridforge/react-core';
+import type {
+  GridColumn,
+  GridConfig,
+  GetCellValue,
+  ExportedRows,
+  PdfOverflow,
+  PdfPageOrder,
+} from '@gridforge/react-core';
 import type { ColumnFormat } from '@gridforge/core';
 
 /**
@@ -61,6 +68,25 @@ export interface ExportOptions {
 
   /** PDF page size (default: 'a4') */
   pageSize?: PdfPageSize;
+
+  /**
+   * What happens to columns that do not fit one page: `'fit'` (default) narrows them onto the
+   * one page, `'paginate'` keeps their widths and continues them on the following pages.
+   * Wins over `config.export.pdf.overflow`.
+   */
+  overflow?: PdfOverflow;
+
+  /**
+   * Page order with `overflow: 'paginate'` (default `'down-then-across'`). Wins over
+   * `config.export.pdf.pageOrder`.
+   */
+  pageOrder?: PdfPageOrder;
+
+  /**
+   * Ids of columns repeated on every page of columns, with `overflow: 'paginate'` (default none).
+   * Wins over `config.export.pdf.repeatColumns`. Only as many columns as fit in half the printable width are kept.
+   */
+  repeatColumns?: string[];
 
   /** Title to display at top of PDF */
   title?: string;

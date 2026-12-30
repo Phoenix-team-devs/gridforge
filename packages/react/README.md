@@ -159,16 +159,25 @@ function App() {
       columns={columns}
       getCellValue={getCellValue}
       onCellChange={onCellChange}
+      config={{
+        editing: {
+          enabled: true,
+          mode: 'inline',
+          activation: ['double-click', 'enter', 'typing'],
+        },
+      }}
     />
   );
 }
 ```
 
+Editing is off until you turn it on. The `config.editing` block above enables it and lists the ways a user can start an edit: double-click a cell, press Enter, or just type. Double-click a cell, type, and press Enter to commit; the new value arrives in `onCellChange`. Without `config.editing`, the grid shows your data and ignores edits. See [Editing activation and behavior](#editing-activation-and-behavior) for the other triggers.
+
 ## Basic usage
 
 ### With editing
 
-Enable editing with `config.editing.enabled: true`. Optionally restrict which cells are editable with `isCellEditable`.
+Enable editing with `config.editing.enabled: true` and choose how a user starts an edit with `config.editing.activation`. There is no default trigger: with `enabled: true` and no `activation`, no cell ever opens an editor. Optionally restrict which cells are editable with `isCellEditable`.
 
 ```tsx
 <GridForge
@@ -180,6 +189,7 @@ Enable editing with `config.editing.enabled: true`. Optionally restrict which ce
     editing: {
       enabled: true,
       mode: 'inline',
+      activation: ['double-click', 'enter', 'typing'],
     },
   }}
   isCellEditable={(rowIndex, columnId) => columnId === 'age'}
