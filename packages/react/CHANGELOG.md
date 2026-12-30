@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- A plugin's `onInit` is typed with a second argument, the methods of the grid's `ref` (`@gridforge/react-pro` passes it).
+
 ### Fixed
 
 - The editing examples in the README now include `config.editing.activation`, so a pasted example lets you edit a cell by double-click, Enter or typing ([#33](https://github.com/Phoenix-team-devs/gridforge/issues/33)).

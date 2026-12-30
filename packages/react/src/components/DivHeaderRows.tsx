@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import type { Table } from '@gridforge/react-core';
+import { PLUGIN_HEADER_RENDERER } from '@gridforge/react-core';
 import { flexRender } from '@gridforge/react-core/table/flexRender';
 import type {
   GridColumn,
@@ -472,7 +473,11 @@ export function DivHeaderRows({
                       </div>
                     ) : (
                       <div className={headerTextClass} title={headerTitle}>
-                        {flexRender(header.column.columnDef.header, header.getContext())}
+                        {flexRender(
+                          (column as any)?.meta?.[PLUGIN_HEADER_RENDERER] ??
+                            header.column.columnDef.header,
+                          header.getContext()
+                        )}
                       </div>
                     )}
                     {sortable && (
