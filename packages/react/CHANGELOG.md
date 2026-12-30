@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Keys pressed inside an open date or time calendar no longer reach the grid or `document` key listeners (`Escape` and `Ctrl`/`Cmd` shortcuts still do).
+
+### Added
+
+- `Alt+ArrowDown` (`Option+Down` on a Mac) opens the `date`, `datetime` and `time` calendar from the header filter and the cell editor, and moves focus into it. A day or time picked there with the keyboard replaces text typed before it ([#44](https://github.com/Phoenix-team-devs/gridforge/issues/44)).
+
 ### Fixed
 
 - The editing examples in the README now include `config.editing.activation`, so a pasted example lets you edit a cell by double-click, Enter or typing ([#33](https://github.com/Phoenix-team-devs/gridforge/issues/33)).

@@ -817,8 +817,12 @@ export const DateEditor = forwardRef<EditorHandle, DateEditorProps>(
               syncEditValueRef?.(date.toISOString());
             }
             // A pick from the list or calendar after the input was emptied commits the pick instead
-            // of a clear. A pick after other typed text keeps its earlier behaviour.
-            if (!fromInput && dateInputDraftRef.current?.trim() === '') {
+            // of a clear. So does a keyboard pick after other typed text; a mouse pick keeps its
+            // earlier behaviour.
+            // The time list reports no event; the focused item tells where the pick came from.
+            const picked = (event?.target ?? document.activeElement) as Element | null;
+            const byKeyboard = !!picked?.closest?.('[data-gf-keyboard]');
+            if (!fromInput && (byKeyboard || dateInputDraftRef.current?.trim() === '')) {
               isDateTypingDraftRef.current = false;
               dateInputDraftRef.current = null;
             }
@@ -857,6 +861,19 @@ export const DateEditor = forwardRef<EditorHandle, DateEditorProps>(
               setSelectedDate(null);
             }
             // datetime: no auto-commit on selection; commit only on Enter / Tab / Apply button
+          }}
+          // The library reports no change when the day typed is the day picked, so a keyboard pick
+          // of it in an immediate date cell is saved here.
+          onSelect={(date: Date | null, event?: React.SyntheticEvent<HTMLElement>) => {
+            if (formatType !== 'date' || isDateApplyMode || !isDateTypingDraftRef.current) return;
+            if (!date || !(event?.target as Element | null)?.closest?.('[data-gf-keyboard]')) return;
+            isDateTypingDraftRef.current = false;
+            dateInputDraftRef.current = null;
+            committedFromPickerSelectRef.current = true;
+            onArmSkipNextBlurSave();
+            onValueChange(date);
+            selectedDateRef.current = null;
+            setSelectedDate(null);
           }}
           onChangeRaw={(
             event?:

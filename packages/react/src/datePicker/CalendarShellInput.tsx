@@ -298,8 +298,67 @@ interface Capture {
   focusAfter: boolean;
 }
 
+/** The calendar item that takes focus: the selected (or today's) day, else the time-list item. */
+const CALENDAR_FOCUS_TARGET =
+  '.react-datepicker__day[tabindex="0"], .react-datepicker__time-list-item[tabindex="0"]';
+
+/** Alt+ArrowDown (Option+Down on a Mac) opens the calendar. Ctrl+Alt is AltGr on Windows. */
+const isOpenCalendarKey = (e: React.KeyboardEvent): boolean =>
+  e.key === 'ArrowDown' && e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey;
+
+/**
+ * The cell after the edit ends, found by its row and column in the same grid: virtualized rows mount
+ * a new node for it.
+ */
+function cellFinder(cell: HTMLElement | null): () => HTMLElement | null {
+  const grid = cell?.closest('.gf-container');
+  const { rowIndex, columnId } = cell?.dataset ?? {};
+  return () => {
+    const cells = grid?.querySelectorAll<HTMLElement>('.gf-cell[data-row-index]') ?? [];
+    return (
+      Array.from(cells).find(
+        (c) => c.dataset.rowIndex === rowIndex && c.dataset.columnId === columnId
+      ) ?? null
+    );
+  };
+}
+
+/**
+ * Returns a function that settles the focus owed by a calendar: give it back to the input, or, when
+ * the pick or Escape ended a cell edit and took the input away, to that cell (only focus that fell
+ * to the page moves), or drop it (`restore: false`). A press outside the calendar drops it too.
+ */
+function focusReturn(
+  input: HTMLInputElement,
+  onPressElsewhere: () => void
+): (restore: boolean) => void {
+  const doc = input.ownerDocument;
+  const cell = cellFinder(input.closest<HTMLElement>('.gf-cell'));
+  const forget = (e: Event) => {
+    const target = e.target as Element;
+    if (!target.closest('[data-gf-datepicker-portal="true"]')) onPressElsewhere();
+  };
+  doc.addEventListener('mousedown', forget, true);
+  return (restore) => {
+    doc.removeEventListener('mousedown', forget, true);
+    if (!restore) return;
+    // Two frames later: the library blurs the input one frame after its calendar closes.
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        if (doc.activeElement && doc.activeElement !== doc.body) return;
+        (input.isConnected ? input : cell())?.focus({ preventScroll: true });
+      })
+    );
+  };
+}
+
 const nativeValueSetter = (): ((this: HTMLInputElement, v: string) => void) | undefined =>
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+
+/** The picker's key handler, for the Ok/Cancel buttons inside the calendar. */
+export const CalendarKeyDownContext = React.createContext<
+  ((event: React.KeyboardEvent<HTMLElement>) => void) | null
+>(null);
 
 export const CalendarPicker = forwardRef<CalendarPickerHandle, CalendarPickerProps>(
   function CalendarPicker(props, ref) {
@@ -315,6 +374,42 @@ export const CalendarPicker = forwardRef<CalendarPickerHandle, CalendarPickerPro
     const handoverRef = useRef(false);
     const propsRef = useRef(props);
     propsRef.current = props;
+    /** The calendar was asked for from the keyboard and takes focus when it opens. */
+    const focusOnOpenRef = useRef(false);
+    /** Where focus goes when a keyboard-opened calendar closes; null once nothing is owed. */
+    const returnFocusRef = useRef<((restore: boolean) => void) | null>(null);
+    const markedRef = useRef<Element | null>(null);
+    const settleFocus = useCallback((restore: boolean) => {
+      const settle = returnFocusRef.current;
+      returnFocusRef.current = null;
+      settle?.(restore);
+    }, []);
+
+    /** Focus the calendar once its items are in the DOM (a few frames after it opens). */
+    const focusCalendar = useCallback(
+      (tries = 10) => {
+        requestAnimationFrame(() => {
+          const instance = libRef.current;
+          if (!instance?.isCalendarOpen()) return;
+          const root: unknown = instance.calendar?.containerRef.current;
+          const input = instance.input as HTMLInputElement | null;
+          const item =
+            root instanceof Element ? root.querySelector<HTMLElement>(CALENDAR_FOCUS_TARGET) : null;
+          // Read by the grid: a page scroll keeps the editor of a calendar the keyboard is in.
+          markedRef.current = item?.closest('[data-gf-datepicker-portal]') ?? null;
+          markedRef.current?.setAttribute('data-gf-keyboard', '');
+          item?.focus({ preventScroll: true });
+          if (item && input && item.ownerDocument.activeElement === item) {
+            returnFocusRef.current ??= focusReturn(input, () => settleFocus(false));
+          } else if (tries > 0) {
+            focusCalendar(tries - 1);
+          }
+        });
+      },
+      [settleFocus]
+    );
+    // A pick in a cell removes the editor before the library reports the close.
+    useEffect(() => () => settleFocus(true), [settleFocus]);
 
     /** Focus (or the blur's relatedTarget) is still inside the editing cell recorded at request time. */
     const keptInEditingCell = (target: EventTarget | null): boolean => {
@@ -414,6 +509,7 @@ export const CalendarPicker = forwardRef<CalendarPickerHandle, CalendarPickerPro
             request();
           } else {
             pendingOpenRef.current = false;
+            focusOnOpenRef.current = false;
             cellHostRef.current = null;
             shellRef.current?.closeLikeLibrary();
           }
@@ -425,28 +521,86 @@ export const CalendarPicker = forwardRef<CalendarPickerHandle, CalendarPickerPro
       [request]
     );
 
+    const handleKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
+      const owner = propsRef.current.onKeyDown as ((e: React.KeyboardEvent) => void) | undefined;
+      const target = event.target as HTMLElement;
+      if (target.tagName === 'INPUT') {
+        if (!isOpenCalendarKey(event)) {
+          owner?.(event);
+          return;
+        }
+        // Not forwarded: the cell editor steps the date on ArrowDown, the grid moves on it.
+        event.preventDefault();
+        event.stopPropagation();
+        if (libRef.current?.isCalendarOpen()) {
+          // The library reads `key` after this handler and, on an open time list, would step the
+          // time on ArrowDown whatever the modifiers (react-datepicker 9.1.0, onInputKeyDown).
+          Object.assign(event, { key: '' });
+          focusCalendar();
+          return;
+        }
+        focusOnOpenRef.current = true;
+        if (libRef.current) libRef.current.setOpen(true);
+        else request();
+        return;
+      }
+      // A key from a day or a time in the calendar, which the library also hands to the owner's
+      // input handler. A calendar opened by mouse stays as it was. One opened from the keyboard
+      // keeps its keys (the owner would commit the old value on Enter), except Escape, and Tab
+      // outside the Ok/Cancel calendar, where Tab moves between days, times and buttons.
+      if (
+        !returnFocusRef.current ||
+        event.key === 'Escape' ||
+        (event.key === 'Tab' && !target.closest('.gf-datepicker-apply-shell'))
+      ) {
+        if (event.key === 'Tab') settleFocus(false);
+        owner?.(event);
+      }
+    };
+    const handleCalendarOpen = () => {
+      propsRef.current.onCalendarOpen?.();
+      if (focusOnOpenRef.current) {
+        focusOnOpenRef.current = false;
+        focusCalendar();
+      }
+    };
+    const handleCalendarClose = () => {
+      focusOnOpenRef.current = false;
+      settleFocus(true);
+      // The portal node can outlive its calendar; the next one may be used with the mouse.
+      markedRef.current?.removeAttribute('data-gf-keyboard');
+      propsRef.current.onCalendarClose?.();
+    };
+
     if (showLibrary && lib) {
       const owner = props as unknown as ShellProps;
       const LibraryPicker = lib.DatePicker as unknown as React.ComponentType<
         Record<string, unknown>
       >;
       return (
-        <LibraryPicker
-          {...(props as unknown as Record<string, unknown>)}
-          ref={libRef}
-          popperModifiers={lib.popperModifiers}
-          onChange={(...args: unknown[]) => {
-            if (!handoverRef.current)
-              (propsRef.current.onChange as (...a: unknown[]) => void | undefined)?.(...args);
-          }}
-          onChangeRaw={
-            owner.onChangeRaw &&
-            ((...args: unknown[]) => {
+        <CalendarKeyDownContext.Provider value={handleKeyDown}>
+          <LibraryPicker
+            {...(props as unknown as Record<string, unknown>)}
+            ref={libRef}
+            popperModifiers={lib.popperModifiers}
+            onKeyDown={handleKeyDown}
+            onCalendarOpen={handleCalendarOpen}
+            onCalendarClose={handleCalendarClose}
+            onChange={(...args: unknown[]) => {
               if (!handoverRef.current)
-                (propsRef.current.onChangeRaw as (...a: unknown[]) => void | undefined)?.(...args);
-            })
-          }
-        />
+                (propsRef.current.onChange as (...a: unknown[]) => void | undefined)?.(...args);
+            }}
+            onChangeRaw={
+              owner.onChangeRaw &&
+              ((...args: unknown[]) => {
+                if (!handoverRef.current)
+                  (propsRef.current.onChangeRaw as (...a: unknown[]) => void | undefined)?.(
+                    ...args
+                  );
+              })
+            }
+          />
+        </CalendarKeyDownContext.Provider>
       );
     }
 
@@ -454,6 +608,7 @@ export const CalendarPicker = forwardRef<CalendarPickerHandle, CalendarPickerPro
       <CalendarShellInput
         {...(props as unknown as ShellProps)}
         ref={shellRef}
+        onKeyDown={handleKeyDown}
         onCalendarRequest={request}
         isSwapping={() => swappingRef.current}
         onShellBlurred={(relatedTarget) => {
@@ -463,6 +618,7 @@ export const CalendarPicker = forwardRef<CalendarPickerHandle, CalendarPickerPro
             return;
           }
           pendingOpenRef.current = false;
+          focusOnOpenRef.current = false;
           cellHostRef.current = null;
           if (getCalendarLibrary()) setShowLibrary(true); // swap after the blur pipeline ran
         }}

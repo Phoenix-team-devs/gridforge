@@ -1036,6 +1036,16 @@ const GridForgeInner = forwardRef<GridRef, GridForgeProps>(
         // destination cell before focusAndSelect even runs.
         if (isCommitNavigateScrollRef.current) return;
 
+        // Moving focus inside a calendar opened from the keyboard (it sits at the end of the page)
+        // can scroll the page or a container around the grid. That is not the user scrolling away.
+        // A scroll of the grid still is.
+        if (
+          document.activeElement?.closest('[data-gf-datepicker-portal][data-gf-keyboard]') &&
+          !(event.target instanceof Node && scrollEl?.contains(event.target))
+        ) {
+          return;
+        }
+
         // Pinned columns are position:sticky horizontally — the cell remains fully visible
         // regardless of how far the user scrolls left/right. Only close the picker when
         // the grid container scrolls *vertically* (which moves the row off-screen).
