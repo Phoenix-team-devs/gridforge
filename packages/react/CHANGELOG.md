@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** `useGridContext()` no longer returns `featureViolation` or `setFeatureViolation`, which were internal licence state. Remove any code that reads them; nothing replaces them ([#42](https://github.com/Phoenix-team-devs/gridforge/issues/42)).
+- **Breaking:** the grid no longer calls `setConfig` on the object you pass as `config.pluginManager`, only `setLicenseResult`. The unused `setFeatureViolation` member is gone from that option's type ([#42](https://github.com/Phoenix-team-devs/gridforge/issues/42)).
+- **Breaking** (Pro): the fields of `useGridContext().licenseVerifyResult` are read-only, and so are the exports `WATERMARK_MESSAGES` and `LicenseVerifyStatus`. Copy an object if you need to change it ([#42](https://github.com/Phoenix-team-devs/gridforge/issues/42)).
+
 ### Fixed
 
 - The editing examples in the README now include `config.editing.activation`, so a pasted example lets you edit a cell by double-click, Enter or typing ([#33](https://github.com/Phoenix-team-devs/gridforge/issues/33)).
