@@ -964,7 +964,7 @@ export interface GridConfig<TData = any> {
    * the opt-in the export factory returns an error result mentioning the missing
    * config field, regardless of license tier. With opt-in on Basic, the export
    * proceeds AND a `'export.xlsx'` / `'export.pdf'` feature violation is recorded
-   * on the grid context (uniform activation rule).
+   * (uniform activation rule).
    */
   export?: ExportConfig;
   /**
@@ -988,13 +988,6 @@ export interface GridConfig<TData = any> {
   };
   pluginManager?: {
     setLicenseResult(result: MinimalLicenseState | null): void;
-    /**
-     * @deprecated Vestigial — `'plugins'` violations are now fired from the
-     * canonical `useLicenseViolations` hook based on plugin presence (declarative
-     * + imperative). Retained for one minor for backward compatibility; no longer
-     * called by `PluginManager.register`.
-     */
-    setFeatureViolation?(featureKey: string | null): void;
     /**
      * Optional accessor exposed by `PluginManager` so the canonical violations hook
      * can detect imperatively-registered plugins. Absent → treat as empty list.

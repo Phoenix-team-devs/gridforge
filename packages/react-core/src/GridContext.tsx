@@ -22,8 +22,6 @@ interface GridContextValue<TData = any> {
   /** Active density level. Resolved as `config.density ?? theme.defaultDensity`. */
   density: DensityLevel;
   licenseVerifyResult: MinimalLicenseState;
-  featureViolation: string | null;
-  setFeatureViolation: (featureKey: string | null) => void;
   editingCell: CellPosition | null;
   focusedCell: CellPosition | null;
   rangeSelection: RangeSelection | null;
@@ -59,7 +57,6 @@ export function GridProvider<TData = any>({
   const [editingCell, setEditingCell] = useState<CellPosition | null>(null);
   const [focusedCell, setFocusedCell] = useState<CellPosition | null>(null);
   const [rangeSelection, setRangeSelection] = useState<RangeSelection | null>(null);
-  const [featureViolation, setFeatureViolation] = useState<string | null>(null);
 
   const rawTheme = providedTheme ?? config.theme;
   const theme: GridTheme =
@@ -69,11 +66,6 @@ export function GridProvider<TData = any>({
 
   // Density resolution: `config.density` overrides; otherwise the theme's `defaultDensity`.
   const density: DensityLevel = config.density ?? theme.defaultDensity;
-
-  // There is no mount-seed `useEffect` re-applying an `initialFeatureViolation`. The
-  // canonical `useLicenseViolations` hook in `@gridforge/react` owns all violation
-  // emit/clear logic via the epoch-reset pattern, which also prevents a post-mount
-  // theme switch from persisting a stale violation.
 
   useEffect(() => {
     applyThemeVariables(theme, density);
@@ -87,8 +79,6 @@ export function GridProvider<TData = any>({
     theme,
     density,
     licenseVerifyResult,
-    featureViolation,
-    setFeatureViolation,
     editingCell,
     focusedCell,
     rangeSelection,
