@@ -5,7 +5,8 @@ Thanks for taking the time. Bug reports, small fixes and clear questions are all
 ## How this repository works
 
 This repository is the home of the GridForge Community packages (`packages/core`,
-`packages/react-core`, `packages/react`) and the samples. Work happens here, in the open.
+`packages/react-core`, `packages/react`), the Pro package (`packages/react-pro`) and the samples.
+Work happens here, in the open.
 
 What this means for you:
 
@@ -52,8 +53,8 @@ The code is TypeScript. Match the style of the files around your change.
 
 Each release is a version of `@gridforge/react`, described in
 [packages/react/CHANGELOG.md](packages/react/CHANGELOG.md), which is the single record of what
-changed. New features arrive in a new minor version, never in a patch release. Patch releases are
-for fixes.
+changed, `@gridforge/react-pro` included. New features arrive in a new minor version, never in a
+patch release. Patch releases are for fixes.
 
 ## Conduct
 
@@ -61,5 +62,8 @@ Everyone taking part is expected to follow the [Code of Conduct](CODE_OF_CONDUCT
 
 ## Licence
 
-By contributing, you agree that your contribution is released under the MIT licence that covers the
-package it changes.
+By contributing to `packages/core`, `packages/react-core`, `packages/react` or `samples`, you agree
+that your contribution is released under the MIT licence that covers the package it changes.
+
+`@gridforge/react-pro` is not MIT. It is under the commercial licence in
+[packages/react-pro/LICENSE](packages/react-pro/LICENSE).
